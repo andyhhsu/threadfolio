@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>脆箋 — Threads 專屬文章收藏 App</title>
+  <meta name="description" content="脆箋是一款專為 Threads 打造的極簡文章收藏工具：小飛機一鍵秒存、3 秒快選標籤自動歸檔、中英文全文秒搜、免註冊純本機隱私儲存。" />
+  <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #FAF7F2;
+      --card: #FFFFFF;
+      --surface: #F2ECE1;
+      --border: #E5DCCD;
+      --text: #1F1D1A;
+      --sub: #665F56;
+      --accent: #C45D3E;
+      --accent-soft: #F8E9E3;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #161412;
+        --card: #211E1B;
+        --surface: #2B2723;
+        --border: #35302B;
+        --text: #F4EFE6;
+        --sub: #ABA397;
+        --accent: #E07A5F;
+        --accent-soft: #3A2620;
+      }
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.7;
+    }
+    .wrap {
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 56px 24px 72px;
+    }
+    .hero {
+      text-align: center;
+      margin-bottom: 44px;
+    }
+    .icon {
+      width: 96px;
+      height: 96px;
+      border-radius: 24px;
+      border: 1px solid var(--border);
+      box-shadow: 0 14px 32px rgba(42,33,24,0.14);
+      margin-bottom: 18px;
+    }
+    h1 {
+      font-family: "Noto Serif TC", Georgia, serif;
+      font-size: 38px;
+      margin: 0 0 10px;
+      letter-spacing: 4px;
+    }
+    .tagline {
+      font-family: "Noto Serif TC", Georgia, serif;
+      font-size: 19px;
+      color: var(--sub);
+      margin: 0 0 24px;
+    }
+    .pills {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .pill {
+      padding: 6px 15px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 13.5px;
+      font-weight: 700;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 26px 28px;
+      margin-bottom: 20px;
+    }
+    .card h2 {
+      font-family: "Noto Serif TC", Georgia, serif;
+      font-size: 20px;
+      margin: 0 0 12px;
+    }
+    ul {
+      margin: 0;
+      padding-left: 20px;
+      color: var(--sub);
+    }
+    li { margin-bottom: 8px; }
+    .links {
+      display: flex;
+      gap: 14px;
+      justify-content: center;
+      flex-wrap: wrap;
+      margin-top: 32px;
+    }
+    .btn {
+      display: inline-block;
+      padding: 12px 26px;
+      border-radius: 999px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 15px;
+    }
+    .btn-primary {
+      background: var(--accent);
+      color: #FFFDF9;
+    }
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    footer {
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--sub);
+      margin-top: 44px;
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <section class="hero">
+      <img src="./icon.png" alt="脆箋 App Icon" class="icon" />
+      <h1>脆箋</h1>
+      <p class="tagline">把滑過的好文，好好留住。</p>
+      <div class="pills">
+        <span class="pill">免註冊登入</span>
+        <span class="pill">100% 純本機隱私</span>
+        <span class="pill">零廣告干擾</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>核心特色</h2>
+      <ul>
+        <li><strong>小飛機一鍵秒存</strong>：在 Threads 點選分享至「脆箋」，3 秒底部輕量快選列可一鍵套用自動擷取的 #Hashtag，加標籤即自動歸檔。</li>
+        <li><strong>單手流暢整理</strong>：卡片右滑精選（專屬紅書籤緞帶）、左滑歸檔、長按或點操作鈕寫個人筆記，點擊卡片直接開回 Threads 原文。</li>
+        <li><strong>中英文毫秒全文檢索</strong>：快速搜尋貼文摘錄、個人筆記、@作者與 #標籤，並依作者自動建立目錄。</li>
+        <li><strong>溫暖雙主題與完整備份</strong>：支援米白紙感與暖炭黑夜讀雙模式，並可一鍵匯出 JSON 備份或 Markdown 雜誌筆記。</li>
+      </ul>
+    </section>
+
+    <div class="links">
+      <a class="btn btn-primary" href="./privacy.html">隱私權政策 / Privacy Policy</a>
+      <a class="btn btn-secondary" href="mailto:forgeminipro4159@gmail.com">問題回報與聯絡開發者</a>
+    </div>
+
+    <footer>
+      <p>脆箋為獨立開發之第三方個人文章整理工具，與 Meta Platforms, Inc. 或 Threads 官方無關。</p>
+      <p>© 2026 ThreadFolio / 脆箋</p>
+    </footer>
+  </main>
+</body>
+</html>

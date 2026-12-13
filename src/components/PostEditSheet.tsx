@@ -1,0 +1,740 @@
+import * as Clipboard from 'expo-clipboard';
+import {
+  Archive,
+  ArchiveRestore,
+  Copy,
+  ExternalLink,
+  FileText,
+  Plus,
+  RefreshCw,
+  Sparkles,
+  Star,
+  Trash2,
+} from 'lucide-react-native';
+import React, { useEffect, useState } from 'react';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { TagPill } from '@/src/components/TagPill';
+import { openThreadsPost } from '@/src/services/openThreads';
+import { useEditorialTheme } from '@/src/theme/ThemeProvider';
+import { TAG_PALETTE } from '@/src/theme/tokens';
+import type { SavedPost, TagColorKey, TagWithCount } from '@/src/types/models';
+import { triggerLightHaptic } from '@/src/utils/haptics';
+
+interface PostEditSheetProps {
+  post: SavedPost | null;
+  allTags: TagWithCount[];
+  onClose: () => void;
+  onToggleTag: (postId: string, tagId: string) => Promise<void>;
+  onCreateAndAttachTag: (
+    postId: string,
+    tagName: string,
+    colorKey?: TagColorKey
+  ) => Promise<void>;
+  onSaveNote: (postId: string, note: string) => Promise<void>;
+  onSaveContent: (postId: string, content: string) => Promise<void>;
+  onToggleStar: (postId: string) => Promise<void>;
+  onToggleArchive: (post: SavedPost) => Promise<void>;
+  onRefetchMetadata: (postId: string) => Promise<void>;
+  onDeletePost: (postId: string) => Promise<void>;
+  onCopiedLink: (message?: string) => void;
+}
+
+export function PostEditSheet({
+  post,
+  allTags,
+  onClose,
+  onToggleTag,
+  onCreateAndAttachTag,
+  onSaveNote,
+  onSaveContent,
+  onToggleStar,
+  onToggleArchive,
+  onRefetchMetadata,
+  onDeletePost,
+  onCopiedLink,
+}: PostEditSheetProps) {
+  const { colors, fonts, radii } = useEditorialTheme();
+  const insets = useSafeAreaInsets();
+  const [noteDraft, setNoteDraft] = useState('');
+  const [contentDraft, setContentDraft] = useState('');
+  const [editingExcerpt, setEditingExcerpt] = useState(false);
+  const [newTagInput, setNewTagInput] = useState('');
+  const [selectedColor, setSelectedColor] = useState<TagColorKey>('terracotta');
+  const [isRefetching, setIsRefetching] = useState(false);
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+  useEffect(() => {
+    if (!post) return;
+    setNoteDraft(post.note);
+    setContentDraft(post.contentText);
+    setEditingExcerpt(false);
+    setNewTagInput('');
+    setConfirmingDelete(false);
+  }, [post?.id]);
+
+  if (!post) return null;
+
+  const attachedIds = new Set(post.tags.map((t) => t.id));
+  const attachedLower = new Set(post.tags.map((t) => t.name.toLowerCase()));
+  const unattachedSuggestions = post.suggestedHashtags.filter(
+    (h) => !attachedLower.has(h.toLowerCase())
+  );
+
+  const handleAddTag = async () => {
+    const cleaned = newTagInput.trim().replace(/^#+/, '');
+    if (!cleaned) return;
+    await onCreateAndAttachTag(post.id, cleaned, selectedColor);
+    setNewTagInput('');
+  };
+
+  const handleSaveAndClose = async () => {
+    if (noteDraft !== post.note) {
+      await onSaveNote(post.id, noteDraft);
+    }
+    if (editingExcerpt && contentDraft !== post.contentText) {
+      await onSaveContent(post.id, contentDraft);
+    }
+    onClose();
+  };
+
+  const handleCopy = async () => {
+    await Clipboard.setStringAsync(post.canonicalUrl);
+    triggerLightHaptic();
+    onCopiedLink('已複製 Threads 原文連結');
+  };
+
+  const handleCopyExcerpt = async () => {
+    const author = post.authorName
+      ? `${post.authorName} (@${post.authorHandle})`
+      : `@${post.authorHandle}`;
+    const parts: string[] = [`【${author}】`];
+    const body = (editingExcerpt ? contentDraft : post.contentText).trim();
+    if (body) parts.push(body);
+    const note = noteDraft.trim();
+    if (note) parts.push(`\n筆記：${note}`);
+    if (post.tags.length > 0) {
+      parts.push(post.tags.map((t) => `#${t.name}`).join(' '));
+    }
+    parts.push(`\n原文：${post.canonicalUrl}`);
+
+    await Clipboard.setStringAsync(parts.join('\n'));
+    triggerLightHaptic();
+    onCopiedLink('已複製整篇摘錄與筆記');
+  };
+
+  const handleRefetch = async () => {
+    setIsRefetching(true);
+    try {
+      await onRefetchMetadata(post.id);
+    } finally {
+      setIsRefetching(false);
+    }
+  };
+
+  const isArchived = post.status === 'archived';
+
+  return (
+    <Modal
+      visible={Boolean(post)}
+      transparent
+      animationType="slide"
+      onRequestClose={() => void handleSaveAndClose()}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.modalRoot}
+      >
+        <Pressable
+          style={[styles.backdrop, { backgroundColor: colors.overlay }]}
+          onPress={() => void handleSaveAndClose()}
+        />
+
+        <View
+          style={[
+            styles.sheet,
+            {
+              backgroundColor: colors.bgCanvas,
+              borderColor: colors.borderSubtle,
+              borderTopLeftRadius: radii.xl,
+              borderTopRightRadius: radii.xl,
+              paddingBottom: Math.max(insets.bottom, 18) + 8,
+            },
+          ]}
+        >
+          {/* Handle & Title */}
+          <View style={styles.handleWrap}>
+            <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
+          </View>
+
+          <View style={styles.sheetHeader}>
+            <View style={{ flex: 1 }}>
+              <Text
+                style={[
+                  styles.sheetTitle,
+                  { color: colors.textPrimary, fontFamily: fonts.serifBold },
+                ]}
+              >
+                整理與筆記
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.sheetSub,
+                  { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                ]}
+              >
+                {post.authorName ? `${post.authorName} · ` : ''}@{post.authorHandle}
+              </Text>
+            </View>
+
+            <Pressable
+              onPress={() => void handleSaveAndClose()}
+              style={[
+                styles.doneBtn,
+                { backgroundColor: colors.accent, borderRadius: radii.pill },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.doneBtnText,
+                  { color: colors.textOnAccent, fontFamily: fonts.sansMedium },
+                ]}
+              >
+                完成
+              </Text>
+            </Pressable>
+          </View>
+
+          <ScrollView
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            contentContainerStyle={styles.scrollBody}
+          >
+            {/* Quick Action Strip */}
+            <View style={styles.quickActionGrid}>
+              <QuickActionButton
+                icon={
+                  <Star
+                    size={16}
+                    color={post.isStarred ? colors.star : colors.textSecondary}
+                    fill={post.isStarred ? colors.star : 'transparent'}
+                  />
+                }
+                label={post.isStarred ? '已精選' : '精選'}
+                active={post.isStarred}
+                onPress={() => void onToggleStar(post.id)}
+              />
+              <QuickActionButton
+                icon={
+                  isArchived ? (
+                    <ArchiveRestore size={16} color={colors.sage} />
+                  ) : (
+                    <Archive size={16} color={colors.textSecondary} />
+                  )
+                }
+                label={isArchived ? '放回待整理' : '歸檔'}
+                active={isArchived}
+                onPress={() => void onToggleArchive(post)}
+              />
+              <QuickActionButton
+                icon={<FileText size={16} color={colors.textSecondary} />}
+                label="複製摘錄"
+                onPress={() => void handleCopyExcerpt()}
+              />
+              <QuickActionButton
+                icon={<ExternalLink size={16} color={colors.textSecondary} />}
+                label="開原文"
+                onPress={() => void openThreadsPost(post.canonicalUrl, 'threads_app')}
+              />
+            </View>
+
+            {/* Suggested #Hashtags from post */}
+            {unattachedSuggestions.length > 0 ? (
+              <View style={styles.section}>
+                <View style={styles.sectionHeader}>
+                  <Sparkles size={14} color={colors.accent} />
+                  <Text
+                    style={[
+                      styles.sectionLabel,
+                      { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+                    ]}
+                  >
+                    文章自動擷取建議（輕點套用）
+                  </Text>
+                </View>
+                <View style={styles.tagsFlow}>
+                  {unattachedSuggestions.map((tagName) => (
+                    <TagPill
+                      key={tagName}
+                      label={tagName}
+                      prefix="+"
+                      dashed
+                      onPress={() => void onCreateAndAttachTag(post.id, tagName)}
+                    />
+                  ))}
+                </View>
+              </View>
+            ) : null}
+
+            {/* Tags Picker */}
+            <View style={styles.section}>
+              <Text
+                style={[
+                  styles.sectionLabel,
+                  { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+                ]}
+              >
+                標籤分類
+              </Text>
+              <View style={styles.tagsFlow}>
+                {allTags.map((tag) => (
+                  <TagPill
+                    key={tag.id}
+                    label={tag.name}
+                    colorKey={tag.colorKey}
+                    selected={attachedIds.has(tag.id)}
+                    onPress={() => void onToggleTag(post.id, tag.id)}
+                  />
+                ))}
+                {allTags.length === 0 ? (
+                  <Text
+                    style={[
+                      styles.hintText,
+                      { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                    ]}
+                  >
+                    還沒有建立標籤，在下方直接輸入即可新增並套用。
+                  </Text>
+                ) : null}
+              </View>
+
+              {/* Inline create new tag */}
+              <View
+                style={[
+                  styles.newTagRow,
+                  {
+                    backgroundColor: colors.bgCard,
+                    borderColor: colors.borderSubtle,
+                    borderRadius: radii.md,
+                  },
+                ]}
+              >
+                <TextInput
+                  value={newTagInput}
+                  onChangeText={setNewTagInput}
+                  placeholder="輸入新標籤（例如：台北咖啡、好文）"
+                  placeholderTextColor={colors.textMuted}
+                  returnKeyType="done"
+                  onSubmitEditing={() => void handleAddTag()}
+                  style={[
+                    styles.newTagInput,
+                    { color: colors.textPrimary, fontFamily: fonts.sansRegular },
+                  ]}
+                />
+                <Pressable
+                  onPress={() => void handleAddTag()}
+                  disabled={!newTagInput.trim()}
+                  style={[
+                    styles.addTagBtn,
+                    {
+                      backgroundColor: newTagInput.trim()
+                        ? colors.accent
+                        : colors.bgSurface,
+                      borderRadius: radii.sm,
+                    },
+                  ]}
+                >
+                  <Plus
+                    size={16}
+                    color={newTagInput.trim() ? colors.textOnAccent : colors.textMuted}
+                  />
+                </Pressable>
+              </View>
+
+              {/* Subtle 8-color editorial ink palette */}
+              <View style={styles.paletteRow}>
+                {TAG_PALETTE.map((swatch) => {
+                  const active = selectedColor === swatch.key;
+                  return (
+                    <Pressable
+                      key={swatch.key}
+                      onPress={() => setSelectedColor(swatch.key)}
+                      style={[
+                        styles.colorDotWrap,
+                        active && {
+                          borderColor: colors.textPrimary,
+                          borderWidth: 1.5,
+                        },
+                      ]}
+                    >
+                      <View style={[styles.colorDot, { backgroundColor: swatch.dot }]} />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+
+            {/* Personal Note Editor */}
+            <View style={styles.section}>
+              <Text
+                style={[
+                  styles.sectionLabel,
+                  { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+                ]}
+              >
+                個人筆記（可全文搜尋）
+              </Text>
+              <TextInput
+                value={noteDraft}
+                onChangeText={setNoteDraft}
+                onBlur={() => {
+                  if (noteDraft !== post.note) {
+                    void onSaveNote(post.id, noteDraft);
+                  }
+                }}
+                multiline
+                textAlignVertical="top"
+                placeholder="記下這篇貼文的重點、靈感或待辦…"
+                placeholderTextColor={colors.textMuted}
+                style={[
+                  styles.noteInput,
+                  {
+                    backgroundColor: colors.bgCard,
+                    borderColor: colors.borderSubtle,
+                    borderRadius: radii.md,
+                    color: colors.textPrimary,
+                    fontFamily: fonts.serifRegular,
+                  },
+                ]}
+              />
+            </View>
+
+            {/* Excerpt Maintenance (re-fetch or manual edit) */}
+            <View style={styles.section}>
+              <View style={styles.excerptHeaderRow}>
+                <Text
+                  style={[
+                    styles.sectionLabel,
+                    { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+                  ]}
+                >
+                  貼文摘錄維護
+                </Text>
+                <View style={styles.excerptActions}>
+                  <Pressable
+                    onPress={() => void handleCopy()}
+                    style={styles.textLinkBtn}
+                  >
+                    <Copy size={12.5} color={colors.textSecondary} />
+                    <Text
+                      style={[
+                        styles.textLink,
+                        { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+                      ]}
+                    >
+                      複製連結
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => void handleRefetch()}
+                    disabled={isRefetching}
+                    style={styles.textLinkBtn}
+                  >
+                    <RefreshCw size={13} color={colors.accent} />
+                    <Text
+                      style={[
+                        styles.textLink,
+                        { color: colors.accent, fontFamily: fonts.sansMedium },
+                      ]}
+                    >
+                      {isRefetching ? '擷取中…' : '重新擷取'}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setEditingExcerpt((prev) => !prev)}
+                    style={styles.textLinkBtn}
+                  >
+                    <Text
+                      style={[
+                        styles.textLink,
+                        { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+                      ]}
+                    >
+                      {editingExcerpt ? '收合' : '手動編修'}
+                    </Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              {editingExcerpt ? (
+                <TextInput
+                  value={contentDraft}
+                  onChangeText={setContentDraft}
+                  multiline
+                  textAlignVertical="top"
+                  placeholder="手動貼上或編輯貼文摘錄…"
+                  placeholderTextColor={colors.textMuted}
+                  style={[
+                    styles.noteInput,
+                    {
+                      backgroundColor: colors.bgCard,
+                      borderColor: colors.borderSubtle,
+                      borderRadius: radii.md,
+                      color: colors.textPrimary,
+                      fontFamily: fonts.sansRegular,
+                    },
+                  ]}
+                />
+              ) : null}
+            </View>
+
+            {/* Danger zone (2-tap confirm to prevent accidental deletion) */}
+            <Pressable
+              onPress={() => {
+                if (!confirmingDelete) {
+                  triggerLightHaptic();
+                  setConfirmingDelete(true);
+                  return;
+                }
+                void onDeletePost(post.id);
+              }}
+              style={({ pressed }) => [
+                styles.deleteBtn,
+                {
+                  backgroundColor: confirmingDelete ? colors.danger : colors.dangerSoft,
+                  borderRadius: radii.md,
+                  opacity: pressed ? 0.78 : 1,
+                },
+              ]}
+            >
+              <Trash2 size={15} color={confirmingDelete ? '#FFFFFF' : colors.danger} />
+              <Text
+                style={[
+                  styles.deleteText,
+                  {
+                    color: confirmingDelete ? '#FFFFFF' : colors.danger,
+                    fontFamily: confirmingDelete ? fonts.sansBold : fonts.sansMedium,
+                  },
+                ]}
+              >
+                {confirmingDelete ? '再次點擊確認永久刪除' : '刪除這篇收藏'}
+              </Text>
+            </Pressable>
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </Modal>
+  );
+}
+
+function QuickActionButton({
+  icon,
+  label,
+  active = false,
+  onPress,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  active?: boolean;
+  onPress: () => void;
+}) {
+  const { colors, fonts, radii } = useEditorialTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.quickActionBtn,
+        {
+          backgroundColor: active ? colors.bgSurface : colors.bgCard,
+          borderColor: active ? colors.borderStrong : colors.borderSubtle,
+          borderRadius: radii.md,
+          opacity: pressed ? 0.75 : 1,
+        },
+      ]}
+    >
+      {icon}
+      <Text
+        style={[
+          styles.quickActionLabel,
+          { color: colors.textPrimary, fontFamily: fonts.sansMedium },
+        ]}
+      >
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  modalRoot: {
+    flex: 1,
+    justifyContent: 'flex-end',
+  },
+  backdrop: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  sheet: {
+    maxHeight: '86%',
+    borderTopWidth: 1,
+    paddingBottom: Platform.OS === 'ios' ? 28 : 18,
+  },
+  handleWrap: {
+    alignItems: 'center',
+    paddingTop: 10,
+    paddingBottom: 4,
+  },
+  handle: {
+    width: 38,
+    height: 4,
+    borderRadius: 99,
+  },
+  sheetHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    gap: 12,
+  },
+  sheetTitle: {
+    fontSize: 19,
+  },
+  sheetSub: {
+    fontSize: 12.5,
+    marginTop: 2,
+  },
+  doneBtn: {
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+  },
+  doneBtnText: {
+    fontSize: 13.5,
+  },
+  scrollBody: {
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    gap: 18,
+  },
+  quickActionGrid: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  quickActionBtn: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 10,
+    borderWidth: 1,
+    gap: 5,
+  },
+  quickActionLabel: {
+    fontSize: 12,
+  },
+  section: {
+    gap: 9,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  sectionLabel: {
+    fontSize: 13,
+  },
+  tagsFlow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 7,
+  },
+  hintText: {
+    fontSize: 12.5,
+  },
+  newTagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    paddingLeft: 12,
+    paddingRight: 6,
+    paddingVertical: 5,
+    gap: 8,
+  },
+  newTagInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 5,
+  },
+  addTagBtn: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paletteRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingTop: 2,
+  },
+  colorDotWrap: {
+    width: 24,
+    height: 24,
+    borderRadius: 99,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  colorDot: {
+    width: 16,
+    height: 16,
+    borderRadius: 99,
+  },
+  noteInput: {
+    borderWidth: 1,
+    padding: 12,
+    minHeight: 88,
+    fontSize: 14.5,
+    lineHeight: 22,
+  },
+  excerptHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  excerptActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  textLinkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  textLink: {
+    fontSize: 12.5,
+  },
+  deleteBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 7,
+    paddingVertical: 12,
+    marginTop: 4,
+  },
+  deleteText: {
+    fontSize: 13.5,
+  },
+});

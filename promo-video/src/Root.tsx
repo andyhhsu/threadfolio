@@ -1,0 +1,64 @@
+import React from 'react';
+import { Composition, Still } from 'remotion';
+import { PromoVideo, TOTAL_DURATION_FRAMES } from './PromoVideo';
+import { FeatureGraphic1024x500 } from './store/FeatureGraphic';
+import { StoreScreenshot1080x1920 } from './store/StoreScreenshots';
+import { PromoVideoV2, V2_DURATION_FRAMES } from './v2/PromoVideoV2';
+
+const ShotQuickSave: React.FC = () => <StoreScreenshot1080x1920 variant="quicksave" />;
+const ShotEditorial: React.FC = () => <StoreScreenshot1080x1920 variant="editorial" />;
+const ShotDarkSearch: React.FC = () => <StoreScreenshot1080x1920 variant="dark_search" />;
+const ShotBackup: React.FC = () => <StoreScreenshot1080x1920 variant="backup" />;
+
+export const RemotionRoot: React.FC = () => {
+  return (
+    <>
+      <Composition
+        id="CuijianPromo"
+        component={PromoVideo}
+        durationInFrames={TOTAL_DURATION_FRAMES}
+        fps={30}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="CuijianKeynoteV2"
+        component={PromoVideoV2}
+        durationInFrames={V2_DURATION_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="PlayFeatureGraphic"
+        component={FeatureGraphic1024x500}
+        width={1024}
+        height={500}
+      />
+      <Still
+        id="PlayShot1QuickSave"
+        component={ShotQuickSave}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="PlayShot2Editorial"
+        component={ShotEditorial}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="PlayShot3DarkSearch"
+        component={ShotDarkSearch}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="PlayShot4Backup"
+        component={ShotBackup}
+        width={1080}
+        height={1920}
+      />
+    </>
+  );
+};

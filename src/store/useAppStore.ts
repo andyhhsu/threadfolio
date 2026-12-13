@@ -1,0 +1,570 @@
+import { create } from 'zustand';
+import { getRepository } from '@/src/db';
+import type { FeedCounts } from '@/src/db/types';
+import { getSampleSeedItems } from '@/src/services/samplePosts';
+import { fetchThreadsMetadata } from '@/src/services/threadsParser';
+import { parseThreadsUrl } from '@/src/services/threadsUrl';
+import type {
+  AppPreferences,
+  AuthorSummary,
+  FeedTab,
+  PostStatus,
+  SavedPost,
+  SortOrder,
+  TagColorKey,
+  TagWithCount,
+} from '@/src/types/models';
+import {
+  triggerLightHaptic,
+  triggerMediumHaptic,
+  triggerSuccessHaptic,
+} from '@/src/utils/haptics';
+
+export interface UndoToastState {
+  message: string;
+  actionLabel?: string;
+  onAction?: () => Promise<void> | void;
+}
+
+export interface ClipboardSuggestion {
+  rawUrl: string;
+  canonicalUrl: string;
+  authorHandle: string;
+}
+
+interface CaptureResult {
+  ok: boolean;
+  post?: SavedPost;
+  isDuplicate?: boolean;
+  error?: string;
+}
+
+interface AppState {
+  isHydrated: boolean;
+  isLoading: boolean;
+
+  // Data
+  posts: SavedPost[];
+  counts: FeedCounts;
+  tags: TagWithCount[];
+  authors: AuthorSummary[];
+  preferences: AppPreferences;
+
+  // Filters
+  activeTab: FeedTab;
+  selectedTagId: string | null;
+  selectedAuthorHandle: string | null;
+  searchQuery: string;
+  sortBy: SortOrder;
+  notesOnly: boolean;
+
+  // Interactive overlays
+  quickSavePost: SavedPost | null;
+  quickSaveNotice: string | null;
+  editingPost: SavedPost | null;
+  isAddModalOpen: boolean;
+  addModalInitialText: string;
+  clipboardSuggestion: ClipboardSuggestion | null;
+  dismissedClipboardUrls: Record<string, true>;
+  undoToast: UndoToastState | null;
+
+  // Actions
+  bootstrap: () => Promise<void>;
+  refreshAll: () => Promise<void>;
+  setActiveTab: (tab: FeedTab) => Promise<void>;
+  setSelectedTagId: (tagId: string | null) => Promise<void>;
+  setSelectedAuthorHandle: (handle: string | null) => Promise<void>;
+  setSearchQuery: (query: string) => Promise<void>;
+  setSortBy: (sortBy: SortOrder) => Promise<void>;
+  toggleNotesOnly: () => Promise<void>;
+  clearFilters: () => Promise<void>;
+
+  captureThreadsUrl: (rawInput: string, source?: 'share' | 'clipboard' | 'manual') => Promise<CaptureResult>;
+  refetchPostMetadata: (postId: string) => Promise<void>;
+  toggleStarPost: (postId: string) => Promise<void>;
+  setPostStatus: (postId: string, status: PostStatus, withUndo?: boolean) => Promise<void>;
+  updatePostNote: (postId: string, note: string) => Promise<void>;
+  updatePostContent: (postId: string, content: string) => Promise<void>;
+  deletePost: (postId: string) => Promise<void>;
+
+  createAndAttachTag: (postId: string, tagName: string, colorKey?: TagColorKey) => Promise<void>;
+  toggleTagOnPost: (postId: string, tagId: string) => Promise<void>;
+  createTag: (name: string, colorKey?: TagColorKey) => Promise<void>;
+  renameTag: (tagId: string, name: string, colorKey?: TagColorKey) => Promise<void>;
+  deleteTag: (tagId: string) => Promise<void>;
+
+  openEditSheet: (post: SavedPost) => void;
+  closeEditSheet: () => void;
+  dismissQuickSave: () => void;
+  setAddModalOpen: (open: boolean) => void;
+  openAddModalWithText: (text: string) => void;
+
+  evaluateClipboardText: (text: string) => Promise<void>;
+  dismissClipboardSuggestion: () => void;
+  acceptClipboardSuggestion: () => Promise<void>;
+
+  showToast: (toast: UndoToastState) => void;
+  clearToast: () => void;
+
+  updatePreferences: (partial: Partial<AppPreferences>) => Promise<void>;
+  seedSamplePosts: () => Promise<number>;
+  checkpointDatabase: () => Promise<void>;
+  clearAllData: () => Promise<void>;
+}
+
+const DEFAULT_PREFS: AppPreferences = {
+  themePreference: 'system',
+  clipboardAutoDetect: true,
+  openLinkBehavior: 'threads_app',
+};
+
+export const useAppStore = create<AppState>((set, get) => ({
+  isHydrated: false,
+  isLoading: false,
+
+  posts: [],
+  counts: { inbox: 0, all: 0, starred: 0, archived: 0 },
+  tags: [],
+  authors: [],
+  preferences: DEFAULT_PREFS,
+
+  activeTab: 'inbox',
+  selectedTagId: null,
+  selectedAuthorHandle: null,
+  searchQuery: '',
+  sortBy: 'newest',
+  notesOnly: false,
+
+  quickSavePost: null,
+  quickSaveNotice: null,
+  editingPost: null,
+  isAddModalOpen: false,
+  addModalInitialText: '',
+  clipboardSuggestion: null,
+  dismissedClipboardUrls: {},
+  undoToast: null,
+
+  bootstrap: async () => {
+    const repo = getRepository();
+    await repo.init();
+    const [preferences, counts] = await Promise.all([
+      repo.getPreferences(),
+      repo.getFeedCounts(),
+    ]);
+    const initialTab: FeedTab =
+      counts.inbox === 0 && counts.all > 0 ? 'all' : 'inbox';
+    set({ preferences, activeTab: initialTab, isHydrated: true });
+    await get().refreshAll();
+  },
+
+  refreshAll: async () => {
+    const repo = getRepository();
+    const { activeTab, selectedTagId, selectedAuthorHandle, searchQuery, sortBy, notesOnly } = get();
+    set({ isLoading: true });
+    try {
+      const [posts, counts, tags, authors] = await Promise.all([
+        repo.queryPosts({
+          tab: activeTab,
+          tagId: selectedTagId,
+          authorHandle: selectedAuthorHandle,
+          searchQuery,
+          sortBy,
+          notesOnly,
+        }),
+        repo.getFeedCounts(),
+        repo.listTagsWithCounts(),
+        repo.listAuthorsWithCounts(),
+      ]);
+
+      // Keep editingPost & quickSavePost synchronized with latest DB state
+      const currentEdit = get().editingPost;
+      const currentQuick = get().quickSavePost;
+      const [refreshedEdit, refreshedQuick] = await Promise.all([
+        currentEdit ? repo.getPostById(currentEdit.id) : Promise.resolve(null),
+        currentQuick ? repo.getPostById(currentQuick.id) : Promise.resolve(null),
+      ]);
+
+      set({
+        posts,
+        counts,
+        tags,
+        authors,
+        editingPost: refreshedEdit,
+        quickSavePost: refreshedQuick,
+        isLoading: false,
+      });
+    } catch {
+      set({ isLoading: false });
+    }
+  },
+
+  setActiveTab: async (tab) => {
+    set({ activeTab: tab });
+    await get().refreshAll();
+  },
+
+  setSelectedTagId: async (tagId) => {
+    set({ selectedTagId: tagId });
+    await get().refreshAll();
+  },
+
+  setSelectedAuthorHandle: async (handle) => {
+    set({ selectedAuthorHandle: handle });
+    await get().refreshAll();
+  },
+
+  setSearchQuery: async (query) => {
+    set({ searchQuery: query });
+    await get().refreshAll();
+  },
+
+  setSortBy: async (sortBy) => {
+    set({ sortBy });
+    await get().refreshAll();
+  },
+
+  toggleNotesOnly: async () => {
+    set((state) => ({ notesOnly: !state.notesOnly }));
+    await get().refreshAll();
+  },
+
+  clearFilters: async () => {
+    set({
+      selectedTagId: null,
+      selectedAuthorHandle: null,
+      searchQuery: '',
+      notesOnly: false,
+      sortBy: 'newest',
+    });
+    await get().refreshAll();
+  },
+
+  captureThreadsUrl: async (rawInput) => {
+    const parsed = parseThreadsUrl(rawInput);
+    if (!parsed) {
+      return { ok: false, error: '找不到有效的 Threads 文章連結（threads.net 或 threads.com）' };
+    }
+
+    const repo = getRepository();
+    const { post, isDuplicate } = await repo.upsertPostFromUrl({
+      canonicalUrl: parsed.canonicalUrl,
+      originalUrl: parsed.originalUrl,
+      postCode: parsed.postCode,
+      authorHandle: parsed.authorHandle,
+      parseStatus: 'pending',
+    });
+
+    if (isDuplicate) {
+      triggerLightHaptic();
+      set((state) => ({
+        dismissedClipboardUrls: {
+          ...state.dismissedClipboardUrls,
+          [parsed.canonicalUrl]: true,
+        },
+        clipboardSuggestion:
+          state.clipboardSuggestion?.canonicalUrl === parsed.canonicalUrl
+            ? null
+            : state.clipboardSuggestion,
+        undoToast: {
+          message: `已在收藏中（@${post.authorHandle}）`,
+          actionLabel: '編輯整理',
+          onAction: () => {
+            get().openEditSheet(post);
+          },
+        },
+      }));
+      return { ok: true, post, isDuplicate: true };
+    }
+
+    triggerSuccessHaptic();
+    set((state) => ({
+      quickSavePost: post,
+      quickSaveNotice: '已秒存至待整理',
+      dismissedClipboardUrls: {
+        ...state.dismissedClipboardUrls,
+        [parsed.canonicalUrl]: true,
+      },
+      clipboardSuggestion:
+        state.clipboardSuggestion?.canonicalUrl === parsed.canonicalUrl
+          ? null
+          : state.clipboardSuggestion,
+    }));
+
+    await get().refreshAll();
+
+    // Non-blocking background metadata fetch
+    void get().refetchPostMetadata(post.id);
+
+    return { ok: true, post, isDuplicate: false };
+  },
+
+  refetchPostMetadata: async (postId) => {
+    const repo = getRepository();
+    const existing = await repo.getPostById(postId);
+    if (!existing) return;
+
+    await repo.updatePostMetadata(postId, { parseStatus: 'pending' });
+    await get().refreshAll();
+
+    const metadata = await fetchThreadsMetadata(existing.originalUrl || existing.canonicalUrl);
+    await repo.updatePostMetadata(postId, {
+      authorHandle: metadata.authorHandle || existing.authorHandle,
+      authorName: metadata.authorName ?? existing.authorName,
+      authorAvatarUrl: metadata.authorAvatarUrl ?? existing.authorAvatarUrl,
+      contentText: metadata.contentText || existing.contentText,
+      thumbnailUrl: metadata.thumbnailUrl ?? existing.thumbnailUrl,
+      suggestedHashtags:
+        metadata.suggestedHashtags.length > 0
+          ? metadata.suggestedHashtags
+          : existing.suggestedHashtags,
+      parseStatus: metadata.succeeded ? 'parsed' : 'failed',
+    });
+
+    await get().refreshAll();
+  },
+
+  toggleStarPost: async (postId) => {
+    triggerMediumHaptic();
+    const repo = getRepository();
+    const updated = await repo.toggleStar(postId);
+    if (updated) {
+      set({
+        undoToast: {
+          message: updated.isStarred ? '已加入精選 ★' : '已取消精選',
+        },
+      });
+    }
+    await get().refreshAll();
+  },
+
+  setPostStatus: async (postId, status, withUndo = true) => {
+    triggerMediumHaptic();
+    const repo = getRepository();
+    const previousStatus: PostStatus = status === 'archived' ? 'inbox' : 'archived';
+    await repo.setPostStatus(postId, status);
+    if (withUndo) {
+      set({
+        undoToast: {
+          message: status === 'archived' ? '已移至歸檔' : '已還原至待整理',
+          actionLabel: '復原',
+          onAction: async () => {
+            await get().setPostStatus(postId, previousStatus, false);
+          },
+        },
+      });
+    }
+    await get().refreshAll();
+  },
+
+  updatePostNote: async (postId, note) => {
+    const repo = getRepository();
+    await repo.updatePostNote(postId, note);
+    await get().refreshAll();
+  },
+
+  updatePostContent: async (postId, content) => {
+    const repo = getRepository();
+    await repo.updatePostContent(postId, content);
+    await get().refreshAll();
+  },
+
+  deletePost: async (postId) => {
+    triggerMediumHaptic();
+    const repo = getRepository();
+    await repo.deletePost(postId);
+    set((state) => ({
+      editingPost: state.editingPost?.id === postId ? null : state.editingPost,
+      quickSavePost: state.quickSavePost?.id === postId ? null : state.quickSavePost,
+      undoToast: { message: '已刪除這篇收藏' },
+    }));
+    await get().refreshAll();
+  },
+
+  createAndAttachTag: async (postId, tagName, colorKey) => {
+    const repo = getRepository();
+    const before = await repo.getPostById(postId);
+    const tag = await repo.createTag(tagName, colorKey);
+    await repo.attachTagToPost(postId, tag.id);
+
+    if (before?.status === 'inbox') {
+      await repo.setPostStatus(postId, 'archived');
+      if (get().quickSavePost?.id === postId) {
+        set({ quickSaveNotice: '已加標籤並自動歸檔' });
+      } else {
+        set({
+          undoToast: {
+            message: `已加 #${tag.name} 並自動歸檔`,
+            actionLabel: '放回待整理',
+            onAction: async () => {
+              await get().setPostStatus(postId, 'inbox', false);
+            },
+          },
+        });
+      }
+    }
+
+    triggerLightHaptic();
+    await get().refreshAll();
+  },
+
+  toggleTagOnPost: async (postId, tagId) => {
+    const repo = getRepository();
+    const before = await repo.getPostById(postId);
+    const wasAttached = before?.tags.some((t) => t.id === tagId) ?? false;
+    await repo.toggleTagOnPost(postId, tagId);
+
+    if (!wasAttached && before?.status === 'inbox') {
+      await repo.setPostStatus(postId, 'archived');
+      if (get().quickSavePost?.id === postId) {
+        set({ quickSaveNotice: '已加標籤並自動歸檔' });
+      } else {
+        set({
+          undoToast: {
+            message: '已套用標籤並自動歸檔',
+            actionLabel: '放回待整理',
+            onAction: async () => {
+              await get().setPostStatus(postId, 'inbox', false);
+            },
+          },
+        });
+      }
+    }
+
+    triggerLightHaptic();
+    await get().refreshAll();
+  },
+
+  createTag: async (name, colorKey) => {
+    const repo = getRepository();
+    await repo.createTag(name, colorKey);
+    await get().refreshAll();
+  },
+
+  renameTag: async (tagId, name, colorKey) => {
+    const repo = getRepository();
+    await repo.renameTag(tagId, name, colorKey);
+    await get().refreshAll();
+  },
+
+  deleteTag: async (tagId) => {
+    const repo = getRepository();
+    await repo.deleteTag(tagId);
+    set((state) => ({
+      selectedTagId: state.selectedTagId === tagId ? null : state.selectedTagId,
+    }));
+    await get().refreshAll();
+  },
+
+  openEditSheet: (post) => {
+    set({ editingPost: post, quickSavePost: null });
+  },
+
+  closeEditSheet: () => {
+    set({ editingPost: null });
+  },
+
+  dismissQuickSave: () => {
+    set({ quickSavePost: null, quickSaveNotice: null });
+  },
+
+  setAddModalOpen: (open) => {
+    set({ isAddModalOpen: open, ...(open ? {} : { addModalInitialText: '' }) });
+  },
+
+  openAddModalWithText: (text) => {
+    set({ isAddModalOpen: true, addModalInitialText: text });
+  },
+
+  evaluateClipboardText: async (text) => {
+    const { preferences, dismissedClipboardUrls } = get();
+    if (!preferences.clipboardAutoDetect) return;
+
+    const parsed = parseThreadsUrl(text);
+    if (!parsed) return;
+    if (dismissedClipboardUrls[parsed.canonicalUrl]) return;
+
+    const repo = getRepository();
+    const alreadySaved = await repo.getPostByCanonicalUrl(parsed.canonicalUrl);
+    if (alreadySaved) {
+      set((state) => ({
+        dismissedClipboardUrls: {
+          ...state.dismissedClipboardUrls,
+          [parsed.canonicalUrl]: true,
+        },
+      }));
+      return;
+    }
+
+    set({
+      clipboardSuggestion: {
+        rawUrl: parsed.originalUrl,
+        canonicalUrl: parsed.canonicalUrl,
+        authorHandle: parsed.authorHandle,
+      },
+    });
+  },
+
+  dismissClipboardSuggestion: () => {
+    const current = get().clipboardSuggestion;
+    if (!current) return;
+    set((state) => ({
+      clipboardSuggestion: null,
+      dismissedClipboardUrls: {
+        ...state.dismissedClipboardUrls,
+        [current.canonicalUrl]: true,
+      },
+    }));
+  },
+
+  acceptClipboardSuggestion: async () => {
+    const current = get().clipboardSuggestion;
+    if (!current) return;
+    await get().captureThreadsUrl(current.rawUrl, 'clipboard');
+  },
+
+  showToast: (toast) => set({ undoToast: toast }),
+  clearToast: () => set({ undoToast: null }),
+
+  updatePreferences: async (partial) => {
+    const repo = getRepository();
+    const updated = await repo.updatePreferences(partial);
+    set({ preferences: updated });
+  },
+
+  seedSamplePosts: async () => {
+    const repo = getRepository();
+    const samples = getSampleSeedItems();
+    let added = 0;
+    for (const item of samples) {
+      const { post, isDuplicate } = await repo.upsertPostFromUrl(item.post);
+      if (isDuplicate) continue;
+      added += 1;
+      for (const tagName of item.tags) {
+        const tag = await repo.createTag(tagName);
+        await repo.attachTagToPost(post.id, tag.id);
+      }
+    }
+    await get().refreshAll();
+    return added;
+  },
+
+  checkpointDatabase: async () => {
+    const repo = getRepository();
+    await repo.checkpoint();
+  },
+
+  clearAllData: async () => {
+    const repo = getRepository();
+    await repo.clearAllData();
+    set({
+      selectedTagId: null,
+      selectedAuthorHandle: null,
+      searchQuery: '',
+      notesOnly: false,
+      editingPost: null,
+      quickSavePost: null,
+      activeTab: 'inbox',
+    });
+    await get().refreshAll();
+  },
+}));

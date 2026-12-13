@@ -1,0 +1,627 @@
+import { Image } from 'expo-image';
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowUpRight,
+  MoreHorizontal,
+  RefreshCw,
+  Star,
+} from 'lucide-react-native';
+import React, { useMemo, useState } from 'react';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Gesture, GestureDetector } from 'react-native-gesture-handler';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from 'react-native-reanimated';
+import Svg, { Polygon } from 'react-native-svg';
+import { scheduleOnRN } from 'react-native-worklets';
+import { TagPill } from '@/src/components/TagPill';
+import { formatRelativeTimeZh } from '@/src/services/threadsUrl';
+import { useEditorialTheme } from '@/src/theme/ThemeProvider';
+import type { SavedPost } from '@/src/types/models';
+
+interface PostCardProps {
+  post: SavedPost;
+  onPressCard: (post: SavedPost) => void;
+  onLongPressCard: (post: SavedPost) => void;
+  onToggleStar: (post: SavedPost) => void;
+  onToggleArchive: (post: SavedPost) => void;
+  onPressAuthor: (handle: string) => void;
+  onPressTag: (tagId: string) => void;
+  onRetryParse: (postId: string) => void;
+}
+
+const SWIPE_THRESHOLD = 78;
+const MAX_SWIPE = 112;
+
+function getMonogram(handle: string, name: string | null): string {
+  const source = (name || handle || 'T').replace(/^@/, '').trim();
+  return source.slice(0, 1).toUpperCase();
+}
+
+export const PostCard = React.memo(function PostCard({
+  post,
+  onPressCard,
+  onLongPressCard,
+  onToggleStar,
+  onToggleArchive,
+  onPressAuthor,
+  onPressTag,
+  onRetryParse,
+}: PostCardProps) {
+  const { colors, fonts, radii, cardShadow } = useEditorialTheme();
+  const [expanded, setExpanded] = useState(false);
+
+  const translateX = useSharedValue(0);
+
+  const handleRightTrigger = () => {
+    onToggleStar(post);
+  };
+
+  const handleLeftTrigger = () => {
+    onToggleArchive(post);
+  };
+
+  const panGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(Platform.OS !== 'web')
+        .activeOffsetX([-18, 18])
+        .failOffsetY([-12, 12])
+        .onUpdate((event) => {
+          const clamped = Math.max(-MAX_SWIPE, Math.min(MAX_SWIPE, event.translationX));
+          translateX.value = clamped;
+        })
+        .onEnd(() => {
+          if (translateX.value >= SWIPE_THRESHOLD) {
+            scheduleOnRN(handleRightTrigger);
+          } else if (translateX.value <= -SWIPE_THRESHOLD) {
+            scheduleOnRN(handleLeftTrigger);
+          }
+          translateX.value = withSpring(0, { damping: 18, stiffness: 220 });
+        }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [post.id, post.isStarred, post.status]
+  );
+
+  const cardAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: translateX.value }],
+  }));
+
+  const leftRevealStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      translateX.value,
+      [12, SWIPE_THRESHOLD],
+      [0, 1],
+      Extrapolation.CLAMP
+    ),
+  }));
+
+  const rightRevealStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      translateX.value,
+      [-SWIPE_THRESHOLD, -12],
+      [1, 0],
+      Extrapolation.CLAMP
+    ),
+  }));
+
+  const isLongText = post.contentText.length > 140 || post.contentText.split('\n').length > 4;
+  const relativeTime = formatRelativeTimeZh(post.createdAt);
+  const isArchived = post.status === 'archived';
+
+  const cardBody = (
+    <Animated.View style={cardAnimatedStyle}>
+      <Pressable
+        onPress={() => onPressCard(post)}
+        onLongPress={() => onLongPressCard(post)}
+        delayLongPress={280}
+        style={({ pressed }) => [
+          styles.card,
+          cardShadow,
+          {
+            backgroundColor: colors.bgCard,
+            borderColor: colors.borderSubtle,
+            borderRadius: radii.lg,
+            opacity: pressed ? 0.94 : 1,
+            transform: [{ scale: pressed ? 0.992 : 1 }],
+          },
+        ]}
+      >
+        {/* Signature brand miniature bookmark ribbon for starred posts */}
+        {post.isStarred ? (
+          <View style={styles.ribbonBadge} pointerEvents="none">
+            <Svg width={13} height={20} viewBox="0 0 13 20">
+              <Polygon points="0,0 13,0 13,20 6.5,15.2 0,20" fill={colors.accent} />
+            </Svg>
+          </View>
+        ) : null}
+
+        {/* Top editorial hairline header */}
+        <View style={styles.headerRow}>
+          <Pressable
+            onPress={() => onPressAuthor(post.authorHandle)}
+            hitSlop={6}
+            style={styles.authorCluster}
+          >
+            {post.authorAvatarUrl ? (
+              <Image
+                source={{ uri: post.authorAvatarUrl }}
+                style={[styles.avatar, { backgroundColor: colors.bgSurface }]}
+                contentFit="cover"
+                transition={180}
+              />
+            ) : (
+              <View
+                style={[
+                  styles.avatarFallback,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.borderSubtle,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.monogram,
+                    { color: colors.accent, fontFamily: fonts.serifBold },
+                  ]}
+                >
+                  {getMonogram(post.authorHandle, post.authorName)}
+                </Text>
+              </View>
+            )}
+
+            <View style={styles.authorTextWrap}>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.authorName,
+                  { color: colors.textPrimary, fontFamily: fonts.sansBold },
+                ]}
+              >
+                {post.authorName || `@${post.authorHandle}`}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.authorHandle,
+                  { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                ]}
+              >
+                @{post.authorHandle} · {relativeTime}
+              </Text>
+            </View>
+          </Pressable>
+
+          <View style={styles.headerActions}>
+            <Pressable
+              onPress={() => onToggleStar(post)}
+              hitSlop={8}
+              style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
+              accessibilityLabel={post.isStarred ? '取消精選' : '加入精選'}
+            >
+              <Star
+                size={16}
+                color={post.isStarred ? colors.star : colors.textMuted}
+                fill={post.isStarred ? colors.star : 'transparent'}
+                strokeWidth={1.8}
+              />
+            </Pressable>
+
+            <Pressable
+              onPress={() => onLongPressCard(post)}
+              hitSlop={8}
+              style={({ pressed }) => [
+                styles.iconBtn,
+                {
+                  backgroundColor: colors.bgSurface,
+                  borderRadius: radii.pill,
+                },
+                pressed && { opacity: 0.6 },
+              ]}
+              accessibilityLabel="編輯標籤與筆記"
+            >
+              <MoreHorizontal size={16} color={colors.textSecondary} />
+            </Pressable>
+          </View>
+        </View>
+
+        {/* Body excerpt */}
+        {post.contentText ? (
+          <View style={styles.bodyWrap}>
+            <Text
+              numberOfLines={expanded ? undefined : 5}
+              style={[
+                styles.bodyText,
+                { color: colors.textPrimary, fontFamily: fonts.sansRegular },
+              ]}
+            >
+              {post.contentText}
+            </Text>
+            {isLongText ? (
+              <Pressable
+                onPress={() => setExpanded((prev) => !prev)}
+                hitSlop={8}
+                style={styles.expandBtn}
+              >
+                <Text
+                  style={[
+                    styles.expandText,
+                    { color: colors.accent, fontFamily: fonts.sansMedium },
+                  ]}
+                >
+                  {expanded ? '收合內文' : '展開全文'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.fallbackBox,
+              {
+                backgroundColor: colors.bgSurface,
+                borderColor: colors.borderSubtle,
+                borderRadius: radii.md,
+              },
+            ]}
+          >
+            <Text
+              numberOfLines={2}
+              style={[
+                styles.fallbackText,
+                { color: colors.textSecondary, fontFamily: fonts.sansRegular },
+              ]}
+            >
+              {post.parseStatus === 'pending'
+                ? '正在擷取 Threads 貼文摘錄…'
+                : '未能自動擷取預覽文字，點擊卡片可直接至 Threads 閱讀原文，或長按手動補記重點。'}
+            </Text>
+            {post.parseStatus === 'failed' ? (
+              <Pressable
+                onPress={() => onRetryParse(post.id)}
+                hitSlop={8}
+                style={[
+                  styles.retryBtn,
+                  { backgroundColor: colors.bgCard, borderRadius: radii.pill },
+                ]}
+              >
+                <RefreshCw size={12} color={colors.accent} />
+                <Text
+                  style={[
+                    styles.retryText,
+                    { color: colors.accent, fontFamily: fonts.sansMedium },
+                  ]}
+                >
+                  重試
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
+        )}
+
+        {/* Cover thumbnail */}
+        {post.thumbnailUrl ? (
+          <View
+            style={[
+              styles.thumbWrap,
+              {
+                borderColor: colors.borderSubtle,
+                borderRadius: radii.md,
+                backgroundColor: colors.bgSurface,
+              },
+            ]}
+          >
+            <Image
+              source={{ uri: post.thumbnailUrl }}
+              style={styles.thumbImage}
+              contentFit="cover"
+              transition={220}
+            />
+          </View>
+        ) : null}
+
+        {/* Editorial pull-quote personal note */}
+        {post.note.trim().length > 0 ? (
+          <View
+            style={[
+              styles.noteBlock,
+              {
+                backgroundColor: colors.bgSurface,
+                borderLeftColor: colors.accent,
+                borderRadius: radii.sm,
+              },
+            ]}
+          >
+            <Text
+              numberOfLines={3}
+              style={[
+                styles.noteText,
+                { color: colors.textSecondary, fontFamily: fonts.serifRegular },
+              ]}
+            >
+              {post.note.trim()}
+            </Text>
+          </View>
+        ) : null}
+
+        {/* Footer tags + subtle external indicator */}
+        <View style={styles.footerRow}>
+          <View style={styles.tagWrap}>
+            {post.tags.map((tag) => (
+              <TagPill
+                key={tag.id}
+                label={tag.name}
+                colorKey={tag.colorKey}
+                compact
+                onPress={() => onPressTag(tag.id)}
+              />
+            ))}
+            {post.tags.length === 0 && post.suggestedHashtags.length > 0 ? (
+              <TagPill
+                label={`+${post.suggestedHashtags[0]}`}
+                prefix=""
+                dashed
+                compact
+                onPress={() => onLongPressCard(post)}
+              />
+            ) : null}
+          </View>
+
+          <View style={styles.openHint}>
+            <Text
+              style={[
+                styles.openHintText,
+                { color: colors.textMuted, fontFamily: fonts.sansRegular },
+              ]}
+            >
+              Threads
+            </Text>
+            <ArrowUpRight size={13} color={colors.textMuted} />
+          </View>
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+
+  return (
+    <View style={styles.outerWrap}>
+      {/* Swipe action underlays (native swipe feedback) */}
+      {Platform.OS !== 'web' ? (
+        <View style={[styles.underlayRow, { borderRadius: radii.lg }]}>
+          <Animated.View
+            style={[
+              styles.underlayLeft,
+              leftRevealStyle,
+              { backgroundColor: colors.starSoft, borderRadius: radii.lg },
+            ]}
+          >
+            <Star size={20} color={colors.star} fill={colors.star} />
+            <Text
+              style={[
+                styles.underlayLabel,
+                { color: colors.star, fontFamily: fonts.sansBold },
+              ]}
+            >
+              {post.isStarred ? '取消精選' : '精選'}
+            </Text>
+          </Animated.View>
+
+          <Animated.View
+            style={[
+              styles.underlayRight,
+              rightRevealStyle,
+              { backgroundColor: colors.sageSoft, borderRadius: radii.lg },
+            ]}
+          >
+            {isArchived ? (
+              <ArchiveRestore size={20} color={colors.sage} />
+            ) : (
+              <Archive size={20} color={colors.sage} />
+            )}
+            <Text
+              style={[
+                styles.underlayLabel,
+                { color: colors.sage, fontFamily: fonts.sansBold },
+              ]}
+            >
+              {isArchived ? '還原' : '歸檔'}
+            </Text>
+          </Animated.View>
+        </View>
+      ) : null}
+
+      <GestureDetector gesture={panGesture}>{cardBody}</GestureDetector>
+    </View>
+  );
+});
+
+const styles = StyleSheet.create({
+  outerWrap: {
+    marginHorizontal: 16,
+    marginBottom: 14,
+    position: 'relative',
+  },
+  underlayRow: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    overflow: 'hidden',
+  },
+  underlayLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingLeft: 22,
+    gap: 8,
+    width: '50%',
+  },
+  underlayRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    paddingRight: 22,
+    gap: 8,
+    width: '50%',
+  },
+  underlayLabel: {
+    fontSize: 13,
+  },
+  card: {
+    paddingHorizontal: 18,
+    paddingTop: 16,
+    paddingBottom: 14,
+    borderWidth: 1,
+    gap: 11,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  ribbonBadge: {
+    position: 'absolute',
+    top: -1,
+    right: 26,
+    zIndex: 5,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  authorCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flex: 1,
+    gap: 10,
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 99,
+  },
+  avatarFallback: {
+    width: 36,
+    height: 36,
+    borderRadius: 99,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  monogram: {
+    fontSize: 15,
+  },
+  authorTextWrap: {
+    flex: 1,
+    gap: 1,
+  },
+  authorTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  authorName: {
+    fontSize: 14.5,
+    flexShrink: 1,
+  },
+  authorHandle: {
+    fontSize: 12,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  iconBtn: {
+    width: 30,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bodyWrap: {
+    gap: 4,
+  },
+  bodyText: {
+    fontSize: 15,
+    lineHeight: 23.5,
+    letterSpacing: 0.15,
+  },
+  expandBtn: {
+    alignSelf: 'flex-start',
+    paddingTop: 2,
+  },
+  expandText: {
+    fontSize: 13,
+  },
+  fallbackBox: {
+    padding: 12,
+    borderWidth: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  fallbackText: {
+    fontSize: 13,
+    lineHeight: 19,
+    flex: 1,
+  },
+  retryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  retryText: {
+    fontSize: 12,
+  },
+  thumbWrap: {
+    overflow: 'hidden',
+    borderWidth: 1,
+    width: '100%',
+    aspectRatio: 16 / 9,
+    maxHeight: 196,
+  },
+  thumbImage: {
+    width: '100%',
+    height: '100%',
+  },
+  noteBlock: {
+    borderLeftWidth: 3,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+  },
+  noteText: {
+    fontSize: 13.5,
+    lineHeight: 20,
+  },
+  footerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 8,
+    paddingTop: 2,
+  },
+  tagWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    flex: 1,
+  },
+  openHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    opacity: 0.72,
+  },
+  openHintText: {
+    fontSize: 11.5,
+  },
+});

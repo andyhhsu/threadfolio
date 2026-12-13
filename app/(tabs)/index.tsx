@@ -1,0 +1,947 @@
+import { FlashList } from '@shopify/flash-list';
+import { Image } from 'expo-image';
+import {
+  ArrowDownUp,
+  BookMarked,
+  NotebookPen,
+  Plus,
+  Search,
+  Sparkles,
+  UserRound,
+  X,
+} from 'lucide-react-native';
+import React, { useCallback, useState } from 'react';
+import {
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { AddLinkModal } from '@/src/components/AddLinkModal';
+import { ClipboardBanner } from '@/src/components/ClipboardBanner';
+import { PostCard } from '@/src/components/PostCard';
+import { PostEditSheet } from '@/src/components/PostEditSheet';
+import { QuickSaveBar } from '@/src/components/QuickSaveBar';
+import { TagPill } from '@/src/components/TagPill';
+import { openThreadsPost } from '@/src/services/openThreads';
+import { useAppStore } from '@/src/store/useAppStore';
+import { useEditorialTheme } from '@/src/theme/ThemeProvider';
+import type { FeedTab, SavedPost, SortOrder } from '@/src/types/models';
+import { triggerLightHaptic, triggerSelectionHaptic } from '@/src/utils/haptics';
+
+const APP_ICON = require('@/assets/images/icon.png');
+
+const STATUS_TABS: Array<{ key: FeedTab; label: string }> = [
+  { key: 'inbox', label: '待整理' },
+  { key: 'all', label: '全部' },
+  { key: 'starred', label: '精選' },
+  { key: 'archived', label: '歸檔' },
+];
+
+const SORT_OPTIONS: Array<{ key: SortOrder; label: string }> = [
+  { key: 'newest', label: '最新收藏' },
+  { key: 'oldest', label: '最早收藏' },
+  { key: 'updated', label: '最近編輯' },
+];
+
+export default function FeedScreen() {
+  const { colors, fonts, radii, cardShadow } = useEditorialTheme();
+  const [showFilterTray, setShowFilterTray] = useState(false);
+
+  const posts = useAppStore((s) => s.posts);
+  const counts = useAppStore((s) => s.counts);
+  const tags = useAppStore((s) => s.tags);
+  const isLoading = useAppStore((s) => s.isLoading);
+  const activeTab = useAppStore((s) => s.activeTab);
+  const selectedTagId = useAppStore((s) => s.selectedTagId);
+  const selectedAuthorHandle = useAppStore((s) => s.selectedAuthorHandle);
+  const searchQuery = useAppStore((s) => s.searchQuery);
+  const sortBy = useAppStore((s) => s.sortBy);
+  const notesOnly = useAppStore((s) => s.notesOnly);
+  const openLinkBehavior = useAppStore((s) => s.preferences.openLinkBehavior);
+  const hasDismissedGestureHint = useAppStore(
+    (s) => s.preferences.hasDismissedGestureHint
+  );
+
+  const quickSavePost = useAppStore((s) => s.quickSavePost);
+  const quickSaveNotice = useAppStore((s) => s.quickSaveNotice);
+  const editingPost = useAppStore((s) => s.editingPost);
+  const isAddModalOpen = useAppStore((s) => s.isAddModalOpen);
+  const addModalInitialText = useAppStore((s) => s.addModalInitialText);
+  const clipboardSuggestion = useAppStore((s) => s.clipboardSuggestion);
+
+  const refreshAll = useAppStore((s) => s.refreshAll);
+  const setActiveTab = useAppStore((s) => s.setActiveTab);
+  const setSelectedTagId = useAppStore((s) => s.setSelectedTagId);
+  const setSelectedAuthorHandle = useAppStore((s) => s.setSelectedAuthorHandle);
+  const setSearchQuery = useAppStore((s) => s.setSearchQuery);
+  const setSortBy = useAppStore((s) => s.setSortBy);
+  const toggleNotesOnly = useAppStore((s) => s.toggleNotesOnly);
+  const clearFilters = useAppStore((s) => s.clearFilters);
+
+  const captureThreadsUrl = useAppStore((s) => s.captureThreadsUrl);
+  const refetchPostMetadata = useAppStore((s) => s.refetchPostMetadata);
+  const toggleStarPost = useAppStore((s) => s.toggleStarPost);
+  const setPostStatus = useAppStore((s) => s.setPostStatus);
+  const updatePostNote = useAppStore((s) => s.updatePostNote);
+  const updatePostContent = useAppStore((s) => s.updatePostContent);
+  const deletePost = useAppStore((s) => s.deletePost);
+
+  const createAndAttachTag = useAppStore((s) => s.createAndAttachTag);
+  const toggleTagOnPost = useAppStore((s) => s.toggleTagOnPost);
+  const openEditSheet = useAppStore((s) => s.openEditSheet);
+  const closeEditSheet = useAppStore((s) => s.closeEditSheet);
+  const dismissQuickSave = useAppStore((s) => s.dismissQuickSave);
+  const setAddModalOpen = useAppStore((s) => s.setAddModalOpen);
+
+  const dismissClipboardSuggestion = useAppStore((s) => s.dismissClipboardSuggestion);
+  const acceptClipboardSuggestion = useAppStore((s) => s.acceptClipboardSuggestion);
+  const updatePreferences = useAppStore((s) => s.updatePreferences);
+  const showToast = useAppStore((s) => s.showToast);
+  const seedSamplePosts = useAppStore((s) => s.seedSamplePosts);
+
+  const handlePressCard = useCallback(
+    (post: SavedPost) => {
+      triggerLightHaptic();
+      void openThreadsPost(post.canonicalUrl, openLinkBehavior);
+    },
+    [openLinkBehavior]
+  );
+
+  const handleLongPressCard = useCallback(
+    (post: SavedPost) => {
+      triggerSelectionHaptic();
+      openEditSheet(post);
+    },
+    [openEditSheet]
+  );
+
+  const handleToggleStar = useCallback(
+    (post: SavedPost) => {
+      void toggleStarPost(post.id);
+    },
+    [toggleStarPost]
+  );
+
+  const handleToggleArchive = useCallback(
+    (post: SavedPost) => {
+      const nextStatus = post.status === 'archived' ? 'inbox' : 'archived';
+      void setPostStatus(post.id, nextStatus, true);
+    },
+    [setPostStatus]
+  );
+
+  const handlePressAuthor = useCallback(
+    (handle: string) => {
+      triggerSelectionHaptic();
+      const next =
+        selectedAuthorHandle?.toLowerCase() === handle.toLowerCase() ? null : handle;
+      void setSelectedAuthorHandle(next);
+    },
+    [selectedAuthorHandle, setSelectedAuthorHandle]
+  );
+
+  const handlePressTag = useCallback(
+    (tagId: string) => {
+      triggerSelectionHaptic();
+      void setSelectedTagId(selectedTagId === tagId ? null : tagId);
+    },
+    [selectedTagId, setSelectedTagId]
+  );
+
+  const handleRetryParse = useCallback(
+    (postId: string) => {
+      void refetchPostMetadata(postId);
+    },
+    [refetchPostMetadata]
+  );
+
+  const renderItem = useCallback(
+    ({ item }: { item: SavedPost }) => (
+      <PostCard
+        post={item}
+        onPressCard={handlePressCard}
+        onLongPressCard={handleLongPressCard}
+        onToggleStar={handleToggleStar}
+        onToggleArchive={handleToggleArchive}
+        onPressAuthor={handlePressAuthor}
+        onPressTag={handlePressTag}
+        onRetryParse={handleRetryParse}
+      />
+    ),
+    [
+      handlePressCard,
+      handleLongPressCard,
+      handleToggleStar,
+      handleToggleArchive,
+      handlePressAuthor,
+      handlePressTag,
+      handleRetryParse,
+    ]
+  );
+
+  const hasSortOrNoteFilter = sortBy !== 'newest' || notesOnly;
+  const hasActiveFilters = Boolean(
+    selectedTagId ||
+      selectedAuthorHandle ||
+      searchQuery.trim().length > 0 ||
+      notesOnly
+  );
+
+  const listHeader = (
+    <View style={styles.listHeader}>
+      {/* Clean Editorial Brand Masthead (no uppercase English kicker) */}
+      <View style={styles.masthead}>
+        <View style={styles.brandCluster}>
+          <Image
+            source={APP_ICON}
+            style={[
+              styles.brandMark,
+              { borderColor: colors.borderSubtle },
+            ]}
+            contentFit="cover"
+          />
+          <Text
+            style={[
+              styles.brandTitle,
+              { color: colors.textPrimary, fontFamily: fonts.serifBold },
+            ]}
+          >
+            脆箋
+          </Text>
+          {counts.all > 0 ? (
+            <Text
+              style={[
+                styles.brandCount,
+                { color: colors.textMuted, fontFamily: fonts.sansRegular },
+              ]}
+            >
+              共 {counts.all} 箋
+            </Text>
+          ) : null}
+        </View>
+
+        <Pressable
+          onPress={() => {
+            triggerLightHaptic();
+            setAddModalOpen(true);
+          }}
+          style={({ pressed }) => [
+            styles.addPillBtn,
+            {
+              backgroundColor: colors.accent,
+              borderRadius: radii.pill,
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+        >
+          <Plus size={15} color={colors.textOnAccent} strokeWidth={2.4} />
+          <Text
+            style={[
+              styles.addPillText,
+              { color: colors.textOnAccent, fontFamily: fonts.sansBold },
+            ]}
+          >
+            收連結
+          </Text>
+        </Pressable>
+      </View>
+
+      {/* Light Paper Search Bar with inline Sort / Notes filter toggle */}
+      <View
+        style={[
+          styles.searchBar,
+          cardShadow,
+          {
+            backgroundColor: colors.bgCard,
+            borderColor: colors.borderSubtle,
+            borderRadius: radii.pill,
+          },
+        ]}
+      >
+        <Search size={16} color={colors.textMuted} />
+        <TextInput
+          value={searchQuery}
+          onChangeText={(text) => void setSearchQuery(text)}
+          placeholder="搜尋內文、筆記、@作者或 #標籤…"
+          placeholderTextColor={colors.textMuted}
+          returnKeyType="search"
+          style={[
+            styles.searchInput,
+            { color: colors.textPrimary, fontFamily: fonts.sansRegular },
+          ]}
+        />
+        {searchQuery.length > 0 ? (
+          <Pressable
+            onPress={() => void setSearchQuery('')}
+            hitSlop={10}
+            style={({ pressed }) => [pressed && { opacity: 0.6 }]}
+          >
+            <X size={15} color={colors.textMuted} />
+          </Pressable>
+        ) : null}
+
+        <View style={[styles.searchDivider, { backgroundColor: colors.borderSubtle }]} />
+
+        <Pressable
+          onPress={() => {
+            triggerSelectionHaptic();
+            setShowFilterTray((prev) => !prev);
+          }}
+          hitSlop={8}
+          style={({ pressed }) => [
+            styles.sortIconBtn,
+            (showFilterTray || hasSortOrNoteFilter) && {
+              backgroundColor: colors.accentSoft,
+              borderRadius: radii.pill,
+            },
+            pressed && { opacity: 0.7 },
+          ]}
+          accessibilityLabel="排序與筆記篩選"
+        >
+          <ArrowDownUp
+            size={15}
+            color={
+              showFilterTray || hasSortOrNoteFilter
+                ? colors.accent
+                : colors.textSecondary
+            }
+          />
+          {hasSortOrNoteFilter ? (
+            <View style={[styles.filterDot, { backgroundColor: colors.accent }]} />
+          ) : null}
+        </Pressable>
+      </View>
+
+      {/* Expandable Compact Sort & Notes Filter Strip */}
+      {showFilterTray || hasSortOrNoteFilter ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.filterTrayRow}
+        >
+          {SORT_OPTIONS.map((opt) => {
+            const active = sortBy === opt.key;
+            return (
+              <Pressable
+                key={opt.key}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  void setSortBy(opt.key);
+                }}
+                style={[
+                  styles.filterChip,
+                  {
+                    backgroundColor: active ? colors.accentSoft : colors.bgSurface,
+                    borderColor: active ? colors.accent : 'transparent',
+                    borderRadius: radii.pill,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.filterChipText,
+                    {
+                      color: active ? colors.accent : colors.textSecondary,
+                      fontFamily: active ? fonts.sansBold : fonts.sansMedium,
+                    },
+                  ]}
+                >
+                  {opt.label}
+                </Text>
+              </Pressable>
+            );
+          })}
+
+          <Pressable
+            onPress={() => {
+              triggerSelectionHaptic();
+              void toggleNotesOnly();
+            }}
+            style={[
+              styles.filterChip,
+              {
+                backgroundColor: notesOnly ? colors.starSoft : colors.bgSurface,
+                borderColor: notesOnly ? colors.star : 'transparent',
+                borderRadius: radii.pill,
+              },
+            ]}
+          >
+            <NotebookPen
+              size={12}
+              color={notesOnly ? colors.star : colors.textSecondary}
+            />
+            <Text
+              style={[
+                styles.filterChipText,
+                {
+                  color: notesOnly ? colors.star : colors.textSecondary,
+                  fontFamily: notesOnly ? fonts.sansBold : fonts.sansMedium,
+                },
+              ]}
+            >
+              只看有筆記
+            </Text>
+          </Pressable>
+        </ScrollView>
+      ) : null}
+
+      {/* Smart Status Tabs */}
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.statusTabsRow}
+      >
+        {STATUS_TABS.map((tab) => {
+          const active = activeTab === tab.key;
+          const count = counts[tab.key];
+          return (
+            <Pressable
+              key={tab.key}
+              onPress={() => {
+                triggerSelectionHaptic();
+                void setActiveTab(tab.key);
+              }}
+              style={[
+                styles.statusTab,
+                {
+                  backgroundColor: active ? colors.textPrimary : colors.bgCard,
+                  borderColor: active ? colors.textPrimary : colors.borderSubtle,
+                  borderRadius: radii.pill,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.statusTabLabel,
+                  {
+                    color: active ? colors.bgCanvas : colors.textSecondary,
+                    fontFamily: active ? fonts.sansBold : fonts.sansMedium,
+                  },
+                ]}
+              >
+                {tab.label}
+              </Text>
+              <Text
+                style={[
+                  styles.statusTabCount,
+                  {
+                    color: active ? colors.bgCanvas : colors.textMuted,
+                    fontFamily: fonts.sansRegular,
+                    opacity: active ? 0.8 : 1,
+                  },
+                ]}
+              >
+                {count}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </ScrollView>
+
+      {/* Quick Tag Filter Bar */}
+      {tags.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tagFilterRow}
+        >
+          {tags.slice(0, 14).map((tag) => (
+            <TagPill
+              key={tag.id}
+              label={tag.name}
+              colorKey={tag.colorKey}
+              count={tag.postCount}
+              selected={selectedTagId === tag.id}
+              onPress={() => handlePressTag(tag.id)}
+            />
+          ))}
+        </ScrollView>
+      ) : null}
+
+      {/* Active Author Filter Strip */}
+      {selectedAuthorHandle ? (
+        <View
+          style={[
+            styles.authorFilterStrip,
+            {
+              backgroundColor: colors.accentSoft,
+              borderColor: colors.accent,
+              borderRadius: radii.md,
+            },
+          ]}
+        >
+          <UserRound size={14} color={colors.accent} />
+          <Text
+            style={[
+              styles.authorFilterText,
+              { color: colors.accent, fontFamily: fonts.sansMedium },
+            ]}
+          >
+            只看作者 @{selectedAuthorHandle} 的收藏
+          </Text>
+          <Pressable
+            onPress={() => void setSelectedAuthorHandle(null)}
+            hitSlop={10}
+          >
+            <X size={15} color={colors.accent} />
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* Dismissible First-Time Gesture Quick Tip */}
+      {counts.all > 0 && !hasDismissedGestureHint ? (
+        <View
+          style={[
+            styles.gestureHintCard,
+            {
+              backgroundColor: colors.bgSurface,
+              borderColor: colors.borderSubtle,
+              borderRadius: radii.md,
+            },
+          ]}
+        >
+          <Text
+            style={[
+              styles.gestureHintText,
+              { color: colors.textSecondary, fontFamily: fonts.sansRegular },
+            ]}
+          >
+            小技巧：點卡片直回 Threads · 右滑精選 · 左滑歸檔 · 長按整理標籤與筆記
+          </Text>
+          <Pressable
+            onPress={() => void updatePreferences({ hasDismissedGestureHint: true })}
+            hitSlop={8}
+            style={[
+              styles.gestureDismissBtn,
+              { backgroundColor: colors.bgCard, borderRadius: radii.pill },
+            ]}
+          >
+            <Text
+              style={[
+                styles.gestureDismissText,
+                { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+              ]}
+            >
+              知道了
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {/* Clipboard Auto-Detect Banner */}
+      <ClipboardBanner
+        suggestion={clipboardSuggestion}
+        onAccept={() => void acceptClipboardSuggestion()}
+        onDismiss={dismissClipboardSuggestion}
+      />
+    </View>
+  );
+
+  const emptyState = (
+    <View style={styles.emptyWrap}>
+      <View
+        style={[
+          styles.emptyIconBox,
+          {
+            backgroundColor: colors.bgSurface,
+            borderColor: colors.borderSubtle,
+            borderRadius: radii.xl,
+          },
+        ]}
+      >
+        <BookMarked size={28} color={colors.accent} strokeWidth={1.7} />
+      </View>
+
+      <Text
+        style={[
+          styles.emptyTitle,
+          { color: colors.textPrimary, fontFamily: fonts.serifBold },
+        ]}
+      >
+        {hasActiveFilters
+          ? '找不到符合條件的收藏'
+          : activeTab === 'inbox' && counts.all > 0
+            ? '待整理收件匣已清空'
+            : activeTab === 'starred'
+              ? '還沒有標記精選貼文'
+              : activeTab === 'archived'
+                ? '目前沒有已歸檔文章'
+                : '你的 Threads 專屬剪貼簿'}
+      </Text>
+
+      <Text
+        style={[
+          styles.emptySub,
+          { color: colors.textSecondary, fontFamily: fonts.sansRegular },
+        ]}
+      >
+        {hasActiveFilters
+          ? '試著更換搜尋字詞，或清除目前的標籤、筆記與作者篩選條件。'
+          : counts.all === 0
+            ? '在 Threads 點「小飛機 → 分享 → 脆箋」或複製連結即可秒存；點卡片直接回原文，右滑精選、左滑歸檔。'
+            : '可以切換到「全部」回顧既有文章，或從 Threads 分享新靈感。'}
+      </Text>
+
+      <View style={styles.emptyActions}>
+        {hasActiveFilters ? (
+          <Pressable
+            onPress={() => void clearFilters()}
+            style={[
+              styles.primaryEmptyBtn,
+              { backgroundColor: colors.accent, borderRadius: radii.pill },
+            ]}
+          >
+            <Text
+              style={[
+                styles.primaryEmptyText,
+                { color: colors.textOnAccent, fontFamily: fonts.sansBold },
+              ]}
+            >
+              清除全部篩選
+            </Text>
+          </Pressable>
+        ) : counts.all === 0 ? (
+          <>
+            <Pressable
+              onPress={() => setAddModalOpen(true)}
+              style={[
+                styles.primaryEmptyBtn,
+                { backgroundColor: colors.accent, borderRadius: radii.pill },
+              ]}
+            >
+              <Plus size={15} color={colors.textOnAccent} />
+              <Text
+                style={[
+                  styles.primaryEmptyText,
+                  { color: colors.textOnAccent, fontFamily: fonts.sansBold },
+                ]}
+              >
+                貼上第一篇 Threads 連結
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={async () => {
+                const added = await seedSamplePosts();
+                if (added > 0) {
+                  showToast({ message: `已載入 ${added} 篇範例收藏，試著點卡片或長按編輯！` });
+                }
+              }}
+              style={[
+                styles.secondaryEmptyBtn,
+                {
+                  backgroundColor: colors.bgCard,
+                  borderColor: colors.borderStrong,
+                  borderRadius: radii.pill,
+                },
+              ]}
+            >
+              <Sparkles size={14} color={colors.accent} />
+              <Text
+                style={[
+                  styles.secondaryEmptyText,
+                  { color: colors.textPrimary, fontFamily: fonts.sansMedium },
+                ]}
+              >
+                載入 4 篇範例文章體驗
+              </Text>
+            </Pressable>
+          </>
+        ) : null}
+      </View>
+    </View>
+  );
+
+  return (
+    <SafeAreaView
+      edges={['top']}
+      style={[styles.safe, { backgroundColor: colors.bgCanvas }]}
+    >
+      <View style={styles.innerContainer}>
+        <FlashList
+          data={posts}
+          keyExtractor={(item) => item.id}
+          renderItem={renderItem}
+          ListHeaderComponent={listHeader}
+          ListEmptyComponent={emptyState}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={isLoading && posts.length > 0}
+              onRefresh={() => void refreshAll()}
+              tintColor={colors.accent}
+            />
+          }
+        />
+
+        {/* 3-Second Floating Quick-Save Bar */}
+        <QuickSaveBar
+          post={quickSavePost}
+          notice={quickSaveNotice}
+          allTags={tags}
+          onToggleExistingTag={(postId, tagId) => void toggleTagOnPost(postId, tagId)}
+          onAttachSuggestedTag={(postId, hashtag) =>
+            void createAndAttachTag(postId, hashtag)
+          }
+          onOpenNoteEditor={(post) => openEditSheet(post)}
+          onDismiss={dismissQuickSave}
+        />
+
+        {/* Edit & Organize Bottom Sheet */}
+        <PostEditSheet
+          post={editingPost}
+          allTags={tags}
+          onClose={closeEditSheet}
+          onToggleTag={toggleTagOnPost}
+          onCreateAndAttachTag={createAndAttachTag}
+          onSaveNote={updatePostNote}
+          onSaveContent={updatePostContent}
+          onToggleStar={toggleStarPost}
+          onToggleArchive={(p) =>
+            setPostStatus(p.id, p.status === 'archived' ? 'inbox' : 'archived', true)
+          }
+          onRefetchMetadata={refetchPostMetadata}
+          onDeletePost={deletePost}
+          onCopiedLink={(msg) =>
+            showToast({ message: msg || '已複製 Threads 原文連結' })
+          }
+        />
+
+        {/* Manual Add Link Modal */}
+        <AddLinkModal
+          visible={isAddModalOpen}
+          initialValue={addModalInitialText}
+          onClose={() => setAddModalOpen(false)}
+          onSubmitUrl={(raw) => captureThreadsUrl(raw, 'manual')}
+        />
+      </View>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  safe: {
+    flex: 1,
+  },
+  innerContainer: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 720,
+    alignSelf: 'center',
+  },
+  listContent: {
+    paddingBottom: 96,
+  },
+  listHeader: {
+    paddingTop: 12,
+    paddingBottom: 4,
+  },
+  masthead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 18,
+    paddingBottom: 14,
+  },
+  brandCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  brandMark: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  brandTitle: {
+    fontSize: 25,
+    letterSpacing: 0.6,
+  },
+  brandCount: {
+    fontSize: 12.5,
+    marginTop: 5,
+  },
+  addPillBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 13,
+    paddingVertical: 7.5,
+    gap: 4,
+  },
+  addPillText: {
+    fontSize: 13,
+  },
+  searchBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    paddingLeft: 14,
+    paddingRight: 8,
+    paddingVertical: 7,
+    borderWidth: 1,
+    gap: 8,
+    marginBottom: 11,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    paddingVertical: 3,
+  },
+  searchDivider: {
+    width: 1,
+    height: 18,
+  },
+  sortIconBtn: {
+    width: 32,
+    height: 30,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  filterDot: {
+    position: 'absolute',
+    top: 5,
+    right: 5,
+    width: 6,
+    height: 6,
+    borderRadius: 99,
+  },
+  filterTrayRow: {
+    paddingHorizontal: 16,
+    gap: 7,
+    paddingBottom: 10,
+    alignItems: 'center',
+  },
+  filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    borderWidth: 1,
+  },
+  filterChipText: {
+    fontSize: 12,
+  },
+  statusTabsRow: {
+    paddingHorizontal: 16,
+    gap: 8,
+    paddingBottom: 11,
+  },
+  statusTab: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    borderWidth: 1,
+    gap: 6,
+  },
+  statusTabLabel: {
+    fontSize: 13,
+  },
+  statusTabCount: {
+    fontSize: 12,
+  },
+  tagFilterRow: {
+    paddingHorizontal: 16,
+    gap: 7,
+    paddingBottom: 12,
+  },
+  authorFilterStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginBottom: 10,
+    paddingHorizontal: 13,
+    paddingVertical: 9,
+    borderWidth: 1,
+    gap: 8,
+  },
+  authorFilterText: {
+    flex: 1,
+    fontSize: 13,
+  },
+  gestureHintCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    marginBottom: 10,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderWidth: 1,
+    gap: 10,
+  },
+  gestureHintText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17.5,
+  },
+  gestureDismissBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  gestureDismissText: {
+    fontSize: 11.5,
+  },
+  emptyWrap: {
+    paddingHorizontal: 28,
+    paddingTop: 52,
+    paddingBottom: 40,
+    alignItems: 'center',
+    gap: 10,
+  },
+  emptyIconBox: {
+    width: 64,
+    height: 64,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    textAlign: 'center',
+  },
+  emptySub: {
+    fontSize: 14,
+    lineHeight: 22,
+    textAlign: 'center',
+    maxWidth: 360,
+  },
+  emptyActions: {
+    marginTop: 12,
+    gap: 10,
+    alignItems: 'center',
+    width: '100%',
+  },
+  primaryEmptyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 22,
+    paddingVertical: 12,
+    gap: 6,
+  },
+  primaryEmptyText: {
+    fontSize: 14,
+  },
+  secondaryEmptyBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderWidth: 1,
+    gap: 6,
+  },
+  secondaryEmptyText: {
+    fontSize: 13.5,
+  },
+});
