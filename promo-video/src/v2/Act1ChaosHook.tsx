@@ -153,10 +153,10 @@ export const Act1ChaosHook: React.FC = () => {
               fontWeight: 700,
               fontSize: 24,
               color: '#F3D8B6',
-              letterSpacing: 3,
+              letterSpacing: 1.5,
             }}
           >
-            THREADS 重度使用者的痛
+            Threads 重度使用者的痛
           </span>
         </div>
 

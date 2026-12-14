@@ -218,14 +218,14 @@ export const Act2IconMonolith: React.FC = () => {
           style={{
             fontFamily: FONT_SANS,
             fontWeight: 700,
-            fontSize: 25,
+            fontSize: 26,
             color: '#E07A5F',
             marginTop: 22,
-            letterSpacing: 5,
+            letterSpacing: 2.2,
             opacity: subIn,
           }}
         >
-          CRAFTED FOR THREADS READERS
+          Crafted for Threads Readers
         </div>
       </AbsoluteFill>
     </KeynoteStage>

@@ -99,13 +99,13 @@ export const FeatureGraphic1024x500: React.FC = () => {
               style={{
                 fontFamily: FONT_SANS,
                 fontWeight: 700,
-                fontSize: 16,
+                fontSize: 17,
                 color: '#E07A5F',
-                letterSpacing: 3,
+                letterSpacing: 1.8,
                 marginTop: 4,
               }}
             >
-              THREADS 專屬文章收藏
+              Threads 專屬文章收藏
             </div>
           </div>
         </div>
