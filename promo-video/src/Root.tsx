@@ -4,11 +4,13 @@ import { PromoVideo, TOTAL_DURATION_FRAMES } from './PromoVideo';
 import { FeatureGraphic1024x500 } from './store/FeatureGraphic';
 import { StoreScreenshot1080x1920 } from './store/StoreScreenshots';
 import { PromoVideoV2, V2_DURATION_FRAMES } from './v2/PromoVideoV2';
+import { PromoVideoV3, V3_DURATION_FRAMES } from './v3/PromoVideoV3';
 
 const ShotQuickSave: React.FC = () => <StoreScreenshot1080x1920 variant="quicksave" />;
 const ShotEditorial: React.FC = () => <StoreScreenshot1080x1920 variant="editorial" />;
-const ShotDarkSearch: React.FC = () => <StoreScreenshot1080x1920 variant="dark_search" />;
-const ShotBackup: React.FC = () => <StoreScreenshot1080x1920 variant="backup" />;
+const ShotSearch: React.FC = () => <StoreScreenshot1080x1920 variant="search" />;
+const ShotIndex: React.FC = () => <StoreScreenshot1080x1920 variant="index" />;
+const ShotPrivacy: React.FC = () => <StoreScreenshot1080x1920 variant="privacy" />;
 
 export const RemotionRoot: React.FC = () => {
   return (
@@ -25,6 +27,14 @@ export const RemotionRoot: React.FC = () => {
         id="CuijianKeynoteV2"
         component={PromoVideoV2}
         durationInFrames={V2_DURATION_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="CuijianKineticV3"
+        component={PromoVideoV3}
+        durationInFrames={V3_DURATION_FRAMES}
         fps={60}
         width={1080}
         height={1920}
@@ -48,14 +58,20 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
       />
       <Still
-        id="PlayShot3DarkSearch"
-        component={ShotDarkSearch}
+        id="PlayShot3Search"
+        component={ShotSearch}
         width={1080}
         height={1920}
       />
       <Still
-        id="PlayShot4Backup"
-        component={ShotBackup}
+        id="PlayShot4Index"
+        component={ShotIndex}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="PlayShot5Privacy"
+        component={ShotPrivacy}
         width={1080}
         height={1920}
       />
