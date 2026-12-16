@@ -23,6 +23,9 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AddLinkModal } from '@/src/components/AddLinkModal';
 import { ClipboardBanner } from '@/src/components/ClipboardBanner';
+import { CompanionBadge } from '@/src/components/CompanionBadge';
+import { CompanionDeskCard } from '@/src/components/CompanionDeskCard';
+import { CompanionStudioModal } from '@/src/components/CompanionStudioModal';
 import { PostCard } from '@/src/components/PostCard';
 import { PostEditSheet } from '@/src/components/PostEditSheet';
 import { QuickSaveBar } from '@/src/components/QuickSaveBar';
@@ -97,6 +100,13 @@ export default function FeedScreen() {
   const closeEditSheet = useAppStore((s) => s.closeEditSheet);
   const dismissQuickSave = useAppStore((s) => s.dismissQuickSave);
   const setAddModalOpen = useAppStore((s) => s.setAddModalOpen);
+  const companionState = useAppStore((s) => s.companionState);
+  const isCompanionModalOpen = useAppStore((s) => s.isCompanionModalOpen);
+  const setCompanionModalOpen = useAppStore((s) => s.setCompanionModalOpen);
+  const drawCompanion = useAppStore((s) => s.drawCompanion);
+  const setActiveCompanion = useAppStore((s) => s.setActiveCompanion);
+  const recordPostRevisit = useAppStore((s) => s.recordPostRevisit);
+  const companionsEnabled = useAppStore((s) => s.preferences.companionsEnabled !== false);
 
   const dismissClipboardSuggestion = useAppStore((s) => s.dismissClipboardSuggestion);
   const acceptClipboardSuggestion = useAppStore((s) => s.acceptClipboardSuggestion);
@@ -107,9 +117,10 @@ export default function FeedScreen() {
   const handlePressCard = useCallback(
     (post: SavedPost) => {
       triggerLightHaptic();
+      void recordPostRevisit(post);
       void openThreadsPost(post.canonicalUrl, openLinkBehavior);
     },
-    [openLinkBehavior]
+    [openLinkBehavior, recordPostRevisit]
   );
 
   const handleLongPressCard = useCallback(
@@ -225,30 +236,39 @@ export default function FeedScreen() {
           ) : null}
         </View>
 
-        <Pressable
-          onPress={() => {
-            triggerLightHaptic();
-            setAddModalOpen(true);
-          }}
-          style={({ pressed }) => [
-            styles.addPillBtn,
-            {
-              backgroundColor: colors.accent,
-              borderRadius: radii.pill,
-              opacity: pressed ? 0.85 : 1,
-            },
-          ]}
-        >
-          <Plus size={15} color={colors.textOnAccent} strokeWidth={2.4} />
-          <Text
-            style={[
-              styles.addPillText,
-              { color: colors.textOnAccent, fontFamily: fonts.sansBold },
+        <View style={styles.mastheadActions}>
+          {companionsEnabled ? (
+            <CompanionBadge
+              companionState={companionState}
+              onPress={() => setCompanionModalOpen(true)}
+            />
+          ) : null}
+
+          <Pressable
+            onPress={() => {
+              triggerLightHaptic();
+              setAddModalOpen(true);
+            }}
+            style={({ pressed }) => [
+              styles.addPillBtn,
+              {
+                backgroundColor: colors.accent,
+                borderRadius: radii.pill,
+                opacity: pressed ? 0.85 : 1,
+              },
             ]}
           >
-            收連結
-          </Text>
-        </Pressable>
+            <Plus size={15} color={colors.textOnAccent} strokeWidth={2.4} />
+            <Text
+              style={[
+                styles.addPillText,
+                { color: colors.textOnAccent, fontFamily: fonts.sansBold },
+              ]}
+            >
+              收連結
+            </Text>
+          </Pressable>
+        </View>
       </View>
 
       {/* Light Paper Search Bar with inline Sort / Notes filter toggle */}
@@ -542,8 +562,15 @@ export default function FeedScreen() {
     </View>
   );
 
-  const emptyState = (
-    <View style={styles.emptyWrap}>
+  const emptyState =
+    companionsEnabled && !hasActiveFilters && activeTab === 'inbox' && counts.all > 0 ? (
+      <CompanionDeskCard
+        companionState={companionState}
+        onOpenStudio={() => setCompanionModalOpen(true)}
+        onBrowseAll={() => void setActiveTab('all')}
+      />
+    ) : (
+      <View style={styles.emptyWrap}>
       <View
         style={[
           styles.emptyIconBox,
@@ -720,6 +747,17 @@ export default function FeedScreen() {
           onClose={() => setAddModalOpen(false)}
           onSubmitUrl={(raw) => captureThreadsUrl(raw, 'manual')}
         />
+
+        {/* Paper-Craft Reading Companions Studio Modal */}
+        {companionsEnabled ? (
+          <CompanionStudioModal
+            visible={isCompanionModalOpen}
+            companionState={companionState}
+            onClose={() => setCompanionModalOpen(false)}
+            onDraw={drawCompanion}
+            onSelectActive={setActiveCompanion}
+          />
+        ) : null}
       </View>
     </SafeAreaView>
   );
@@ -750,6 +788,11 @@ const styles = StyleSheet.create({
     paddingBottom: 14,
   },
   brandCluster: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  mastheadActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,

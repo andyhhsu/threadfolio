@@ -2,6 +2,7 @@ import type {
   AppPreferences,
   AuthorSummary,
   BackupPayloadV1,
+  CompanionState,
   ImportSummary,
   ParseStatus,
   PostQueryFilters,
@@ -78,6 +79,10 @@ export interface ThreadRepository {
   // Preferences
   getPreferences(): Promise<AppPreferences>;
   updatePreferences(partial: Partial<AppPreferences>): Promise<AppPreferences>;
+
+  // Study Companions (v1.1)
+  getCompanionState(): Promise<CompanionState>;
+  saveCompanionState(state: CompanionState): Promise<CompanionState>;
 
   // Backup / Restore & Maintenance
   exportBackupPayload(): Promise<BackupPayloadV1>;

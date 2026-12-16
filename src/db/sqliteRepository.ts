@@ -6,11 +6,16 @@ import type {
   ThreadRepository,
   UpdatePostMetadataInput,
 } from '@/src/db/types';
+import {
+  createDefaultCompanionState,
+  normalizeCompanionState,
+} from '@/src/services/companions';
 import { pickTagColorForName } from '@/src/theme/tagColors';
 import type {
   AppPreferences,
   AuthorSummary,
   BackupPayloadV1,
+  CompanionState,
   ImportSummary,
   ParseStatus,
   PostQueryFilters,
@@ -57,6 +62,7 @@ const DEFAULT_PREFERENCES: AppPreferences = {
   themePreference: 'system',
   clipboardAutoDetect: true,
   openLinkBehavior: 'threads_app',
+  companionsEnabled: true,
 };
 
 function parseHashtagsJson(raw: string): string[] {
@@ -570,9 +576,33 @@ export class SqliteThreadRepository implements ThreadRepository {
     return merged;
   }
 
+  async getCompanionState(): Promise<CompanionState> {
+    const db = await this.getDb();
+    const row = await db.getFirstAsync<{ value: string }>(
+      "SELECT value FROM app_settings WHERE key = 'companion_state'"
+    );
+    if (!row) return createDefaultCompanionState();
+    try {
+      return normalizeCompanionState(JSON.parse(row.value));
+    } catch {
+      return createDefaultCompanionState();
+    }
+  }
+
+  async saveCompanionState(state: CompanionState): Promise<CompanionState> {
+    const db = await this.getDb();
+    const normalized = normalizeCompanionState(state);
+    await db.runAsync(
+      "INSERT OR REPLACE INTO app_settings (key, value) VALUES ('companion_state', ?)",
+      JSON.stringify(normalized)
+    );
+    return normalized;
+  }
+
   async exportBackupPayload(): Promise<BackupPayloadV1> {
     const posts = await this.queryPosts({});
     const tagsWithCounts = await this.listTagsWithCounts();
+    const companionState = await this.getCompanionState();
     return {
       version: 1,
       app: 'ThreadFolio',
@@ -587,6 +617,7 @@ export class SqliteThreadRepository implements ThreadRepository {
         ...rest,
         tagNames: tags.map((t) => t.name),
       })),
+      companionState,
     };
   }
 
@@ -646,6 +677,33 @@ export class SqliteThreadRepository implements ThreadRepository {
       }
     }
 
+    if (payload.companionState) {
+      const current = await this.getCompanionState();
+      const incoming = normalizeCompanionState(payload.companionState);
+      const mergedOwned = { ...current.owned };
+      for (const [id, rec] of Object.entries(incoming.owned)) {
+        const existing = mergedOwned[id];
+        if (!existing || rec.count > existing.count) {
+          mergedOwned[id] = existing
+            ? {
+                ...rec,
+                firstObtainedAt: Math.min(existing.firstObtainedAt, rec.firstObtainedAt),
+                lastObtainedAt: Math.max(existing.lastObtainedAt, rec.lastObtainedAt),
+              }
+            : rec;
+        }
+      }
+      await this.saveCompanionState({
+        ...current,
+        points: Math.max(current.points, incoming.points),
+        totalEarnedPoints: Math.max(current.totalEarnedPoints, incoming.totalEarnedPoints),
+        drawsCount: Math.max(current.drawsCount, incoming.drawsCount),
+        pityCounter: Math.max(current.pityCounter, incoming.pityCounter),
+        activeCompanionId: current.activeCompanionId ?? incoming.activeCompanionId,
+        owned: mergedOwned,
+      });
+    }
+
     return { addedPosts, skippedDuplicates, addedTags };
   }
 
@@ -664,6 +722,7 @@ export class SqliteThreadRepository implements ThreadRepository {
       DELETE FROM post_tags;
       DELETE FROM posts;
       DELETE FROM tags;
+      DELETE FROM app_settings WHERE key = 'companion_state';
     `);
     await this.checkpoint();
   }

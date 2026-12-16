@@ -305,6 +305,43 @@ export default function SettingsScreen() {
               style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
             />
 
+            <View style={styles.settingRow}>
+              <View style={styles.settingIcon}>
+                <Sparkles size={17} color={colors.accent} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={[
+                    styles.rowTitle,
+                    { color: colors.textPrimary, fontFamily: fonts.sansMedium },
+                  ]}
+                >
+                  顯示書房紙藝夥伴
+                </Text>
+                <Text
+                  style={[
+                    styles.rowDesc,
+                    { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                  ]}
+                >
+                  整理與回顧好文可累積箋頁收集摺紙夥伴；關閉即可切換為極簡純淨模式
+                </Text>
+              </View>
+              <Switch
+                value={preferences.companionsEnabled !== false}
+                onValueChange={(value) => {
+                  triggerLightHaptic();
+                  void updatePreferences({ companionsEnabled: value });
+                }}
+                trackColor={{ false: colors.borderStrong, true: colors.accent }}
+                thumbColor="#FFFFFF"
+              />
+            </View>
+
+            <View
+              style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+            />
+
             <View style={styles.openBehaviorWrap}>
               <View style={styles.settingRowCompact}>
                 <View style={styles.settingIcon}>

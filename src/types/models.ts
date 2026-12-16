@@ -73,12 +73,42 @@ export interface UpsertPostResult {
   isDuplicate: boolean;
 }
 
+export type CompanionRarity = 'common' | 'rare' | 'legendary';
+
+export type CompanionRewardAction =
+  | 'tag_archive'
+  | 'write_note'
+  | 'revisit_old'
+  | 'clear_inbox';
+
+export interface OwnedCompanionRecord {
+  companionId: string;
+  count: number;
+  firstObtainedAt: number;
+  lastObtainedAt: number;
+}
+
+export interface CompanionState {
+  points: number;
+  totalEarnedPoints: number;
+  drawsCount: number;
+  pityCounter: number;
+  activeCompanionId: string | null;
+  owned: Record<string, OwnedCompanionRecord>;
+  rewardedTagPostIds: string[];
+  rewardedNotePostIds: string[];
+  lastInboxClearDate: string | null;
+  revisitLogDate: string | null;
+  revisitedPostIdsToday: string[];
+}
+
 export interface BackupPayloadV1 {
   version: 1;
   app: 'ThreadFolio';
   exportedAt: string;
   tags: Tag[];
   posts: Array<Omit<SavedPost, 'tags'> & { tagNames: string[] }>;
+  companionState?: CompanionState;
 }
 
 export interface ImportSummary {
@@ -92,4 +122,5 @@ export interface AppPreferences {
   clipboardAutoDetect: boolean;
   openLinkBehavior: OpenLinkBehavior;
   hasDismissedGestureHint?: boolean;
+  companionsEnabled?: boolean;
 }

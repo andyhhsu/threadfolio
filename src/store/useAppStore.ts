@@ -1,12 +1,20 @@
 import { create } from 'zustand';
 import { getRepository } from '@/src/db';
 import type { FeedCounts } from '@/src/db/types';
+import {
+  awardCompanionPoints,
+  type CompanionDrawOutcome,
+  createDefaultCompanionState,
+  performCompanionDraw,
+} from '@/src/services/companions';
 import { getSampleSeedItems } from '@/src/services/samplePosts';
 import { fetchThreadsMetadata } from '@/src/services/threadsParser';
 import { parseThreadsUrl } from '@/src/services/threadsUrl';
 import type {
   AppPreferences,
   AuthorSummary,
+  CompanionRewardAction,
+  CompanionState,
   FeedTab,
   PostStatus,
   SavedPost,
@@ -49,6 +57,7 @@ interface AppState {
   tags: TagWithCount[];
   authors: AuthorSummary[];
   preferences: AppPreferences;
+  companionState: CompanionState;
 
   // Filters
   activeTab: FeedTab;
@@ -63,6 +72,7 @@ interface AppState {
   quickSaveNotice: string | null;
   editingPost: SavedPost | null;
   isAddModalOpen: boolean;
+  isCompanionModalOpen: boolean;
   addModalInitialText: string;
   clipboardSuggestion: ClipboardSuggestion | null;
   dismissedClipboardUrls: Record<string, true>;
@@ -98,6 +108,16 @@ interface AppState {
   dismissQuickSave: () => void;
   setAddModalOpen: (open: boolean) => void;
   openAddModalWithText: (text: string) => void;
+  setCompanionModalOpen: (open: boolean) => void;
+
+  // Paper-Craft Study Companions (v1.1)
+  awardCompanionForAction: (
+    action: CompanionRewardAction,
+    opts?: { postId?: string; postCreatedAt?: number }
+  ) => Promise<number>;
+  recordPostRevisit: (post: SavedPost) => Promise<void>;
+  drawCompanion: () => Promise<CompanionDrawOutcome | null>;
+  setActiveCompanion: (companionId: string) => Promise<void>;
 
   evaluateClipboardText: (text: string) => Promise<void>;
   dismissClipboardSuggestion: () => void;
@@ -116,6 +136,7 @@ const DEFAULT_PREFS: AppPreferences = {
   themePreference: 'system',
   clipboardAutoDetect: true,
   openLinkBehavior: 'threads_app',
+  companionsEnabled: true,
 };
 
 export const useAppStore = create<AppState>((set, get) => ({
@@ -127,6 +148,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   tags: [],
   authors: [],
   preferences: DEFAULT_PREFS,
+  companionState: createDefaultCompanionState(),
 
   activeTab: 'inbox',
   selectedTagId: null,
@@ -139,6 +161,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   quickSaveNotice: null,
   editingPost: null,
   isAddModalOpen: false,
+  isCompanionModalOpen: false,
   addModalInitialText: '',
   clipboardSuggestion: null,
   dismissedClipboardUrls: {},
@@ -147,13 +170,14 @@ export const useAppStore = create<AppState>((set, get) => ({
   bootstrap: async () => {
     const repo = getRepository();
     await repo.init();
-    const [preferences, counts] = await Promise.all([
+    const [preferences, counts, companionState] = await Promise.all([
       repo.getPreferences(),
       repo.getFeedCounts(),
+      repo.getCompanionState(),
     ]);
     const initialTab: FeedTab =
       counts.inbox === 0 && counts.all > 0 ? 'all' : 'inbox';
-    set({ preferences, activeTab: initialTab, isHydrated: true });
+    set({ preferences, companionState, activeTab: initialTab, isHydrated: true });
     await get().refreshAll();
   },
 
@@ -162,7 +186,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     const { activeTab, selectedTagId, selectedAuthorHandle, searchQuery, sortBy, notesOnly } = get();
     set({ isLoading: true });
     try {
-      const [posts, counts, tags, authors] = await Promise.all([
+      const [posts, counts, tags, authors, companionState] = await Promise.all([
         repo.queryPosts({
           tab: activeTab,
           tagId: selectedTagId,
@@ -174,6 +198,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         repo.getFeedCounts(),
         repo.listTagsWithCounts(),
         repo.listAuthorsWithCounts(),
+        repo.getCompanionState(),
       ]);
 
       // Keep editingPost & quickSavePost synchronized with latest DB state
@@ -189,6 +214,7 @@ export const useAppStore = create<AppState>((set, get) => ({
         counts,
         tags,
         authors,
+        companionState,
         editingPost: refreshedEdit,
         quickSavePost: refreshedQuick,
         isLoading: false,
@@ -340,6 +366,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   setPostStatus: async (postId, status, withUndo = true) => {
     triggerMediumHaptic();
     const repo = getRepository();
+    const prevCounts = get().counts;
     const previousStatus: PostStatus = status === 'archived' ? 'inbox' : 'archived';
     await repo.setPostStatus(postId, status);
     if (withUndo) {
@@ -354,11 +381,17 @@ export const useAppStore = create<AppState>((set, get) => ({
       });
     }
     await get().refreshAll();
+    if (status === 'archived' && prevCounts.inbox > 0 && get().counts.inbox === 0) {
+      await get().awardCompanionForAction('clear_inbox');
+    }
   },
 
   updatePostNote: async (postId, note) => {
     const repo = getRepository();
     await repo.updatePostNote(postId, note);
+    if (note.trim().length > 0) {
+      await get().awardCompanionForAction('write_note', { postId });
+    }
     await get().refreshAll();
   },
 
@@ -382,6 +415,7 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   createAndAttachTag: async (postId, tagName, colorKey) => {
     const repo = getRepository();
+    const prevCounts = get().counts;
     const before = await repo.getPostById(postId);
     const tag = await repo.createTag(tagName, colorKey);
     await repo.attachTagToPost(postId, tag.id);
@@ -401,14 +435,19 @@ export const useAppStore = create<AppState>((set, get) => ({
           },
         });
       }
+      await get().awardCompanionForAction('tag_archive', { postId });
     }
 
     triggerLightHaptic();
     await get().refreshAll();
+    if (before?.status === 'inbox' && prevCounts.inbox > 0 && get().counts.inbox === 0) {
+      await get().awardCompanionForAction('clear_inbox');
+    }
   },
 
   toggleTagOnPost: async (postId, tagId) => {
     const repo = getRepository();
+    const prevCounts = get().counts;
     const before = await repo.getPostById(postId);
     const wasAttached = before?.tags.some((t) => t.id === tagId) ?? false;
     await repo.toggleTagOnPost(postId, tagId);
@@ -428,10 +467,14 @@ export const useAppStore = create<AppState>((set, get) => ({
           },
         });
       }
+      await get().awardCompanionForAction('tag_archive', { postId });
     }
 
     triggerLightHaptic();
     await get().refreshAll();
+    if (!wasAttached && before?.status === 'inbox' && prevCounts.inbox > 0 && get().counts.inbox === 0) {
+      await get().awardCompanionForAction('clear_inbox');
+    }
   },
 
   createTag: async (name, colorKey) => {
@@ -473,6 +516,49 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   openAddModalWithText: (text) => {
     set({ isAddModalOpen: true, addModalInitialText: text });
+  },
+
+  setCompanionModalOpen: (open) => {
+    set({ isCompanionModalOpen: open });
+  },
+
+  awardCompanionForAction: async (action, opts) => {
+    if (get().preferences.companionsEnabled === false) return 0;
+    const current = get().companionState;
+    const { nextState, pointsAwarded } = awardCompanionPoints(current, action, opts);
+    if (pointsAwarded <= 0) return 0;
+    const repo = getRepository();
+    const saved = await repo.saveCompanionState(nextState);
+    set({ companionState: saved });
+    return pointsAwarded;
+  },
+
+  recordPostRevisit: async (post) => {
+    await get().awardCompanionForAction('revisit_old', {
+      postId: post.id,
+      postCreatedAt: post.createdAt,
+    });
+  },
+
+  drawCompanion: async () => {
+    const current = get().companionState;
+    const outcome = performCompanionDraw(current);
+    if (!outcome) return null;
+    const repo = getRepository();
+    const saved = await repo.saveCompanionState(outcome.nextState);
+    set({ companionState: saved });
+    return { ...outcome, nextState: saved };
+  },
+
+  setActiveCompanion: async (companionId) => {
+    const current = get().companionState;
+    if (!current.owned[companionId]) return;
+    const repo = getRepository();
+    const saved = await repo.saveCompanionState({
+      ...current,
+      activeCompanionId: companionId,
+    });
+    set({ companionState: saved });
   },
 
   evaluateClipboardText: async (text) => {

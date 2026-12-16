@@ -1,3 +1,4 @@
+import { normalizeCompanionState } from '@/src/services/companions';
 import type { BackupPayloadV1, SavedPost } from '@/src/types/models';
 
 export function formatBackupDateStamp(date = new Date()): string {
@@ -22,6 +23,9 @@ export function parseBackupJson(raw: string): BackupPayloadV1 {
     exportedAt: parsed.exportedAt ?? new Date().toISOString(),
     tags: Array.isArray(parsed.tags) ? parsed.tags : [],
     posts: parsed.posts,
+    ...(parsed.companionState
+      ? { companionState: normalizeCompanionState(parsed.companionState) }
+      : {}),
   };
 }
 

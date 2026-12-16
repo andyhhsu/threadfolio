@@ -1,0 +1,296 @@
+import { Image } from 'expo-image';
+import { ChevronRight, Sparkles } from 'lucide-react-native';
+import React, { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { COMPANION_IMAGES } from '@/src/services/companionAssets';
+import {
+  COMPANION_BY_ID,
+  COMPANION_DRAW_COST,
+  getIntimacyInfo,
+  getUnlockedQuotes,
+  RARITY_META,
+} from '@/src/services/companions';
+import { useEditorialTheme } from '@/src/theme/ThemeProvider';
+import type { CompanionState } from '@/src/types/models';
+import { triggerLightHaptic } from '@/src/utils/haptics';
+
+interface CompanionDeskCardProps {
+  companionState: CompanionState;
+  onOpenStudio: () => void;
+  onBrowseAll: () => void;
+}
+
+export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
+  companionState,
+  onOpenStudio,
+  onBrowseAll,
+}) => {
+  const { colors, fonts, radii, cardShadow, isDark } = useEditorialTheme();
+  const [quoteIdx, setQuoteIdx] = useState(0);
+
+  const activeDef = companionState.activeCompanionId
+    ? COMPANION_BY_ID[companionState.activeCompanionId]
+    : null;
+  const activeOwned = activeDef ? companionState.owned[activeDef.id] : null;
+  const canDraw = companionState.points >= COMPANION_DRAW_COST;
+
+  const unlockedQuotes = useMemo(() => {
+    if (!activeDef || !activeOwned) return [];
+    return getUnlockedQuotes(activeDef.id, activeOwned.count);
+  }, [activeDef, activeOwned]);
+
+  const currentQuote =
+    unlockedQuotes.length > 0
+      ? unlockedQuotes[quoteIdx % unlockedQuotes.length]
+      : '待整理已經清空囉！點我打開你的第一份紙箋信封，迎接書房紙藝夥伴。';
+
+  const rarityMeta = activeDef ? RARITY_META[activeDef.rarity] : null;
+  const intimacy = activeOwned ? getIntimacyInfo(activeOwned.count) : null;
+
+  const handleTapCompanion = () => {
+    triggerLightHaptic();
+    if (!activeDef) {
+      onOpenStudio();
+      return;
+    }
+    if (unlockedQuotes.length > 1) {
+      setQuoteIdx((prev) => (prev + 1) % unlockedQuotes.length);
+    } else {
+      onOpenStudio();
+    }
+  };
+
+  return (
+    <View style={styles.container}>
+      <Pressable
+        onPress={handleTapCompanion}
+        style={({ pressed }) => [
+          styles.portraitWrap,
+          cardShadow,
+          {
+            backgroundColor: colors.bgCard,
+            borderColor: rarityMeta ? rarityMeta.ringColor : colors.borderSubtle,
+            borderRadius: 28,
+            transform: [{ scale: pressed ? 0.96 : 1 }],
+          },
+        ]}
+      >
+        {activeDef ? (
+          <Image
+            source={COMPANION_IMAGES[activeDef.id]}
+            style={styles.portraitImage}
+            contentFit="cover"
+          />
+        ) : (
+          <View style={[styles.placeholderInner, { backgroundColor: colors.accentSoft }]}>
+            <Sparkles size={34} color={colors.accent} strokeWidth={1.7} />
+          </View>
+        )}
+      </Pressable>
+
+      <View style={styles.metaRow}>
+        <Text
+          style={[
+            styles.title,
+            { color: colors.textPrimary, fontFamily: fonts.serifBold },
+          ]}
+        >
+          {activeDef ? `${activeDef.name}・${activeDef.nickname}` : '待整理收件匣已清空'}
+        </Text>
+        {rarityMeta && intimacy ? (
+          <View
+            style={[
+              styles.rarityBadge,
+              {
+                backgroundColor: isDark
+                  ? rarityMeta.badgeBgDark
+                  : rarityMeta.badgeBgLight,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.rarityText,
+                {
+                  color: isDark
+                    ? rarityMeta.badgeTextDark
+                    : rarityMeta.badgeTextLight,
+                  fontFamily: fonts.sansBold,
+                },
+              ]}
+            >
+              {rarityMeta.label} · {intimacy.label}
+            </Text>
+          </View>
+        ) : null}
+      </View>
+
+      {/* Cozy Speech Bubble */}
+      <Pressable
+        onPress={handleTapCompanion}
+        style={[
+          styles.bubble,
+          {
+            backgroundColor: colors.bgCard,
+            borderColor: colors.borderSubtle,
+            borderRadius: radii.lg,
+          },
+        ]}
+      >
+        <Text
+          style={[
+            styles.quoteText,
+            { color: colors.textSecondary, fontFamily: fonts.serifRegular },
+          ]}
+        >
+          「{currentQuote}」
+        </Text>
+        {unlockedQuotes.length > 1 ? (
+          <Text
+            style={[
+              styles.tapHint,
+              { color: colors.textMuted, fontFamily: fonts.sansRegular },
+            ]}
+          >
+            輕點夥伴換一句小語
+          </Text>
+        ) : null}
+      </Pressable>
+
+      <View style={styles.actions}>
+        <Pressable
+          onPress={() => {
+            triggerLightHaptic();
+            onOpenStudio();
+          }}
+          style={({ pressed }) => [
+            styles.primaryBtn,
+            {
+              backgroundColor: canDraw ? colors.accent : colors.bgCard,
+              borderColor: canDraw ? colors.accent : colors.borderStrong,
+              borderRadius: radii.pill,
+              opacity: pressed ? 0.85 : 1,
+            },
+          ]}
+        >
+          <Sparkles
+            size={14}
+            color={canDraw ? colors.textOnAccent : colors.accent}
+          />
+          <Text
+            style={[
+              styles.primaryBtnText,
+              {
+                color: canDraw ? colors.textOnAccent : colors.textPrimary,
+                fontFamily: fonts.sansBold,
+              },
+            ]}
+          >
+            {canDraw ? '拆開紙箋信封（可抽 1 次）' : `書房夥伴室（${companionState.points}/${COMPANION_DRAW_COST} 箋頁）`}
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            triggerLightHaptic();
+            onBrowseAll();
+          }}
+          style={styles.linkBtn}
+        >
+          <Text
+            style={[
+              styles.linkText,
+              { color: colors.textMuted, fontFamily: fonts.sansMedium },
+            ]}
+          >
+            切回「全部」回顧舊收藏
+          </Text>
+          <ChevronRight size={14} color={colors.textMuted} />
+        </Pressable>
+      </View>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    alignItems: 'center',
+    paddingHorizontal: 28,
+    paddingTop: 22,
+    paddingBottom: 24,
+  },
+  portraitWrap: {
+    width: 112,
+    height: 112,
+    borderWidth: 2,
+    overflow: 'hidden',
+    marginBottom: 14,
+  },
+  portraitImage: {
+    width: '100%',
+    height: '100%',
+  },
+  placeholderInner: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  metaRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 12,
+  },
+  title: {
+    fontSize: 18,
+  },
+  rarityBadge: {
+    paddingHorizontal: 9,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  rarityText: {
+    fontSize: 11,
+  },
+  bubble: {
+    width: '100%',
+    borderWidth: 1,
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  quoteText: {
+    fontSize: 14.5,
+    lineHeight: 22,
+    textAlign: 'center',
+  },
+  tapHint: {
+    fontSize: 11.5,
+    marginTop: 6,
+  },
+  actions: {
+    alignItems: 'center',
+    gap: 10,
+  },
+  primaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    borderWidth: 1,
+  },
+  primaryBtnText: {
+    fontSize: 13.5,
+  },
+  linkBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    paddingVertical: 4,
+  },
+  linkText: {
+    fontSize: 13,
+  },
+});

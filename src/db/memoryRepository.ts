@@ -4,11 +4,16 @@ import type {
   ThreadRepository,
   UpdatePostMetadataInput,
 } from '@/src/db/types';
+import {
+  createDefaultCompanionState,
+  normalizeCompanionState,
+} from '@/src/services/companions';
 import { pickTagColorForName } from '@/src/theme/tagColors';
 import type {
   AppPreferences,
   AuthorSummary,
   BackupPayloadV1,
+  CompanionState,
   ImportSummary,
   PostQueryFilters,
   PostStatus,
@@ -26,12 +31,14 @@ const DEFAULT_PREFERENCES: AppPreferences = {
   themePreference: 'system',
   clipboardAutoDetect: true,
   openLinkBehavior: 'threads_app',
+  companionsEnabled: true,
 };
 
 interface PersistedState {
   posts: Array<Omit<SavedPost, 'tags'> & { tagIds: string[] }>;
   tags: Tag[];
   preferences: AppPreferences;
+  companionState?: CompanionState;
 }
 
 function getWebStorage(): Storage | null {
@@ -416,9 +423,26 @@ export class MemoryThreadRepository implements ThreadRepository {
     return { ...this.state.preferences };
   }
 
+  async getCompanionState(): Promise<CompanionState> {
+    await this.init();
+    if (!this.state.companionState) {
+      this.state.companionState = createDefaultCompanionState();
+    }
+    return normalizeCompanionState(this.state.companionState);
+  }
+
+  async saveCompanionState(state: CompanionState): Promise<CompanionState> {
+    await this.init();
+    const normalized = normalizeCompanionState(state);
+    this.state.companionState = normalized;
+    this.persist();
+    return normalized;
+  }
+
   async exportBackupPayload(): Promise<BackupPayloadV1> {
     const posts = await this.queryPosts({});
     const tags = await this.listTagsWithCounts();
+    const companionState = await this.getCompanionState();
     return {
       version: 1,
       app: 'ThreadFolio',
@@ -433,6 +457,7 @@ export class MemoryThreadRepository implements ThreadRepository {
         ...rest,
         tagNames: postTags.map((t) => t.name),
       })),
+      companionState,
     };
   }
 
@@ -492,6 +517,33 @@ export class MemoryThreadRepository implements ThreadRepository {
       }
     }
 
+    if (payload.companionState) {
+      const current = await this.getCompanionState();
+      const incoming = normalizeCompanionState(payload.companionState);
+      const mergedOwned = { ...current.owned };
+      for (const [id, rec] of Object.entries(incoming.owned)) {
+        const existing = mergedOwned[id];
+        if (!existing || rec.count > existing.count) {
+          mergedOwned[id] = existing
+            ? {
+                ...rec,
+                firstObtainedAt: Math.min(existing.firstObtainedAt, rec.firstObtainedAt),
+                lastObtainedAt: Math.max(existing.lastObtainedAt, rec.lastObtainedAt),
+              }
+            : rec;
+        }
+      }
+      await this.saveCompanionState({
+        ...current,
+        points: Math.max(current.points, incoming.points),
+        totalEarnedPoints: Math.max(current.totalEarnedPoints, incoming.totalEarnedPoints),
+        drawsCount: Math.max(current.drawsCount, incoming.drawsCount),
+        pityCounter: Math.max(current.pityCounter, incoming.pityCounter),
+        activeCompanionId: current.activeCompanionId ?? incoming.activeCompanionId,
+        owned: mergedOwned,
+      });
+    }
+
     return { addedPosts, skippedDuplicates, addedTags };
   }
 
@@ -503,6 +555,7 @@ export class MemoryThreadRepository implements ThreadRepository {
     await this.init();
     this.state.posts = [];
     this.state.tags = [];
+    this.state.companionState = createDefaultCompanionState();
     this.persist();
   }
 }
