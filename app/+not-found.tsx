@@ -13,7 +13,7 @@ export default function NotFoundScreen() {
         <Text
           style={[
             styles.title,
-            { color: colors.textPrimary, fontFamily: fonts.serifBold },
+            { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
           ]}
         >
           這頁紙箋暫時不存在

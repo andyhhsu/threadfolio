@@ -65,7 +65,7 @@ export function UndoToast({ toast, onDismiss, bottomOffset = 20 }: UndoToastProp
             <Text
               style={[
                 styles.action,
-                { color: actionColor, fontFamily: fonts.sansBold },
+                { color: actionColor, fontFamily: fonts.sansBold, fontWeight: '700' },
               ]}
             >
               {toast.actionLabel}

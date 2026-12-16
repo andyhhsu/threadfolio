@@ -42,7 +42,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
   const currentQuote =
     unlockedQuotes.length > 0
       ? unlockedQuotes[quoteIdx % unlockedQuotes.length]
-      : '待整理已經清空囉！點我打開你的第一份紙箋信封，迎接書房紙藝夥伴。';
+      : '待整理都清空囉！點我折出你的第一隻紙藝小夥伴吧。';
 
   const rarityMeta = activeDef ? RARITY_META[activeDef.rarity] : null;
   const intimacy = activeOwned ? getIntimacyInfo(activeOwned.count) : null;
@@ -92,7 +92,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
         <Text
           style={[
             styles.title,
-            { color: colors.textPrimary, fontFamily: fonts.serifBold },
+            { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
           ]}
         >
           {activeDef ? `${activeDef.name}・${activeDef.nickname}` : '待整理收件匣已清空'}
@@ -115,7 +115,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
                   color: isDark
                     ? rarityMeta.badgeTextDark
                     : rarityMeta.badgeTextLight,
-                  fontFamily: fonts.sansBold,
+                  fontFamily: fonts.sansBold, fontWeight: '700',
                 },
               ]}
             >
@@ -182,11 +182,11 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
               styles.primaryBtnText,
               {
                 color: canDraw ? colors.textOnAccent : colors.textPrimary,
-                fontFamily: fonts.sansBold,
+                fontFamily: fonts.sansBold, fontWeight: '700',
               },
             ]}
           >
-            {canDraw ? '拆開紙箋信封（可抽 1 次）' : `書房夥伴室（${companionState.points}/${COMPANION_DRAW_COST} 箋頁）`}
+            {canDraw ? '折一隻新夥伴（可抽 1 次）' : `小夥伴圖鑑（${companionState.points}/${COMPANION_DRAW_COST} 張紙箋）`}
           </Text>
         </Pressable>
 

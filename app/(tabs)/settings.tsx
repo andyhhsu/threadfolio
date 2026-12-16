@@ -206,7 +206,7 @@ export default function SettingsScreen() {
             <Text
               style={[
                 styles.title,
-                { color: colors.textPrimary, fontFamily: fonts.serifBold },
+                { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
               ]}
             >
               偏好與本機備份
@@ -316,7 +316,7 @@ export default function SettingsScreen() {
                     { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  顯示書房紙藝夥伴
+                  顯示紙藝小夥伴
                 </Text>
                 <Text
                   style={[
@@ -324,7 +324,7 @@ export default function SettingsScreen() {
                     { color: colors.textMuted, fontFamily: fonts.sansRegular },
                   ]}
                 >
-                  整理與回顧好文可累積箋頁收集摺紙夥伴；關閉即可切換為極簡純淨模式
+                  收藏與整理文章可集紙箋折小夥伴；關閉即可切換為極簡純淨模式
                 </Text>
               </View>
               <Switch
@@ -624,7 +624,7 @@ export default function SettingsScreen() {
               <Text
                 style={[
                   styles.modalTitle,
-                  { color: colors.textPrimary, fontFamily: fonts.serifBold },
+                  { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                 ]}
               >
                 脆箋 隱私權政策
@@ -658,7 +658,7 @@ export default function SettingsScreen() {
               <Text
                 style={[
                   styles.modalCloseText,
-                  { color: colors.textOnAccent, fontFamily: fonts.sansBold },
+                  { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
                 ]}
               >
                 我知道了
@@ -677,7 +677,7 @@ function SectionLabel({ title }: { title: string }) {
     <Text
       style={[
         styles.sectionTitle,
-        { color: colors.textSecondary, fontFamily: fonts.sansBold },
+        { color: colors.textSecondary, fontFamily: fonts.sansBold, fontWeight: '700' },
       ]}
     >
       {title}

@@ -32,15 +32,24 @@ import { triggerLightHaptic } from '@/src/utils/haptics';
 
 interface StrollingCompanionProps {
   companionState: CompanionState;
+  totalPostsCount: number;
   onOpenStudio: () => void;
 }
+
+type PuppetBehavior =
+  | 'stroll'
+  | 'dash'
+  | 'doubleHop'
+  | 'nap'
+  | 'lookAround'
+  | 'paperSpin'
+  | 'idle';
 
 const SPRITE_SIZE = 50;
 const EDGE_PADDING = 18;
 
 /**
  * Natural horizontal facing direction of each generated figurine (+1 = faces right, -1 = faces left).
- * Ensures the paper puppet always flips smoothly to face the direction it walks!
  */
 const NATURAL_FACING: Record<string, 1 | -1> = {
   'paper-kitten': 1,
@@ -57,17 +66,43 @@ const NATURAL_FACING: Record<string, 1 | -1> = {
   'gold-deer': -1,
 };
 
+function pickNextBehavior(last: PuppetBehavior): PuppetBehavior {
+  const weighted: Array<{ id: PuppetBehavior; w: number }> = [
+    { id: 'stroll', w: 30 },
+    { id: 'idle', w: 18 },
+    { id: 'lookAround', w: 16 },
+    { id: 'nap', w: 14 },
+    { id: 'doubleHop', w: 10 },
+    { id: 'dash', w: 7 },
+    { id: 'paperSpin', w: 5 },
+  ];
+  const candidates = weighted.filter((b) => b.id !== last);
+  const total = candidates.reduce((acc, b) => acc + b.w, 0);
+  let r = Math.random() * total;
+  for (const item of candidates) {
+    r -= item.w;
+    if (r <= 0) return item.id;
+  }
+  return 'stroll';
+}
+
 export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
   companionState,
+  totalPostsCount,
   onOpenStudio,
 }) => {
   const { colors, fonts, radii, cardShadow, isDark } = useEditorialTheme();
   const [trackWidth, setTrackWidth] = useState(0);
   const [whisperText, setWhisperText] = useState<string | null>(null);
+  const [badgeGlyph, setBadgeGlyph] = useState<string>('♥');
+  const [isNapping, setIsNapping] = useState(false);
+
   const quoteCursorRef = useRef(0);
   const whisperTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const walkTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const behaviorTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentXRef = useRef(26);
+  const lastBehaviorRef = useRef<PuppetBehavior>('idle');
+  const prevPostsCountRef = useRef(totalPostsCount);
 
   const activeId = companionState.activeCompanionId;
   const activeDef = activeId ? COMPANION_BY_ID[activeId] : null;
@@ -84,31 +119,241 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
   const facing = useSharedValue(1);
   const hopY = useSharedValue(0);
   const tiltDeg = useSharedValue(0);
+  const spinDeg = useSharedValue(0);
   const breathScaleY = useSharedValue(1);
   const tapJumpY = useSharedValue(0);
-  const heartOpacity = useSharedValue(0);
-  const heartY = useSharedValue(0);
+  const fxOpacity = useSharedValue(0);
+  const fxY = useSharedValue(0);
+  const zzzOpacity = useSharedValue(0);
+  const zzzY = useSharedValue(0);
 
-  // Autonomous Paper-Puppet Stroll <-> Rest physics loop
+  const triggerFloatingGlyph = (glyph: string) => {
+    setBadgeGlyph(glyph);
+    fxY.value = 0;
+    fxOpacity.value = 1;
+    fxY.value = withTiming(-26, { duration: 820, easing: Easing.out(Easing.cubic) });
+    fxOpacity.value = withSequence(
+      withDelay(340, withTiming(0, { duration: 480 }))
+    );
+  };
+
+  // Live Save Celebration whenever user adds a brand-new Threads post!
+  useEffect(() => {
+    if (totalPostsCount > prevPostsCountRef.current && activeId) {
+      setIsNapping(false);
+      cancelAnimation(zzzOpacity);
+      zzzOpacity.value = 0;
+      breathScaleY.value = withTiming(1, { duration: 100 });
+      tapJumpY.value = withSequence(
+        withTiming(-15, { duration: 120, easing: Easing.out(Easing.quad) }),
+        withSpring(0, { damping: 10, stiffness: 240 }),
+        withTiming(-12, { duration: 110, easing: Easing.out(Easing.quad) }),
+        withSpring(0, { damping: 10, stiffness: 220 })
+      );
+      triggerFloatingGlyph('+1 ✦');
+    }
+    prevPostsCountRef.current = totalPostsCount;
+  }, [totalPostsCount, activeId, breathScaleY, tapJumpY, zzzOpacity]);
+
+  // 7-Behavior Personality State Machine
   useEffect(() => {
     if (!activeId || trackWidth <= SPRITE_SIZE + EDGE_PADDING * 2) return;
 
     let cancelled = false;
     const minX = EDGE_PADDING;
-    const maxX = Math.max(minX + 20, trackWidth - SPRITE_SIZE - EDGE_PADDING);
+    const maxX = Math.max(minX + 24, trackWidth - SPRITE_SIZE - EDGE_PADDING);
     const naturalDir = NATURAL_FACING[activeId] ?? 1;
 
-    // Clamp initial X within measured width
     const clampedStart = Math.min(maxX, Math.max(minX, currentXRef.current));
     currentXRef.current = clampedStart;
     posX.value = clampedStart;
 
-    const enterIdle = () => {
+    const stopSleepFx = () => {
+      setIsNapping(false);
+      cancelAnimation(zzzOpacity);
+      cancelAnimation(zzzY);
+      zzzOpacity.value = 0;
+    };
+
+    const scheduleNext = (delayMs: number) => {
       if (cancelled) return;
+      behaviorTimerRef.current = setTimeout(() => {
+        if (cancelled) return;
+        const next = pickNextBehavior(lastBehaviorRef.current);
+        lastBehaviorRef.current = next;
+        runBehavior(next);
+      }, delayMs);
+    };
+
+    const pickTargetX = (minDist: number) => {
+      const fromX = currentXRef.current;
+      let target = minX + Math.random() * (maxX - minX);
+      if (Math.abs(target - fromX) < minDist) {
+        target = fromX > (minX + maxX) / 2 ? minX + 10 : maxX - 10;
+      }
+      return target;
+    };
+
+    const runBehavior = (behavior: PuppetBehavior) => {
+      if (cancelled) return;
+      stopSleepFx();
       cancelAnimation(hopY);
       cancelAnimation(tiltDeg);
+      cancelAnimation(breathScaleY);
+      cancelAnimation(spinDeg);
+      spinDeg.value = 0;
+
+      if (behavior === 'stroll') {
+        const targetX = pickTargetX(65);
+        const distance = Math.abs(targetX - currentXRef.current);
+        const moveDir: 1 | -1 = targetX >= currentXRef.current ? 1 : -1;
+        facing.value = withTiming(moveDir * naturalDir, { duration: 170 });
+        breathScaleY.value = withTiming(1, { duration: 120 });
+
+        const durationMs = Math.min(4600, Math.max(2200, Math.round((distance / 44) * 1000)));
+        const hops = Math.max(2, Math.floor(durationMs / 340));
+        hopY.value = withRepeat(
+          withSequence(
+            withTiming(-5.5, { duration: 170, easing: Easing.out(Easing.quad) }),
+            withTiming(0, { duration: 170, easing: Easing.in(Easing.quad) })
+          ),
+          hops,
+          false
+        );
+        tiltDeg.value = withRepeat(
+          withSequence(
+            withTiming(-4.2, { duration: 170, easing: Easing.inOut(Easing.sin) }),
+            withTiming(4.2, { duration: 170, easing: Easing.inOut(Easing.sin) })
+          ),
+          hops,
+          true
+        );
+        posX.value = withTiming(targetX, {
+          duration: durationMs,
+          easing: Easing.inOut(Easing.quad),
+        });
+        currentXRef.current = targetX;
+        scheduleNext(durationMs + 220);
+        return;
+      }
+
+      if (behavior === 'dash') {
+        const targetX = pickTargetX(110);
+        const distance = Math.abs(targetX - currentXRef.current);
+        const moveDir: 1 | -1 = targetX >= currentXRef.current ? 1 : -1;
+        facing.value = withTiming(moveDir * naturalDir, { duration: 120 });
+        breathScaleY.value = withTiming(0.95, { duration: 100 });
+
+        const durationMs = Math.min(1850, Math.max(950, Math.round((distance / 115) * 1000)));
+        const hops = Math.max(3, Math.floor(durationMs / 200));
+        hopY.value = withRepeat(
+          withSequence(
+            withTiming(-7.5, { duration: 100, easing: Easing.out(Easing.quad) }),
+            withTiming(0, { duration: 100, easing: Easing.in(Easing.quad) })
+          ),
+          hops,
+          false
+        );
+        // Lean forward during dash, then playful brake tilt on arrival
+        tiltDeg.value = withSequence(
+          withTiming(moveDir * 10, { duration: Math.max(200, durationMs - 140) }),
+          withTiming(-moveDir * 6, { duration: 120 }),
+          withSpring(0, { damping: 10, stiffness: 200 })
+        );
+        posX.value = withTiming(targetX, {
+          duration: durationMs,
+          easing: Easing.out(Easing.cubic),
+        });
+        currentXRef.current = targetX;
+        scheduleNext(durationMs + 550);
+        return;
+      }
+
+      if (behavior === 'doubleHop') {
+        breathScaleY.value = withTiming(1, { duration: 100 });
+        hopY.value = withSequence(
+          withTiming(-11, { duration: 150, easing: Easing.out(Easing.quad) }),
+          withTiming(0, { duration: 150, easing: Easing.in(Easing.quad) }),
+          withDelay(90, withTiming(-13, { duration: 160, easing: Easing.out(Easing.quad) })),
+          withSpring(0, { damping: 10, stiffness: 220 })
+        );
+        tiltDeg.value = withSequence(
+          withTiming(-6, { duration: 150 }),
+          withTiming(6, { duration: 240 }),
+          withSpring(0, { damping: 12, stiffness: 180 })
+        );
+        triggerFloatingGlyph('✦');
+        scheduleNext(1900 + Math.floor(Math.random() * 1000));
+        return;
+      }
+
+      if (behavior === 'lookAround') {
+        hopY.value = withTiming(0, { duration: 140 });
+        breathScaleY.value = withTiming(1.02, { duration: 240 });
+        const curFace = facing.value >= 0 ? 1 : -1;
+        facing.value = withSequence(
+          withDelay(300, withTiming(-curFace, { duration: 160 })),
+          withDelay(780, withTiming(curFace, { duration: 160 })),
+          withDelay(650, withTiming(-curFace, { duration: 160 }))
+        );
+        tiltDeg.value = withSequence(
+          withDelay(320, withTiming(6, { duration: 260 })),
+          withDelay(680, withTiming(-5.5, { duration: 260 })),
+          withDelay(520, withTiming(0, { duration: 260 }))
+        );
+        scheduleNext(2800 + Math.floor(Math.random() * 900));
+        return;
+      }
+
+      if (behavior === 'paperSpin') {
+        hopY.value = withSequence(
+          withTiming(-14, { duration: 220, easing: Easing.out(Easing.quad) }),
+          withSpring(0, { damping: 10, stiffness: 200 })
+        );
+        spinDeg.value = withTiming(360, {
+          duration: 460,
+          easing: Easing.out(Easing.cubic),
+        });
+        triggerFloatingGlyph('✦');
+        scheduleNext(1800 + Math.floor(Math.random() * 900));
+        return;
+      }
+
+      if (behavior === 'nap') {
+        setIsNapping(true);
+        hopY.value = withTiming(2, { duration: 400 });
+        tiltDeg.value = withTiming(4, { duration: 500 });
+        breathScaleY.value = withRepeat(
+          withSequence(
+            withTiming(0.87, { duration: 1600, easing: Easing.inOut(Easing.sin) }),
+            withTiming(0.93, { duration: 1600, easing: Easing.inOut(Easing.sin) })
+          ),
+          -1,
+          true
+        );
+        zzzOpacity.value = withRepeat(
+          withSequence(
+            withTiming(0.85, { duration: 700 }),
+            withTiming(0, { duration: 1100 })
+          ),
+          -1,
+          false
+        );
+        zzzY.value = withRepeat(
+          withSequence(
+            withTiming(-18, { duration: 1800, easing: Easing.out(Easing.quad) }),
+            withTiming(0, { duration: 0 })
+          ),
+          -1,
+          false
+        );
+        scheduleNext(5200 + Math.floor(Math.random() * 2400));
+        return;
+      }
+
+      // Default: calm idle breathing
       hopY.value = withTiming(0, { duration: 180 });
-      // Calm resting breathing + gentle curious head tilt
+      tiltDeg.value = withTiming(0, { duration: 260 });
       breathScaleY.value = withRepeat(
         withSequence(
           withTiming(1.035, { duration: 1500, easing: Easing.inOut(Easing.sin) }),
@@ -117,78 +362,29 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
         -1,
         true
       );
-      tiltDeg.value = withSequence(
-        withDelay(900, withTiming(3.2, { duration: 420, easing: Easing.inOut(Easing.sin) })),
-        withDelay(700, withTiming(-2.2, { duration: 460, easing: Easing.inOut(Easing.sin) })),
-        withDelay(600, withTiming(0, { duration: 380, easing: Easing.inOut(Easing.sin) }))
-      );
-
-      const restMs = 4200 + Math.floor(Math.random() * 2600);
-      walkTimerRef.current = setTimeout(startStroll, restMs);
+      scheduleNext(3400 + Math.floor(Math.random() * 2200));
     };
 
-    const startStroll = () => {
-      if (cancelled) return;
-      const fromX = currentXRef.current;
-      // Pick a pleasant target at least 65px away so every stroll looks deliberate
-      let targetX = minX + Math.random() * (maxX - minX);
-      if (Math.abs(targetX - fromX) < 65) {
-        targetX = fromX > (minX + maxX) / 2 ? minX + 12 : maxX - 12;
-      }
-
-      const distance = Math.abs(targetX - fromX);
-      const moveDir: 1 | -1 = targetX >= fromX ? 1 : -1;
-      // Paper-Mario style crisp 2D turn toward direction of motion
-      const targetScaleX = moveDir * naturalDir;
-      facing.value = withTiming(targetScaleX, { duration: 180, easing: Easing.out(Easing.quad) });
-
-      // Gentle calm stroll speed (~42 px/sec, clamped between 2.4s and 4.8s)
-      const durationMs = Math.min(4800, Math.max(2400, Math.round((distance / 42) * 1000)));
-
-      cancelAnimation(breathScaleY);
-      breathScaleY.value = withTiming(1, { duration: 120 });
-
-      // Synchronized light paper-puppet hop gait & subtle waddle
-      hopY.value = withRepeat(
-        withSequence(
-          withTiming(-5.5, { duration: 175, easing: Easing.out(Easing.quad) }),
-          withTiming(0, { duration: 175, easing: Easing.in(Easing.quad) })
-        ),
-        Math.max(2, Math.floor(durationMs / 350)),
-        false
-      );
-      tiltDeg.value = withRepeat(
-        withSequence(
-          withTiming(-4.2, { duration: 175, easing: Easing.inOut(Easing.sin) }),
-          withTiming(4.2, { duration: 175, easing: Easing.inOut(Easing.sin) })
-        ),
-        Math.max(2, Math.floor(durationMs / 350)),
-        true
-      );
-
-      posX.value = withTiming(targetX, {
-        duration: durationMs,
-        easing: Easing.inOut(Easing.quad),
-      });
-      currentXRef.current = targetX;
-
-      walkTimerRef.current = setTimeout(enterIdle, durationMs + 60);
-    };
-
-    // Start gently resting for 1.6s on mount, then take first stroll
-    enterIdle();
-    if (walkTimerRef.current) clearTimeout(walkTimerRef.current);
-    walkTimerRef.current = setTimeout(startStroll, 1600);
+    // Gentle idle on mount, then first stroll
+    runBehavior('idle');
+    if (behaviorTimerRef.current) clearTimeout(behaviorTimerRef.current);
+    behaviorTimerRef.current = setTimeout(() => {
+      lastBehaviorRef.current = 'stroll';
+      runBehavior('stroll');
+    }, 1400);
 
     return () => {
       cancelled = true;
-      if (walkTimerRef.current) clearTimeout(walkTimerRef.current);
+      if (behaviorTimerRef.current) clearTimeout(behaviorTimerRef.current);
       cancelAnimation(posX);
       cancelAnimation(hopY);
       cancelAnimation(tiltDeg);
+      cancelAnimation(spinDeg);
       cancelAnimation(breathScaleY);
+      cancelAnimation(zzzOpacity);
+      cancelAnimation(zzzY);
     };
-  }, [activeId, trackWidth, posX, facing, hopY, tiltDeg, breathScaleY]);
+  }, [activeId, trackWidth, posX, facing, hopY, tiltDeg, spinDeg, breathScaleY, zzzOpacity, zzzY]);
 
   useEffect(() => {
     return () => {
@@ -205,27 +401,50 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
 
   const handleTapPuppet = () => {
     triggerLightHaptic();
-    // Joyful spring hop + floating terracotta heart
-    tapJumpY.value = withSequence(
-      withTiming(-15, { duration: 130, easing: Easing.out(Easing.quad) }),
-      withSpring(0, { damping: 9, stiffness: 220 })
-    );
-    heartY.value = 0;
-    heartOpacity.value = 1;
-    heartY.value = withTiming(-26, { duration: 760, easing: Easing.out(Easing.cubic) });
-    heartOpacity.value = withSequence(
-      withDelay(320, withTiming(0, { duration: 440 }))
-    );
 
-    if (unlockedQuotes.length > 0) {
-      const nextQuote = unlockedQuotes[quoteCursorRef.current % unlockedQuotes.length];
-      quoteCursorRef.current += 1;
-      setWhisperText(nextQuote);
-      if (whisperTimerRef.current) clearTimeout(whisperTimerRef.current);
-      whisperTimerRef.current = setTimeout(() => {
-        setWhisperText(null);
-      }, 3800);
+    if (isNapping) {
+      // Adorable startled wake-up hop!
+      setIsNapping(false);
+      cancelAnimation(zzzOpacity);
+      zzzOpacity.value = 0;
+      breathScaleY.value = withTiming(1, { duration: 120 });
+      tapJumpY.value = withSequence(
+        withTiming(-18, { duration: 120, easing: Easing.out(Easing.quad) }),
+        withSpring(0, { damping: 8, stiffness: 240 })
+      );
+      triggerFloatingGlyph('！');
+      setWhisperText('唔…被你抓到在打盹了！');
+    } else {
+      const reactionRoll = Math.random();
+      if (reactionRoll < 0.35) {
+        // Shy wiggle + sparkle
+        tiltDeg.value = withSequence(
+          withTiming(-9, { duration: 90 }),
+          withTiming(9, { duration: 120 }),
+          withTiming(-6, { duration: 100 }),
+          withSpring(0, { damping: 12, stiffness: 200 })
+        );
+        triggerFloatingGlyph('✦');
+      } else {
+        // Joyful hop + heart
+        tapJumpY.value = withSequence(
+          withTiming(-15, { duration: 130, easing: Easing.out(Easing.quad) }),
+          withSpring(0, { damping: 9, stiffness: 220 })
+        );
+        triggerFloatingGlyph('♥');
+      }
+
+      if (unlockedQuotes.length > 0) {
+        const nextQuote = unlockedQuotes[quoteCursorRef.current % unlockedQuotes.length];
+        quoteCursorRef.current += 1;
+        setWhisperText(nextQuote);
+      }
     }
+
+    if (whisperTimerRef.current) clearTimeout(whisperTimerRef.current);
+    whisperTimerRef.current = setTimeout(() => {
+      setWhisperText(null);
+    }, 3800);
   };
 
   const puppetContainerStyle = useAnimatedStyle(() => ({
@@ -237,12 +456,12 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
       { translateY: hopY.value + tapJumpY.value },
       { scaleX: facing.value },
       { scaleY: breathScaleY.value },
-      { rotate: `${tiltDeg.value}deg` },
+      { rotate: `${tiltDeg.value + spinDeg.value}deg` },
     ],
   }));
 
   const shadowStyle = useAnimatedStyle(() => {
-    const lift = Math.abs(hopY.value + tapJumpY.value);
+    const lift = Math.max(0, -(hopY.value + tapJumpY.value));
     const scale = Math.max(0.55, 1 - lift / 28);
     const opacity = Math.max(0.08, (isDark ? 0.42 : 0.2) - lift / 90);
     return {
@@ -251,9 +470,14 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
     };
   });
 
-  const heartStyle = useAnimatedStyle(() => ({
-    opacity: heartOpacity.value,
-    transform: [{ translateY: heartY.value }],
+  const fxStyle = useAnimatedStyle(() => ({
+    opacity: fxOpacity.value,
+    transform: [{ translateY: fxY.value }],
+  }));
+
+  const zzzStyle = useAnimatedStyle(() => ({
+    opacity: zzzOpacity.value,
+    transform: [{ translateY: zzzY.value }],
   }));
 
   if (!activeDef || !spriteSource) {
@@ -289,7 +513,7 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
               numberOfLines={1}
               style={[
                 styles.whisperName,
-                { color: colors.accent, fontFamily: fonts.sansBold },
+                { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
               ]}
             >
               {activeDef.nickname}
@@ -310,16 +534,28 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
 
       {/* 60fps Paper Puppet perched right on top edge of search bar */}
       <Animated.View style={[styles.puppetSlot, puppetContainerStyle]}>
-        {/* Floating terracotta heart on tap */}
+        {/* Floating reaction glyph (♥ / ✦ / +1 ✦ / ！) */}
         <Animated.Text
           pointerEvents="none"
           style={[
-            styles.floatingHeart,
-            { color: colors.accent },
-            heartStyle,
+            styles.floatingFx,
+            { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
+            fxStyle,
           ]}
         >
-          ♥
+          {badgeGlyph}
+        </Animated.Text>
+
+        {/* Soft floating zZ while napping */}
+        <Animated.Text
+          pointerEvents="none"
+          style={[
+            styles.floatingZzz,
+            { color: colors.textMuted, fontFamily: fonts.sansMedium },
+            zzzStyle,
+          ]}
+        >
+          zZ
         </Animated.Text>
 
         {/* Dynamic ground contact shadow */}
@@ -340,7 +576,7 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
           }}
           hitSlop={8}
           accessibilityRole="button"
-          accessibilityLabel={`${activeDef.name}，輕點聽一句閱讀小語`}
+          accessibilityLabel={`${activeDef.name}，輕點互動`}
         >
           <Animated.View style={[styles.spriteFrame, puppetBodyStyle]}>
             <Image
@@ -397,10 +633,17 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-end',
   },
-  floatingHeart: {
+  floatingFx: {
     position: 'absolute',
-    top: -4,
-    fontSize: 13,
+    top: -6,
+    fontSize: 12.5,
+    zIndex: 8,
+  },
+  floatingZzz: {
+    position: 'absolute',
+    top: 2,
+    right: -4,
+    fontSize: 11,
     zIndex: 8,
   },
   contactShadow: {

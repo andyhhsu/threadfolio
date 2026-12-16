@@ -220,7 +220,7 @@ export default function FeedScreen() {
           <Text
             style={[
               styles.brandTitle,
-              { color: colors.textPrimary, fontFamily: fonts.serifBold },
+              { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
             ]}
           >
             脆箋
@@ -232,7 +232,7 @@ export default function FeedScreen() {
                 { color: colors.textMuted, fontFamily: fonts.sansRegular },
               ]}
             >
-              共 {counts.all} 箋
+              {counts.all} 篇
             </Text>
           ) : null}
         </View>
@@ -263,7 +263,7 @@ export default function FeedScreen() {
             <Text
               style={[
                 styles.addPillText,
-                { color: colors.textOnAccent, fontFamily: fonts.sansBold },
+                { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
               ]}
             >
               收連結
@@ -276,6 +276,7 @@ export default function FeedScreen() {
       {companionsEnabled ? (
         <StrollingCompanion
           companionState={companionState}
+          totalPostsCount={counts.all}
           onOpenStudio={() => setCompanionModalOpen(true)}
         />
       ) : null}
@@ -596,7 +597,7 @@ export default function FeedScreen() {
       <Text
         style={[
           styles.emptyTitle,
-          { color: colors.textPrimary, fontFamily: fonts.serifBold },
+          { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
         ]}
       >
         {hasActiveFilters
@@ -635,7 +636,7 @@ export default function FeedScreen() {
             <Text
               style={[
                 styles.primaryEmptyText,
-                { color: colors.textOnAccent, fontFamily: fonts.sansBold },
+                { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
               ]}
             >
               清除全部篩選
@@ -654,7 +655,7 @@ export default function FeedScreen() {
               <Text
                 style={[
                   styles.primaryEmptyText,
-                  { color: colors.textOnAccent, fontFamily: fonts.sansBold },
+                  { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
                 ]}
               >
                 貼上第一篇 Threads 連結

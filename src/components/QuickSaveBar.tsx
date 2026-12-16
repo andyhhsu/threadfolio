@@ -136,7 +136,7 @@ export function QuickSaveBar({
                 numberOfLines={1}
                 style={[
                   styles.statusTitle,
-                  { color: colors.textPrimary, fontFamily: fonts.sansBold },
+                  { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
                 ]}
               >
                 {notice || '已秒存至待整理'}

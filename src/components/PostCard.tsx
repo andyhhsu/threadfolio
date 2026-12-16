@@ -168,7 +168,7 @@ export const PostCard = React.memo(function PostCard({
                 <Text
                   style={[
                     styles.monogram,
-                    { color: colors.accent, fontFamily: fonts.serifBold },
+                    { color: colors.accent, fontFamily: fonts.serifBold, fontWeight: '700' },
                   ]}
                 >
                   {getMonogram(post.authorHandle, post.authorName)}
@@ -181,7 +181,7 @@ export const PostCard = React.memo(function PostCard({
                 numberOfLines={1}
                 style={[
                   styles.authorName,
-                  { color: colors.textPrimary, fontFamily: fonts.sansBold },
+                  { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
                 ]}
               >
                 {post.authorName || `@${post.authorHandle}`}
@@ -405,7 +405,7 @@ export const PostCard = React.memo(function PostCard({
             <Text
               style={[
                 styles.underlayLabel,
-                { color: colors.star, fontFamily: fonts.sansBold },
+                { color: colors.star, fontFamily: fonts.sansBold, fontWeight: '700' },
               ]}
             >
               {post.isStarred ? '取消精選' : '精選'}
@@ -427,7 +427,7 @@ export const PostCard = React.memo(function PostCard({
             <Text
               style={[
                 styles.underlayLabel,
-                { color: colors.sage, fontFamily: fonts.sansBold },
+                { color: colors.sage, fontFamily: fonts.sansBold, fontWeight: '700' },
               ]}
             >
               {isArchived ? '還原' : '歸檔'}

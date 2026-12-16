@@ -38,7 +38,7 @@ export const CompanionBadge: React.FC<CompanionBadgeProps> = ({
         onPress();
       }}
       accessibilityRole="button"
-      accessibilityLabel="開啟書房紙藝夥伴"
+      accessibilityLabel="開啟紙藝小夥伴"
       style={({ pressed }) => [
         styles.wrapper,
         { opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] },

@@ -186,27 +186,33 @@ export function pickTagColorForName(name: string): TagColorKey {
 export const FONTS = {
   serifRegular: Platform.select({
     web: '"Noto Serif TC", Georgia, "Times New Roman", serif',
-    default: 'NotoSerifTC_400Regular',
+    ios: 'PingFangTC-Regular',
+    default: 'serif',
   })!,
   serifSemiBold: Platform.select({
     web: '"Noto Serif TC", Georgia, "Times New Roman", serif',
-    default: 'NotoSerifTC_600SemiBold',
+    ios: 'PingFangTC-Semibold',
+    default: 'serif',
   })!,
   serifBold: Platform.select({
     web: '"Noto Serif TC", Georgia, "Times New Roman", serif',
-    default: 'NotoSerifTC_700Bold',
+    ios: 'PingFangTC-Semibold',
+    default: 'serif',
   })!,
   sansRegular: Platform.select({
     web: '"Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    default: 'NotoSansTC_400Regular',
+    ios: 'PingFangTC-Regular',
+    default: 'sans-serif',
   })!,
   sansMedium: Platform.select({
     web: '"Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    default: 'NotoSansTC_500Medium',
+    ios: 'PingFangTC-Medium',
+    default: 'sans-serif-medium',
   })!,
   sansBold: Platform.select({
     web: '"Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif',
-    default: 'NotoSansTC_700Bold',
+    ios: 'PingFangTC-Semibold',
+    default: 'sans-serif',
   })!,
 };
 

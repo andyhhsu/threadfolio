@@ -1,4 +1,3 @@
-import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -11,7 +10,6 @@ import { UndoToast } from '@/src/components/UndoToast';
 import { useClipboardWatcher } from '@/src/hooks/useClipboardWatcher';
 import { NativeShareBridge } from '@/src/hooks/useNativeShareBridge';
 import { useAppStore } from '@/src/store/useAppStore';
-import { EDITORIAL_FONT_MAP } from '@/src/theme/loadFonts';
 import { EditorialThemeProvider, useEditorialTheme } from '@/src/theme/ThemeProvider';
 
 export { ErrorBoundary } from 'expo-router';
@@ -70,13 +68,11 @@ export default function RootLayout() {
   const isHydrated = useAppStore((s) => s.isHydrated);
   const themePreference = useAppStore((s) => s.preferences.themePreference);
 
-  const [fontsLoaded, fontError] = useFonts(EDITORIAL_FONT_MAP);
-
   useEffect(() => {
     void bootstrap();
   }, [bootstrap]);
 
-  const ready = isHydrated && (Platform.OS === 'web' || fontsLoaded || Boolean(fontError));
+  const ready = isHydrated;
 
   useEffect(() => {
     if (ready) {

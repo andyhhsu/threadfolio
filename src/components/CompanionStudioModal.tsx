@@ -58,7 +58,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
   const insets = useSafeAreaInsets();
 
   const [filter, setFilter] = useState<RarityFilter>('all');
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [isDrawing, setIsDrawing] = useState(false);
   const [revealOutcome, setRevealOutcome] = useState<CompanionDrawOutcome | null>(null);
@@ -68,16 +68,12 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
   const canDraw = companionState.points >= COMPANION_DRAW_COST;
   const progressPct = Math.min(100, (companionState.points / COMPANION_DRAW_COST) * 100);
 
-  const inspectedId =
-    selectedId && companionState.owned[selectedId]
-      ? selectedId
-      : companionState.activeCompanionId;
-  const inspectedDef = inspectedId ? COMPANION_BY_ID[inspectedId] : null;
-  const inspectedOwned = inspectedId ? companionState.owned[inspectedId] : null;
-  const inspectedQuotes = useMemo(() => {
-    if (!inspectedDef || !inspectedOwned) return [];
-    return getUnlockedQuotes(inspectedDef.id, inspectedOwned.count);
-  }, [inspectedDef, inspectedOwned]);
+  const detailDef = detailId ? COMPANION_BY_ID[detailId] : null;
+  const detailOwned = detailId ? companionState.owned[detailId] : null;
+  const detailQuotes = useMemo(() => {
+    if (!detailDef || !detailOwned) return [];
+    return getUnlockedQuotes(detailDef.id, detailOwned.count);
+  }, [detailDef, detailOwned]);
 
   const filteredCatalog = useMemo(() => {
     if (filter === 'all') return COMPANION_CATALOG;
@@ -88,20 +84,18 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
     if (!canDraw || isDrawing) return;
     setIsDrawing(true);
     triggerMediumHaptic();
-    // Brief tactile unfolding pause
     await new Promise((resolve) => setTimeout(resolve, 260));
     const outcome = await onDraw();
     setIsDrawing(false);
     if (outcome) {
       triggerSuccessHaptic();
       setRevealOutcome(outcome);
-      setSelectedId(outcome.companion.id);
-      setQuoteIdx(0);
     }
   };
 
   const handleClose = () => {
     setRevealOutcome(null);
+    setDetailId(null);
     onClose();
   };
 
@@ -127,10 +121,10 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
             <Text
               style={[
                 styles.headerTitle,
-                { color: colors.textPrimary, fontFamily: fonts.serifBold },
+                { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
               ]}
             >
-              書房紙藝夥伴
+              紙藝小夥伴
             </Text>
             <Text
               style={[
@@ -138,7 +132,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 { color: colors.textMuted, fontFamily: fonts.sansRegular },
               ]}
             >
-              整理與回顧好文累積箋頁・已收集 {ownedCount} / {totalCount}
+              收藏與整理文章可集紙箋・已收集 {ownedCount} / {totalCount}
             </Text>
           </View>
           <Pressable
@@ -162,7 +156,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
           ]}
           showsVerticalScrollIndicator={false}
         >
-          {/* 1. Folding / Draw Station Card */}
+          {/* 1. Compact Paper Folding Station */}
           <View
             style={[
               styles.drawCard,
@@ -182,13 +176,13 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                     { color: colors.textSecondary, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  目前累積箋頁
+                  目前紙箋
                 </Text>
                 <View style={styles.pointsNumberRow}>
                   <Text
                     style={[
                       styles.pointsBig,
-                      { color: colors.textPrimary, fontFamily: fonts.serifBold },
+                      { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                     ]}
                   >
                     {companionState.points}
@@ -199,7 +193,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                       { color: colors.textMuted, fontFamily: fonts.sansRegular },
                     ]}
                   >
-                    / {COMPANION_DRAW_COST} 箋頁可折一隻
+                    / {COMPANION_DRAW_COST} 張可折一隻
                   </Text>
                 </View>
               </View>
@@ -247,6 +241,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   {
                     color: canDraw ? colors.textOnAccent : colors.textMuted,
                     fontFamily: fonts.sansBold,
+                    fontWeight: '700',
                   },
                 ]}
               >
@@ -254,13 +249,13 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   ? '正在細心摺紙中…'
                   : canDraw
                     ? companionState.drawsCount === 0
-                      ? '拆開見面禮・迎接第一位夥伴'
-                      : `拆開紙箋信封（消耗 ${COMPANION_DRAW_COST} 箋頁）`
-                    : `還差 ${COMPANION_DRAW_COST - companionState.points} 箋頁即可再折一隻`}
+                      ? '拆開見面禮・折第一隻小夥伴'
+                      : `折一隻新夥伴（${COMPANION_DRAW_COST} 張紙箋）`
+                    : `再集 ${COMPANION_DRAW_COST - companionState.points} 張紙箋就能折新夥伴`}
               </Text>
             </Pressable>
 
-            {/* Calm Earning Legend */}
+            {/* Earning Legend */}
             <View style={styles.earnLegend}>
               {[
                 { label: '收藏文章', pts: REWARD_POINTS.save_post },
@@ -283,7 +278,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                     ]}
                   >
                     {item.label}{' '}
-                    <Text style={{ color: colors.accent, fontFamily: fonts.sansBold }}>
+                    <Text style={{ color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' }}>
                       +{item.pts}
                     </Text>
                   </Text>
@@ -292,215 +287,15 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
             </View>
           </View>
 
-          {/* 2. Active / Inspected Companion Spotlight */}
-          {inspectedDef && inspectedOwned ? (
-            <View
-              style={[
-                styles.spotlightCard,
-                cardShadow,
-                {
-                  backgroundColor: colors.bgCard,
-                  borderColor: RARITY_META[inspectedDef.rarity].ringColor,
-                  borderRadius: radii.xl,
-                },
-              ]}
-            >
-              <View style={styles.spotlightTop}>
-                <Pressable
-                  onPress={() => {
-                    triggerLightHaptic();
-                    if (inspectedQuotes.length > 1) {
-                      setQuoteIdx((prev) => (prev + 1) % inspectedQuotes.length);
-                    }
-                  }}
-                  style={[
-                    styles.spotlightPortrait,
-                    { borderColor: colors.borderSubtle },
-                  ]}
-                >
-                  <Image
-                    source={COMPANION_IMAGES[inspectedDef.id]}
-                    style={styles.fullImg}
-                    contentFit="cover"
-                  />
-                </Pressable>
-
-                <View style={{ flex: 1 }}>
-                  <View style={styles.spotlightTitleRow}>
-                    <Text
-                      style={[
-                        styles.spotlightName,
-                        { color: colors.textPrimary, fontFamily: fonts.serifBold },
-                      ]}
-                    >
-                      {inspectedDef.name}
-                    </Text>
-                    <View
-                      style={[
-                        styles.rarityPill,
-                        {
-                          backgroundColor: isDark
-                            ? RARITY_META[inspectedDef.rarity].badgeBgDark
-                            : RARITY_META[inspectedDef.rarity].badgeBgLight,
-                        },
-                      ]}
-                    >
-                      <Text
-                        style={[
-                          styles.rarityPillText,
-                          {
-                            color: isDark
-                              ? RARITY_META[inspectedDef.rarity].badgeTextDark
-                              : RARITY_META[inspectedDef.rarity].badgeTextLight,
-                            fontFamily: fonts.sansBold,
-                          },
-                        ]}
-                      >
-                        {RARITY_META[inspectedDef.rarity].label}
-                      </Text>
-                    </View>
-                  </View>
-
-                  <Text
-                    style={[
-                      styles.spotlightSubtitle,
-                      { color: colors.textSecondary, fontFamily: fonts.sansMedium },
-                    ]}
-                  >
-                    小名「{inspectedDef.nickname}」· {inspectedDef.title}
-                  </Text>
-
-                  {/* Intimacy Stars */}
-                  {(() => {
-                    const intimacy = getIntimacyInfo(inspectedOwned.count);
-                    return (
-                      <View style={styles.intimacyRow}>
-                        <View style={styles.starsRow}>
-                          {[1, 2, 3, 4].map((n) => (
-                            <Star
-                              key={n}
-                              size={13}
-                              color={
-                                n <= intimacy.stars ? colors.accent : colors.borderStrong
-                              }
-                              fill={n <= intimacy.stars ? colors.accent : 'transparent'}
-                            />
-                          ))}
-                        </View>
-                        <Text
-                          style={[
-                            styles.intimacyLabel,
-                            { color: colors.textMuted, fontFamily: fonts.sansRegular },
-                          ]}
-                        >
-                          {intimacy.label}（已遇見 {inspectedOwned.count} 次
-                          {intimacy.nextCount
-                            ? `・再 ${intimacy.nextCount - inspectedOwned.count} 次解鎖新小語`
-                            : '・小語全解鎖'}
-                          ）
-                        </Text>
-                      </View>
-                    );
-                  })()}
-
-                  {/* Active Buddy Button */}
-                  <Pressable
-                    onPress={() => {
-                      triggerLightHaptic();
-                      void onSelectActive(inspectedDef.id);
-                    }}
-                    disabled={companionState.activeCompanionId === inspectedDef.id}
-                    style={[
-                      styles.setActiveBtn,
-                      {
-                        backgroundColor:
-                          companionState.activeCompanionId === inspectedDef.id
-                            ? colors.bgSurface
-                            : colors.accentSoft,
-                        borderRadius: radii.pill,
-                      },
-                    ]}
-                  >
-                    {companionState.activeCompanionId === inspectedDef.id ? (
-                      <Check size={13} color={colors.textSecondary} />
-                    ) : (
-                      <Sparkles size={13} color={colors.accent} />
-                    )}
-                    <Text
-                      style={[
-                        styles.setActiveText,
-                        {
-                          color:
-                            companionState.activeCompanionId === inspectedDef.id
-                              ? colors.textSecondary
-                              : colors.accent,
-                          fontFamily: fonts.sansBold,
-                        },
-                      ]}
-                    >
-                      {companionState.activeCompanionId === inspectedDef.id
-                        ? '目前書桌陪伴中'
-                        : '設為首頁書桌陪伴'}
-                    </Text>
-                  </Pressable>
-                </View>
-              </View>
-
-              <Text
-                style={[
-                  styles.bioText,
-                  { color: colors.textSecondary, fontFamily: fonts.sansRegular },
-                ]}
-              >
-                {inspectedDef.bio}
-              </Text>
-
-              {/* Quote Box */}
-              <Pressable
-                onPress={() => {
-                  triggerLightHaptic();
-                  if (inspectedQuotes.length > 1) {
-                    setQuoteIdx((prev) => (prev + 1) % inspectedQuotes.length);
-                  }
-                }}
-                style={[
-                  styles.quoteBox,
-                  {
-                    backgroundColor: colors.bgSurface,
-                    borderLeftColor: colors.accent,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.quoteText,
-                    { color: colors.textPrimary, fontFamily: fonts.serifRegular },
-                  ]}
-                >
-                  「{inspectedQuotes[quoteIdx % Math.max(1, inspectedQuotes.length)]}」
-                </Text>
-                <Text
-                  style={[
-                    styles.quoteFooter,
-                    { color: colors.textMuted, fontFamily: fonts.sansRegular },
-                  ]}
-                >
-                  已解鎖小語 {inspectedQuotes.length} / 4
-                  {inspectedQuotes.length > 1 ? '・點此切換下一句' : ''}
-                </Text>
-              </Pressable>
-            </View>
-          ) : null}
-
-          {/* 3. Gallery Shelf (12 Companions) */}
+          {/* 2. 12-Companion Gallery Shelf (immediately visible, tap any owned animal for instant popover!) */}
           <View style={styles.galleryHeader}>
             <Text
               style={[
                 styles.sectionTitle,
-                { color: colors.textPrimary, fontFamily: fonts.serifBold },
+                { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
               ]}
             >
-              書房收藏圖鑑
+              小夥伴圖鑑
             </Text>
             <Text
               style={[
@@ -508,7 +303,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 { color: colors.textMuted, fontFamily: fonts.sansRegular },
               ]}
             >
-              原紙 70% · 彩箋 25% · 金箔 5%
+              輕點夥伴即可看小語或切換散步
             </Text>
           </View>
 
@@ -545,6 +340,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                       {
                         color: active ? colors.bgCanvas : colors.textSecondary,
                         fontFamily: active ? fonts.sansBold : fonts.sansMedium,
+                        fontWeight: active ? '700' : '500',
                       },
                     ]}
                   >
@@ -559,7 +355,6 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
           <View style={styles.grid}>
             {filteredCatalog.map((item) => {
               const owned = companionState.owned[item.id];
-              const isSelected = inspectedDef?.id === item.id;
               const isActive = companionState.activeCompanionId === item.id;
               const rMeta = RARITY_META[item.rarity];
               const intimacy = owned ? getIntimacyInfo(owned.count) : null;
@@ -570,21 +365,17 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   onPress={() => {
                     if (!owned) return;
                     triggerLightHaptic();
-                    setSelectedId(item.id);
+                    setDetailId(item.id);
                     setQuoteIdx(0);
                   }}
-                  style={[
+                  style={({ pressed }) => [
                     styles.gridItem,
                     {
                       backgroundColor: colors.bgCard,
-                      borderColor: isSelected
-                        ? colors.accent
-                        : owned
-                          ? colors.borderSubtle
-                          : colors.borderSubtle,
-                      borderWidth: isSelected ? 2 : 1,
+                      borderColor: isActive ? colors.accent : colors.borderSubtle,
+                      borderWidth: isActive ? 2 : 1,
                       borderRadius: radii.lg,
-                      opacity: owned ? 1 : 0.72,
+                      opacity: !owned ? 0.68 : pressed ? 0.85 : 1,
                     },
                   ]}
                 >
@@ -624,10 +415,10 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                         <Text
                           style={[
                             styles.activeTagText,
-                            { color: colors.textOnAccent, fontFamily: fonts.sansBold },
+                            { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
                           ]}
                         >
-                          陪伴中
+                          散步中
                         </Text>
                       </View>
                     ) : null}
@@ -640,10 +431,11 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                       {
                         color: owned ? colors.textPrimary : colors.textMuted,
                         fontFamily: owned ? fonts.sansBold : fonts.sansRegular,
+                        fontWeight: owned ? '700' : '400',
                       },
                     ]}
                   >
-                    {owned ? item.name : '未遇見'}
+                    {owned ? item.name : '尚未遇見'}
                   </Text>
 
                   <Text
@@ -665,11 +457,214 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
           </View>
         </ScrollView>
 
+        {/* Instant In-Place Companion Detail Popover (zero scrolling needed to switch active buddy!) */}
+        {detailDef && detailOwned ? (
+          <Animated.View
+            entering={FadeIn.duration(150)}
+            style={styles.overlayBackdrop}
+          >
+            <Pressable
+              style={styles.backdropDismiss}
+              onPress={() => setDetailId(null)}
+            />
+            <Animated.View
+              entering={ZoomIn.springify().damping(16).stiffness(200)}
+              style={[
+                styles.detailCard,
+                cardShadow,
+                {
+                  backgroundColor: colors.bgCard,
+                  borderColor: RARITY_META[detailDef.rarity].ringColor,
+                  borderRadius: radii.xl,
+                },
+              ]}
+            >
+              <Pressable
+                onPress={() => setDetailId(null)}
+                style={[styles.detailCloseBtn, { backgroundColor: colors.bgSurface }]}
+              >
+                <X size={16} color={colors.textSecondary} />
+              </Pressable>
+
+              <View
+                style={[
+                  styles.detailPortrait,
+                  { borderColor: RARITY_META[detailDef.rarity].ringColor },
+                ]}
+              >
+                <Image
+                  source={COMPANION_IMAGES[detailDef.id]}
+                  style={styles.fullImg}
+                  contentFit="cover"
+                />
+              </View>
+
+              <View style={styles.detailTitleRow}>
+                <Text
+                  style={[
+                    styles.detailName,
+                    { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
+                  ]}
+                >
+                  {detailDef.name}・{detailDef.nickname}
+                </Text>
+                <View
+                  style={[
+                    styles.rarityPill,
+                    {
+                      backgroundColor: isDark
+                        ? RARITY_META[detailDef.rarity].badgeBgDark
+                        : RARITY_META[detailDef.rarity].badgeBgLight,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.rarityPillText,
+                      {
+                        color: isDark
+                          ? RARITY_META[detailDef.rarity].badgeTextDark
+                          : RARITY_META[detailDef.rarity].badgeTextLight,
+                        fontFamily: fonts.sansBold,
+                        fontWeight: '700',
+                      },
+                    ]}
+                  >
+                    {RARITY_META[detailDef.rarity].label}
+                  </Text>
+                </View>
+              </View>
+
+              <Text
+                style={[
+                  styles.detailSubtitle,
+                  { color: colors.accent, fontFamily: fonts.sansMedium },
+                ]}
+              >
+                {detailDef.title}
+              </Text>
+
+              {(() => {
+                const intimacy = getIntimacyInfo(detailOwned.count);
+                return (
+                  <View style={styles.intimacyRow}>
+                    <View style={styles.starsRow}>
+                      {[1, 2, 3, 4].map((n) => (
+                        <Star
+                          key={n}
+                          size={13}
+                          color={n <= intimacy.stars ? colors.accent : colors.borderStrong}
+                          fill={n <= intimacy.stars ? colors.accent : 'transparent'}
+                        />
+                      ))}
+                    </View>
+                    <Text
+                      style={[
+                        styles.intimacyLabel,
+                        { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                      ]}
+                    >
+                      {intimacy.label}・已遇見 {detailOwned.count} 次
+                    </Text>
+                  </View>
+                );
+              })()}
+
+              <Text
+                style={[
+                  styles.bioText,
+                  { color: colors.textSecondary, fontFamily: fonts.sansRegular },
+                ]}
+              >
+                {detailDef.bio}
+              </Text>
+
+              <Pressable
+                onPress={() => {
+                  triggerLightHaptic();
+                  if (detailQuotes.length > 1) {
+                    setQuoteIdx((prev) => (prev + 1) % detailQuotes.length);
+                  }
+                }}
+                style={[
+                  styles.quoteBox,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderLeftColor: colors.accent,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.quoteText,
+                    { color: colors.textPrimary, fontFamily: fonts.serifRegular },
+                  ]}
+                >
+                  「{detailQuotes[quoteIdx % Math.max(1, detailQuotes.length)]}」
+                </Text>
+                <Text
+                  style={[
+                    styles.quoteFooter,
+                    { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                  ]}
+                >
+                  已解鎖小語 {detailQuotes.length} / 4
+                  {detailQuotes.length > 1 ? '・點此換下一句' : ''}
+                </Text>
+              </Pressable>
+
+              {/* Direct 1-Tap Switch Action right inside the popover! */}
+              <Pressable
+                disabled={companionState.activeCompanionId === detailDef.id}
+                onPress={async () => {
+                  triggerSuccessHaptic();
+                  await onSelectActive(detailDef.id);
+                  setDetailId(null);
+                }}
+                style={({ pressed }) => [
+                  styles.detailActionBtn,
+                  {
+                    backgroundColor:
+                      companionState.activeCompanionId === detailDef.id
+                        ? colors.bgSurface
+                        : colors.accent,
+                    borderRadius: radii.pill,
+                    opacity: pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                {companionState.activeCompanionId === detailDef.id ? (
+                  <Check size={16} color={colors.textSecondary} />
+                ) : (
+                  <Sparkles size={15} color={colors.textOnAccent} />
+                )}
+                <Text
+                  style={[
+                    styles.detailActionText,
+                    {
+                      color:
+                        companionState.activeCompanionId === detailDef.id
+                          ? colors.textSecondary
+                          : colors.textOnAccent,
+                      fontFamily: fonts.sansBold,
+                      fontWeight: '700',
+                    },
+                  ]}
+                >
+                  {companionState.activeCompanionId === detailDef.id
+                    ? '主頁散步中'
+                    : '放上主頁散步'}
+                </Text>
+              </Pressable>
+            </Animated.View>
+          </Animated.View>
+        ) : null}
+
         {/* Gacha Reveal Overlay */}
         {revealOutcome ? (
           <Animated.View
             entering={FadeIn.duration(180)}
-            style={styles.revealBackdrop}
+            style={styles.overlayBackdrop}
           >
             <Animated.View
               entering={ZoomIn.springify().damping(14).stiffness(160)}
@@ -709,6 +704,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                         ? RARITY_META[revealOutcome.companion.rarity].badgeTextDark
                         : RARITY_META[revealOutcome.companion.rarity].badgeTextLight,
                       fontFamily: fonts.sansBold,
+                      fontWeight: '700',
                     },
                   ]}
                 >
@@ -740,7 +736,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
               <Text
                 style={[
                   styles.revealName,
-                  { color: colors.textPrimary, fontFamily: fonts.serifBold },
+                  { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                 ]}
               >
                 {revealOutcome.companion.name}・{revealOutcome.companion.nickname}
@@ -777,10 +773,10 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   <Text
                     style={[
                       styles.revealPrimaryText,
-                      { color: colors.textOnAccent, fontFamily: fonts.sansBold },
+                      { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
                     ]}
                   >
-                    設為書桌陪伴
+                    放上主頁散步
                   </Text>
                 </Pressable>
                 <Pressable
@@ -842,12 +838,12 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: 18,
-    paddingTop: 18,
-    gap: 18,
+    paddingTop: 16,
+    gap: 16,
   },
   drawCard: {
     borderWidth: 1.2,
-    padding: 18,
+    padding: 16,
   },
   drawTopRow: {
     flexDirection: 'row',
@@ -865,25 +861,17 @@ const styles = StyleSheet.create({
     marginTop: 2,
   },
   pointsBig: {
-    fontSize: 32,
+    fontSize: 30,
   },
   pointsDenominator: {
     fontSize: 13,
-  },
-  pityChip: {
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 999,
-  },
-  pityText: {
-    fontSize: 11.5,
   },
   progressTrack: {
     height: 7,
     borderRadius: 99,
     overflow: 'hidden',
-    marginTop: 12,
-    marginBottom: 14,
+    marginTop: 10,
+    marginBottom: 12,
   },
   progressFill: {
     height: '100%',
@@ -894,7 +882,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    paddingVertical: 13,
+    paddingVertical: 12,
     paddingHorizontal: 20,
   },
   drawBtnText: {
@@ -903,8 +891,8 @@ const styles = StyleSheet.create({
   earnLegend: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 7,
-    marginTop: 14,
+    gap: 6,
+    marginTop: 12,
   },
   earnChip: {
     paddingHorizontal: 10,
@@ -914,35 +902,9 @@ const styles = StyleSheet.create({
   earnChipText: {
     fontSize: 11.5,
   },
-  spotlightCard: {
-    borderWidth: 1.5,
-    padding: 16,
-    gap: 12,
-  },
-  spotlightTop: {
-    flexDirection: 'row',
-    gap: 14,
-    alignItems: 'center',
-  },
-  spotlightPortrait: {
-    width: 96,
-    height: 96,
-    borderRadius: 20,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
   fullImg: {
     width: '100%',
     height: '100%',
-  },
-  spotlightTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    flexWrap: 'wrap',
-  },
-  spotlightName: {
-    fontSize: 18,
   },
   rarityPill: {
     paddingHorizontal: 8,
@@ -952,45 +914,33 @@ const styles = StyleSheet.create({
   rarityPillText: {
     fontSize: 11,
   },
-  spotlightSubtitle: {
-    fontSize: 12.5,
-    marginTop: 3,
-  },
   intimacyRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    marginTop: 6,
-    flexWrap: 'wrap',
+    marginTop: 8,
+    marginBottom: 10,
   },
   starsRow: {
     flexDirection: 'row',
     gap: 2,
   },
   intimacyLabel: {
-    fontSize: 11.5,
-  },
-  setActiveBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    gap: 5,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    marginTop: 8,
-  },
-  setActiveText: {
     fontSize: 12,
   },
   bioText: {
     fontSize: 13,
     lineHeight: 20,
+    textAlign: 'center',
+    marginBottom: 12,
   },
   quoteBox: {
+    width: '100%',
     borderLeftWidth: 3,
     borderRadius: 10,
     paddingHorizontal: 13,
     paddingVertical: 10,
+    marginBottom: 16,
   },
   quoteText: {
     fontSize: 14,
@@ -1075,16 +1025,73 @@ const styles = StyleSheet.create({
     fontSize: 10.5,
     marginTop: 2,
   },
-  revealBackdrop: {
+  overlayBackdrop: {
     position: 'absolute',
     top: 0,
     right: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: 'rgba(22, 20, 18, 0.72)',
+    backgroundColor: 'rgba(22, 20, 18, 0.68)',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: 22,
+  },
+  backdropDismiss: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+  },
+  detailCard: {
+    width: '100%',
+    maxWidth: 360,
+    borderWidth: 2,
+    padding: 22,
+    alignItems: 'center',
+    position: 'relative',
+  },
+  detailCloseBtn: {
+    position: 'absolute',
+    top: 14,
+    right: 14,
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 5,
+  },
+  detailPortrait: {
+    width: 144,
+    height: 144,
+    borderRadius: 28,
+    borderWidth: 2,
+    overflow: 'hidden',
+    marginBottom: 14,
+  },
+  detailTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  detailName: {
+    fontSize: 20,
+  },
+  detailSubtitle: {
+    fontSize: 13,
+    marginTop: 4,
+  },
+  detailActionBtn: {
+    width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 13,
+  },
+  detailActionText: {
+    fontSize: 14.5,
   },
   revealCard: {
     width: '100%',
@@ -1106,9 +1113,9 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
   },
   revealPortrait: {
-    width: 176,
-    height: 176,
-    borderRadius: 32,
+    width: 170,
+    height: 170,
+    borderRadius: 30,
     borderWidth: 2.5,
     overflow: 'hidden',
     marginBottom: 16,

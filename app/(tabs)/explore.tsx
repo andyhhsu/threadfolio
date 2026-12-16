@@ -103,7 +103,7 @@ export default function ExploreScreen() {
           <Text
             style={[
               styles.title,
-              { color: colors.textPrimary, fontFamily: fonts.serifBold },
+              { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
             ]}
           >
             標籤與作者索引
@@ -261,7 +261,7 @@ export default function ExploreScreen() {
                   <Text
                     style={[
                       styles.emptyTitle,
-                      { color: colors.textPrimary, fontFamily: fonts.serifBold },
+                      { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                     ]}
                   >
                     尚未建立任何標籤
@@ -307,7 +307,7 @@ export default function ExploreScreen() {
                           <Text
                             style={[
                               styles.rowTitle,
-                              { color: colors.textPrimary, fontFamily: fonts.sansBold },
+                              { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
                             ]}
                           >
                             #{tag.name}
@@ -345,7 +345,7 @@ export default function ExploreScreen() {
               <Text
                 style={[
                   styles.emptyTitle,
-                  { color: colors.textPrimary, fontFamily: fonts.serifBold },
+                  { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                 ]}
               >
                 還沒有收藏任何作者
@@ -388,7 +388,7 @@ export default function ExploreScreen() {
                     <Text
                       style={[
                         styles.authorMonoText,
-                        { color: colors.accent, fontFamily: fonts.serifBold },
+                        { color: colors.accent, fontFamily: fonts.serifBold, fontWeight: '700' },
                       ]}
                     >
                       {(author.authorName || author.authorHandle).slice(0, 1).toUpperCase()}
@@ -400,7 +400,7 @@ export default function ExploreScreen() {
                       numberOfLines={1}
                       style={[
                         styles.rowTitle,
-                        { color: colors.textPrimary, fontFamily: fonts.sansBold },
+                        { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
                       ]}
                     >
                       {author.authorName || `@${author.authorHandle}`}
@@ -450,7 +450,7 @@ export default function ExploreScreen() {
               <Text
                 style={[
                   styles.modalTitle,
-                  { color: colors.textPrimary, fontFamily: fonts.serifBold },
+                  { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                 ]}
               >
                 編輯標籤
@@ -527,7 +527,7 @@ export default function ExploreScreen() {
                 <Text
                   style={[
                     styles.modalSaveText,
-                    { color: colors.textOnAccent, fontFamily: fonts.sansBold },
+                    { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
                   ]}
                 >
                   儲存變更

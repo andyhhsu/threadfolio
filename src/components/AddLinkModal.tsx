@@ -103,7 +103,7 @@ export function AddLinkModal({
               <Text
                 style={[
                   styles.title,
-                  { color: colors.textPrimary, fontFamily: fonts.serifBold },
+                  { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                 ]}
               >
                 手動收藏 Threads 貼文
@@ -199,7 +199,7 @@ export function AddLinkModal({
                   styles.submitText,
                   {
                     color: urlInput.trim() ? colors.textOnAccent : colors.textMuted,
-                    fontFamily: fonts.sansBold,
+                    fontFamily: fonts.sansBold, fontWeight: '700',
                   },
                 ]}
               >

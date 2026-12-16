@@ -182,7 +182,7 @@ export function PostEditSheet({
               <Text
                 style={[
                   styles.sheetTitle,
-                  { color: colors.textPrimary, fontFamily: fonts.serifBold },
+                  { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                 ]}
               >
                 整理與筆記
