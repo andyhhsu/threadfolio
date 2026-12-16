@@ -23,9 +23,15 @@ describe('Paper-Craft Reading Companions engine', () => {
     expect(COMPANION_CATALOG.filter((c) => c.rarity === 'legendary')).toHaveLength(2);
   });
 
-  it('deduplicates tag_archive and write_note rewards per post and caps revisit_old at 3/day', () => {
+  it('awards +1 on save_post, deduplicates tag_archive and write_note rewards per post, and caps revisit_old at 3/day', () => {
     const now = new Date('2026-12-16T12:00:00Z').getTime();
     let state = { ...createDefaultCompanionState(), points: 0, totalEarnedPoints: 0 };
+
+    // Save post (+1 once per post)
+    const r0 = awardCompanionPoints(state, 'save_post', { postId: 'p1', now });
+    expect(r0.pointsAwarded).toBe(1);
+    state = r0.nextState;
+    expect(awardCompanionPoints(state, 'save_post', { postId: 'p1', now }).pointsAwarded).toBe(0);
 
     // Tag archive (+2 once per post)
     const r1 = awardCompanionPoints(state, 'tag_archive', { postId: 'p1', now });
@@ -71,7 +77,7 @@ describe('Paper-Craft Reading Companions engine', () => {
     expect(clear1.pointsAwarded).toBe(3);
     state = clear1.nextState;
     expect(awardCompanionPoints(state, 'clear_inbox', { now }).pointsAwarded).toBe(0);
-    expect(state.points).toBe(2 + 3 + 6 + 3);
+    expect(state.points).toBe(1 + 2 + 3 + 6 + 3);
   });
 
   it('triggers 5th-pull pity guarantee (new companion or rare+) and upgrades intimacy on duplicates', () => {

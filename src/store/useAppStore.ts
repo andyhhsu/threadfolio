@@ -316,6 +316,7 @@ export const useAppStore = create<AppState>((set, get) => ({
           : state.clipboardSuggestion,
     }));
 
+    await get().awardCompanionForAction('save_post', { postId: post.id });
     await get().refreshAll();
 
     // Non-blocking background metadata fetch

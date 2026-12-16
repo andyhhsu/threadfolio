@@ -29,6 +29,7 @@ import { CompanionStudioModal } from '@/src/components/CompanionStudioModal';
 import { PostCard } from '@/src/components/PostCard';
 import { PostEditSheet } from '@/src/components/PostEditSheet';
 import { QuickSaveBar } from '@/src/components/QuickSaveBar';
+import { StrollingCompanion } from '@/src/components/StrollingCompanion';
 import { TagPill } from '@/src/components/TagPill';
 import { openThreadsPost } from '@/src/services/openThreads';
 import { useAppStore } from '@/src/store/useAppStore';
@@ -258,7 +259,7 @@ export default function FeedScreen() {
               },
             ]}
           >
-            <Plus size={15} color={colors.textOnAccent} strokeWidth={2.4} />
+            <Plus size={13} color={colors.textOnAccent} strokeWidth={2.5} />
             <Text
               style={[
                 styles.addPillText,
@@ -270,6 +271,14 @@ export default function FeedScreen() {
           </Pressable>
         </View>
       </View>
+
+      {/* 60fps Paper-Craft Companion strolling along the top edge of the search bar */}
+      {companionsEnabled ? (
+        <StrollingCompanion
+          companionState={companionState}
+          onOpenStudio={() => setCompanionModalOpen(true)}
+        />
+      ) : null}
 
       {/* Light Paper Search Bar with inline Sort / Notes filter toggle */}
       <View
@@ -785,7 +794,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 18,
-    paddingBottom: 14,
+    paddingBottom: 10,
   },
   brandCluster: {
     flexDirection: 'row',
@@ -795,7 +804,7 @@ const styles = StyleSheet.create({
   mastheadActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   brandMark: {
     width: 30,
@@ -814,12 +823,12 @@ const styles = StyleSheet.create({
   addPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 13,
-    paddingVertical: 7.5,
-    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 5.5,
+    gap: 3,
   },
   addPillText: {
-    fontSize: 13,
+    fontSize: 12,
   },
   searchBar: {
     flexDirection: 'row',

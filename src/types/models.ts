@@ -76,6 +76,7 @@ export interface UpsertPostResult {
 export type CompanionRarity = 'common' | 'rare' | 'legendary';
 
 export type CompanionRewardAction =
+  | 'save_post'
   | 'tag_archive'
   | 'write_note'
   | 'revisit_old'
@@ -95,6 +96,7 @@ export interface CompanionState {
   pityCounter: number;
   activeCompanionId: string | null;
   owned: Record<string, OwnedCompanionRecord>;
+  rewardedSavePostIds: string[];
   rewardedTagPostIds: string[];
   rewardedNotePostIds: string[];
   lastInboxClearDate: string | null;

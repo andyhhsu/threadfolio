@@ -11,6 +11,7 @@ export const REVISIT_MIN_AGE_MS = 3 * 24 * 60 * 60 * 1000; // 3 days
 export const MAX_REVISITS_PER_DAY = 3;
 
 export const REWARD_POINTS: Record<CompanionRewardAction, number> = {
+  save_post: 1,
   tag_archive: 2,
   write_note: 3,
   revisit_old: 2,
@@ -18,6 +19,7 @@ export const REWARD_POINTS: Record<CompanionRewardAction, number> = {
 };
 
 export const REWARD_LABELS: Record<CompanionRewardAction, string> = {
+  save_post: '收藏文章',
   tag_archive: '標籤歸檔',
   write_note: '寫下筆記',
   revisit_old: '回顧舊藏',
@@ -272,6 +274,7 @@ export function createDefaultCompanionState(): CompanionState {
     pityCounter: 0,
     activeCompanionId: null,
     owned: {},
+    rewardedSavePostIds: [],
     rewardedTagPostIds: [],
     rewardedNotePostIds: [],
     lastInboxClearDate: null,
@@ -315,6 +318,9 @@ export function normalizeCompanionState(raw?: Partial<CompanionState> | null): C
       typeof raw.pityCounter === 'number' && raw.pityCounter >= 0 ? Math.floor(raw.pityCounter) : 0,
     activeCompanionId,
     owned,
+    rewardedSavePostIds: Array.isArray(raw.rewardedSavePostIds)
+      ? raw.rewardedSavePostIds.slice(-300)
+      : [],
     rewardedTagPostIds: Array.isArray(raw.rewardedTagPostIds)
       ? raw.rewardedTagPostIds.slice(-300)
       : [],
@@ -370,6 +376,24 @@ export function awardCompanionPoints(
   const now = options?.now ?? Date.now();
   const today = getLocalDateKey(now);
   const delta = REWARD_POINTS[action];
+
+  if (action === 'save_post') {
+    const pid = options?.postId;
+    if (!pid || state.rewardedSavePostIds.includes(pid)) {
+      return { nextState: state, pointsAwarded: 0, reachedDrawReady: false };
+    }
+    const nextPoints = state.points + delta;
+    return {
+      nextState: {
+        ...state,
+        points: nextPoints,
+        totalEarnedPoints: state.totalEarnedPoints + delta,
+        rewardedSavePostIds: [...state.rewardedSavePostIds, pid].slice(-300),
+      },
+      pointsAwarded: delta,
+      reachedDrawReady: state.points < COMPANION_DRAW_COST && nextPoints >= COMPANION_DRAW_COST,
+    };
+  }
 
   if (action === 'tag_archive') {
     const pid = options?.postId;

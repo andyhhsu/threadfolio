@@ -24,7 +24,6 @@ import {
   COMPANION_CATALOG,
   COMPANION_DRAW_COST,
   type CompanionDrawOutcome,
-  COMPANION_PITY_THRESHOLD,
   getIntimacyInfo,
   getUnlockedQuotes,
   RARITY_META,
@@ -68,10 +67,6 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
   const totalCount = COMPANION_CATALOG.length;
   const canDraw = companionState.points >= COMPANION_DRAW_COST;
   const progressPct = Math.min(100, (companionState.points / COMPANION_DRAW_COST) * 100);
-  const remainingForPity = Math.max(
-    1,
-    COMPANION_PITY_THRESHOLD + 1 - companionState.pityCounter
-  );
 
   const inspectedId =
     selectedId && companionState.owned[selectedId]
@@ -208,31 +203,6 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   </Text>
                 </View>
               </View>
-
-              <View
-                style={[
-                  styles.pityChip,
-                  {
-                    backgroundColor:
-                      remainingForPity === 1 ? colors.accentSoft : colors.bgSurface,
-                  },
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.pityText,
-                    {
-                      color:
-                        remainingForPity === 1 ? colors.accent : colors.textSecondary,
-                      fontFamily: fonts.sansBold,
-                    },
-                  ]}
-                >
-                  {remainingForPity === 1
-                    ? '本次保底新夥伴或稀有+'
-                    : `再 ${remainingForPity} 抽必中保底`}
-                </Text>
-              </View>
             </View>
 
             {/* Progress Track */}
@@ -293,6 +263,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
             {/* Calm Earning Legend */}
             <View style={styles.earnLegend}>
               {[
+                { label: '收藏文章', pts: REWARD_POINTS.save_post },
                 { label: '標籤歸檔', pts: REWARD_POINTS.tag_archive },
                 { label: '寫下筆記', pts: REWARD_POINTS.write_note },
                 { label: '回顧3天前舊藏', pts: REWARD_POINTS.revisit_old },

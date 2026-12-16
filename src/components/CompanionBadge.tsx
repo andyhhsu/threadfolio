@@ -14,8 +14,8 @@ interface CompanionBadgeProps {
   onPress: () => void;
 }
 
-const SIZE = 38;
-const STROKE = 2.4;
+const SIZE = 34;
+const STROKE = 2.2;
 const RADIUS = (SIZE - STROKE) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
@@ -86,7 +86,7 @@ export const CompanionBadge: React.FC<CompanionBadgeProps> = ({
             contentFit="cover"
           />
         ) : (
-          <Sparkles size={16} color={colors.accent} strokeWidth={2} />
+          <Sparkles size={14} color={colors.accent} strokeWidth={2} />
         )}
       </View>
 
