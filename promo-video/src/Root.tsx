@@ -5,6 +5,8 @@ import { FeatureGraphic1024x500 } from './store/FeatureGraphic';
 import { StoreScreenshot1080x1920 } from './store/StoreScreenshots';
 import { PromoVideoV2, V2_DURATION_FRAMES } from './v2/PromoVideoV2';
 import { PromoVideoV3, V3_DURATION_FRAMES } from './v3/PromoVideoV3';
+import { CuijianV4ACompanionHero, V4A_DURATION_FRAMES } from './v4/V4A_CompanionHero';
+import { CuijianV4BProductFlow, V4B_DURATION_FRAMES } from './v4/V4B_ProductFlow';
 
 const ShotQuickSave: React.FC = () => <StoreScreenshot1080x1920 variant="quicksave" />;
 const ShotEditorial: React.FC = () => <StoreScreenshot1080x1920 variant="editorial" />;
@@ -35,6 +37,22 @@ export const RemotionRoot: React.FC = () => {
         id="CuijianKineticV3"
         component={PromoVideoV3}
         durationInFrames={V3_DURATION_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="CuijianV4ACompanionHero"
+        component={CuijianV4ACompanionHero}
+        durationInFrames={V4A_DURATION_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="CuijianV4BProductFlow"
+        component={CuijianV4BProductFlow}
+        durationInFrames={V4B_DURATION_FRAMES}
         fps={60}
         width={1080}
         height={1920}
