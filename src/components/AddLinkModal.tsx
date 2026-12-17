@@ -17,7 +17,10 @@ interface AddLinkModalProps {
   visible: boolean;
   initialValue?: string;
   onClose: () => void;
-  onSubmitUrl: (rawInput: string) => Promise<{ ok: boolean; error?: string }>;
+  onSubmitUrl: (
+    rawInput: string,
+    options?: { contentText?: string }
+  ) => Promise<{ ok: boolean; error?: string }>;
 }
 
 export function AddLinkModal({
@@ -28,12 +31,15 @@ export function AddLinkModal({
 }: AddLinkModalProps) {
   const { colors, fonts, radii } = useEditorialTheme();
   const [urlInput, setUrlInput] = useState('');
+  const [excerptInput, setExcerptInput] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const isWeb = Platform.OS === 'web';
 
   useEffect(() => {
     if (visible) {
       setUrlInput(initialValue);
+      setExcerptInput('');
       setErrorMsg(null);
       setSubmitting(false);
     }
@@ -55,7 +61,10 @@ export function AddLinkModal({
     if (!urlInput.trim() || submitting) return;
     setSubmitting(true);
     setErrorMsg(null);
-    const result = await onSubmitUrl(urlInput);
+    const result = await onSubmitUrl(
+      urlInput,
+      excerptInput.trim() ? { contentText: excerptInput.trim() } : undefined
+    );
     setSubmitting(false);
     if (!result.ok) {
       setErrorMsg(result.error ?? '連結格式不正確');
@@ -129,7 +138,7 @@ export function AddLinkModal({
               setUrlInput(t);
               if (errorMsg) setErrorMsg(null);
             }}
-            placeholder="https://www.threads.net/@username/post/..."
+            placeholder="https://www.threads.com/@username/post/..."
             placeholderTextColor={colors.textMuted}
             autoCapitalize="none"
             autoCorrect={false}
@@ -147,6 +156,28 @@ export function AddLinkModal({
               },
             ]}
           />
+
+          {isWeb ? (
+            <TextInput
+              value={excerptInput}
+              onChangeText={setExcerptInput}
+              placeholder="貼文重點或原文摘錄（選填・方便日後關鍵字全文搜尋）"
+              placeholderTextColor={colors.textMuted}
+              multiline
+              numberOfLines={3}
+              textAlignVertical="top"
+              style={[
+                styles.excerptInput,
+                {
+                  backgroundColor: colors.bgCard,
+                  borderColor: colors.borderSubtle,
+                  borderRadius: radii.md,
+                  color: colors.textPrimary,
+                  fontFamily: fonts.sansRegular,
+                },
+              ]}
+            />
+          ) : null}
 
           {errorMsg ? (
             <Text
@@ -230,6 +261,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: 20,
     gap: 12,
+    width: '100%',
+    maxWidth: 480,
+    alignSelf: 'center',
   },
   header: {
     flexDirection: 'row',
@@ -259,6 +293,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 13,
     paddingVertical: 11,
     fontSize: 14,
+  },
+  excerptInput: {
+    borderWidth: 1,
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    fontSize: 13.5,
+    minHeight: 74,
   },
   errorText: {
     fontSize: 12.5,

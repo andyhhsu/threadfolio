@@ -24,6 +24,7 @@ import {
 import React, { useState } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -33,6 +34,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { getRepository } from '@/src/db';
+import { usePwaInstall } from '@/src/hooks/usePwaInstall';
 import {
   exportJsonBackup,
   exportMarkdownArchive,
@@ -72,6 +74,27 @@ export default function SettingsScreen() {
   const [privacyModalOpen, setPrivacyModalOpen] = useState(false);
   const [confirmClearData, setConfirmClearData] = useState(false);
   const otaInfo = getOtaChannelInfo();
+  const isWeb = Platform.OS === 'web';
+  const pwa = usePwaInstall();
+
+  const handleInstallPwa = async () => {
+    if (pwa.isStandalone) {
+      showToast({ message: '你已經在獨立桌面／主畫面 App 模式中使用囉！' });
+      return;
+    }
+    if (pwa.canPromptInstall) {
+      const outcome = await pwa.triggerInstall();
+      if (outcome === 'accepted') {
+        showToast({ message: '已加入桌面！之後可直接從桌面圖示開啟脆箋' });
+      }
+      return;
+    }
+    if (pwa.isIosSafari) {
+      showToast({ message: '請點 Safari 底部「分享」按鈕 → 選「加入主畫面」即可安裝' });
+      return;
+    }
+    showToast({ message: '請點瀏覽器網址列右側的「安裝應用程式」圖示即可加入桌面' });
+  };
 
   const handleCheckOta = async () => {
     if (busyAction) return;
@@ -269,41 +292,45 @@ export default function SettingsScreen() {
               },
             ]}
           >
-            <View style={styles.settingRow}>
-              <View style={styles.settingIcon}>
-                <ClipboardCheck size={17} color={colors.accent} />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text
-                  style={[
-                    styles.rowTitle,
-                    { color: colors.textPrimary, fontFamily: fonts.sansMedium },
-                  ]}
-                >
-                  自動偵測剪貼簿 Threads 連結
-                </Text>
-                <Text
-                  style={[
-                    styles.rowDesc,
-                    { color: colors.textMuted, fontFamily: fonts.sansRegular },
-                  ]}
-                >
-                  切回 App 時若剪貼簿有未存連結，顯示一鍵收藏提示
-                </Text>
-              </View>
-              <Switch
-                value={preferences.clipboardAutoDetect}
-                onValueChange={(value) =>
-                  void updatePreferences({ clipboardAutoDetect: value })
-                }
-                trackColor={{ false: colors.borderStrong, true: colors.accent }}
-                thumbColor="#FFFFFF"
-              />
-            </View>
+            {!isWeb ? (
+              <>
+                <View style={styles.settingRow}>
+                  <View style={styles.settingIcon}>
+                    <ClipboardCheck size={17} color={colors.accent} />
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text
+                      style={[
+                        styles.rowTitle,
+                        { color: colors.textPrimary, fontFamily: fonts.sansMedium },
+                      ]}
+                    >
+                      自動偵測剪貼簿 Threads 連結
+                    </Text>
+                    <Text
+                      style={[
+                        styles.rowDesc,
+                        { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                      ]}
+                    >
+                      切回 App 時若剪貼簿有未存連結，顯示一鍵收藏提示
+                    </Text>
+                  </View>
+                  <Switch
+                    value={preferences.clipboardAutoDetect}
+                    onValueChange={(value) =>
+                      void updatePreferences({ clipboardAutoDetect: value })
+                    }
+                    trackColor={{ false: colors.borderStrong, true: colors.accent }}
+                    thumbColor="#FFFFFF"
+                  />
+                </View>
 
-            <View
-              style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
-            />
+                <View
+                  style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+                />
+              </>
+            ) : null}
 
             <View style={styles.settingRow}>
               <View style={styles.settingIcon}>
@@ -338,103 +365,107 @@ export default function SettingsScreen() {
               />
             </View>
 
-            <View
-              style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
-            />
+            {!isWeb ? (
+              <>
+                <View
+                  style={[styles.divider, { backgroundColor: colors.borderSubtle }]}
+                />
 
-            <View style={styles.openBehaviorWrap}>
-              <View style={styles.settingRowCompact}>
-                <View style={styles.settingIcon}>
-                  <ExternalLink size={17} color={colors.accent} />
+                <View style={styles.openBehaviorWrap}>
+                  <View style={styles.settingRowCompact}>
+                    <View style={styles.settingIcon}>
+                      <ExternalLink size={17} color={colors.accent} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text
+                        style={[
+                          styles.rowTitle,
+                          { color: colors.textPrimary, fontFamily: fonts.sansMedium },
+                        ]}
+                      >
+                        點擊卡片開啟原文方式
+                      </Text>
+                      <Text
+                        style={[
+                          styles.rowDesc,
+                          { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                        ]}
+                      >
+                        長按或點卡片右上角「···」隨時可整理標籤與筆記
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.behaviorButtons}>
+                    <Pressable
+                      onPress={() => void handleOpenBehaviorSelect('threads_app')}
+                      style={[
+                        styles.behaviorPill,
+                        {
+                          backgroundColor:
+                            preferences.openLinkBehavior === 'threads_app'
+                              ? colors.accentSoft
+                              : colors.bgSurface,
+                          borderColor:
+                            preferences.openLinkBehavior === 'threads_app'
+                              ? colors.accent
+                              : 'transparent',
+                          borderRadius: radii.md,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.behaviorText,
+                          {
+                            color:
+                              preferences.openLinkBehavior === 'threads_app'
+                                ? colors.accent
+                                : colors.textSecondary,
+                            fontFamily: fonts.sansMedium,
+                          },
+                        ]}
+                      >
+                        直開 Threads App
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      onPress={() => void handleOpenBehaviorSelect('in_app_browser')}
+                      style={[
+                        styles.behaviorPill,
+                        {
+                          backgroundColor:
+                            preferences.openLinkBehavior === 'in_app_browser'
+                              ? colors.accentSoft
+                              : colors.bgSurface,
+                          borderColor:
+                            preferences.openLinkBehavior === 'in_app_browser'
+                              ? colors.accent
+                              : 'transparent',
+                          borderRadius: radii.md,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.behaviorText,
+                          {
+                            color:
+                              preferences.openLinkBehavior === 'in_app_browser'
+                                ? colors.accent
+                                : colors.textSecondary,
+                            fontFamily: fonts.sansMedium,
+                          },
+                        ]}
+                      >
+                        內建瀏覽器開啟
+                      </Text>
+                    </Pressable>
+                  </View>
                 </View>
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={[
-                      styles.rowTitle,
-                      { color: colors.textPrimary, fontFamily: fonts.sansMedium },
-                    ]}
-                  >
-                    點擊卡片開啟原文方式
-                  </Text>
-                  <Text
-                    style={[
-                      styles.rowDesc,
-                      { color: colors.textMuted, fontFamily: fonts.sansRegular },
-                    ]}
-                  >
-                    長按或點卡片右上角「···」隨時可整理標籤與筆記
-                  </Text>
-                </View>
-              </View>
-
-              <View style={styles.behaviorButtons}>
-                <Pressable
-                  onPress={() => void handleOpenBehaviorSelect('threads_app')}
-                  style={[
-                    styles.behaviorPill,
-                    {
-                      backgroundColor:
-                        preferences.openLinkBehavior === 'threads_app'
-                          ? colors.accentSoft
-                          : colors.bgSurface,
-                      borderColor:
-                        preferences.openLinkBehavior === 'threads_app'
-                          ? colors.accent
-                          : 'transparent',
-                      borderRadius: radii.md,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.behaviorText,
-                      {
-                        color:
-                          preferences.openLinkBehavior === 'threads_app'
-                            ? colors.accent
-                            : colors.textSecondary,
-                        fontFamily: fonts.sansMedium,
-                      },
-                    ]}
-                  >
-                    直開 Threads App
-                  </Text>
-                </Pressable>
-
-                <Pressable
-                  onPress={() => void handleOpenBehaviorSelect('in_app_browser')}
-                  style={[
-                    styles.behaviorPill,
-                    {
-                      backgroundColor:
-                        preferences.openLinkBehavior === 'in_app_browser'
-                          ? colors.accentSoft
-                          : colors.bgSurface,
-                      borderColor:
-                        preferences.openLinkBehavior === 'in_app_browser'
-                          ? colors.accent
-                          : 'transparent',
-                      borderRadius: radii.md,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.behaviorText,
-                      {
-                        color:
-                          preferences.openLinkBehavior === 'in_app_browser'
-                            ? colors.accent
-                            : colors.textSecondary,
-                        fontFamily: fonts.sansMedium,
-                      },
-                    ]}
-                  >
-                    內建瀏覽器開啟
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
+              </>
+            ) : null}
           </View>
 
           {/* Local Backup & Export */}
@@ -484,7 +515,9 @@ export default function SettingsScreen() {
               { color: colors.textMuted, fontFamily: fonts.sansRegular },
             ]}
           >
-            已啟用 Android 系統自動雲端備份支援，App 退至背景時會自動同步資料庫快照；如需跨系統（Android ↔ iOS）換機，建議手動匯出 JSON 備份。
+            {isWeb
+              ? '網頁版資料純本機儲存在目前瀏覽器中，不會上傳至伺服器；隨時可透過上方「匯出 / 匯入 JSON 備份」在電腦、iPhone 與 Android 之間自由同步。'
+              : '已啟用 Android 系統自動雲端備份支援，App 退至背景時會自動同步資料庫快照；如需跨系統（Android ↔ iOS ↔ 電腦網頁版）換機，建議手動匯出 JSON 備份。'}
           </Text>
 
           {/* About & Support */}
@@ -500,17 +533,38 @@ export default function SettingsScreen() {
               },
             ]}
           >
-            <ActionRow
-              icon={<CloudDownload size={17} color={colors.sage} />}
-              title={busyAction === 'ota' ? '正在檢查更新…' : '檢查版本更新'}
-              subtitle={
-                otaInfo.enabled
-                  ? `目前版本 v${APP_VERSION}・自動接收最新體驗優化`
-                  : `目前版本 v${APP_VERSION}`
-              }
-              disabled={busyAction !== null}
-              onPress={() => void handleCheckOta()}
-            />
+            {isWeb ? (
+              <ActionRow
+                icon={<Smartphone size={17} color={colors.sage} />}
+                title={
+                  pwa.isStandalone
+                    ? '已安裝為獨立桌面／主畫面 App'
+                    : pwa.canPromptInstall
+                      ? '一鍵安裝《脆箋》到電腦桌面'
+                      : '安裝到電腦桌面／iPhone 主畫面'
+                }
+                subtitle={
+                  pwa.isStandalone
+                    ? `網頁版 PWA v${APP_VERSION}・像原生軟體一樣獨立開啟`
+                    : pwa.isIosSafari
+                      ? 'iPhone Safari 點底部「分享」→「加入主畫面」即可免費使用'
+                      : '支援 Chrome / Edge 桌面安裝與 iPhone 主畫面（PWA）'
+                }
+                onPress={() => void handleInstallPwa()}
+              />
+            ) : (
+              <ActionRow
+                icon={<CloudDownload size={17} color={colors.sage} />}
+                title={busyAction === 'ota' ? '正在檢查更新…' : '檢查版本更新'}
+                subtitle={
+                  otaInfo.enabled
+                    ? `目前版本 v${APP_VERSION}・自動接收最新體驗優化`
+                    : `目前版本 v${APP_VERSION}`
+                }
+                disabled={busyAction !== null}
+                onPress={() => void handleCheckOta()}
+              />
+            )}
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
             <ActionRow
               icon={<ShieldCheck size={17} color={colors.accent} />}
@@ -580,7 +634,9 @@ export default function SettingsScreen() {
                 { color: colors.textSecondary, fontFamily: fonts.sansRegular },
               ]}
             >
-              在 Threads App 點選「小飛機 → 分享 → 脆箋」即可零打擾 3 秒秒存。
+              {isWeb
+                ? '電腦或 iPhone 瀏覽 Threads 時，複製貼文連結後點右上角「＋ 收連結」即可快速收藏與貼標籤整理。'
+                : '在 Threads App 點選「小飛機 → 分享 → 脆箋」即可零打擾 3 秒秒存。'}
             </Text>
           </View>
 

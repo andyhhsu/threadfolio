@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+
+const isWebRuntime = typeof window !== 'undefined' && typeof document !== 'undefined';
 import { getRepository } from '@/src/db';
 import type { FeedCounts } from '@/src/db/types';
 import {
@@ -9,7 +11,7 @@ import {
 } from '@/src/services/companions';
 import { getSampleSeedItems } from '@/src/services/samplePosts';
 import { fetchThreadsMetadata } from '@/src/services/threadsParser';
-import { parseThreadsUrl } from '@/src/services/threadsUrl';
+import { extractHashtags, parseThreadsUrl } from '@/src/services/threadsUrl';
 import type {
   AppPreferences,
   AuthorSummary,
@@ -89,7 +91,11 @@ interface AppState {
   toggleNotesOnly: () => Promise<void>;
   clearFilters: () => Promise<void>;
 
-  captureThreadsUrl: (rawInput: string, source?: 'share' | 'clipboard' | 'manual') => Promise<CaptureResult>;
+  captureThreadsUrl: (
+    rawInput: string,
+    source?: 'share' | 'clipboard' | 'manual',
+    options?: { contentText?: string }
+  ) => Promise<CaptureResult>;
   refetchPostMetadata: (postId: string) => Promise<void>;
   toggleStarPost: (postId: string) => Promise<void>;
   setPostStatus: (postId: string, status: PostStatus, withUndo?: boolean) => Promise<void>;
@@ -265,11 +271,14 @@ export const useAppStore = create<AppState>((set, get) => ({
     await get().refreshAll();
   },
 
-  captureThreadsUrl: async (rawInput) => {
+  captureThreadsUrl: async (rawInput, _source, options) => {
     const parsed = parseThreadsUrl(rawInput);
     if (!parsed) {
       return { ok: false, error: '找不到有效的 Threads 文章連結（threads.net 或 threads.com）' };
     }
+
+    const manualContent = options?.contentText?.trim() ?? '';
+    const manualHashtags = manualContent ? extractHashtags(manualContent) : [];
 
     const repo = getRepository();
     const { post, isDuplicate } = await repo.upsertPostFromUrl({
@@ -277,7 +286,9 @@ export const useAppStore = create<AppState>((set, get) => ({
       originalUrl: parsed.originalUrl,
       postCode: parsed.postCode,
       authorHandle: parsed.authorHandle,
-      parseStatus: 'pending',
+      contentText: manualContent,
+      suggestedHashtags: manualHashtags,
+      parseStatus: manualContent ? 'parsed' : isWebRuntime ? 'parsed' : 'pending',
     });
 
     if (isDuplicate) {
@@ -319,8 +330,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     await get().awardCompanionForAction('save_post', { postId: post.id });
     await get().refreshAll();
 
-    // Non-blocking background metadata fetch
-    void get().refetchPostMetadata(post.id);
+    // Non-blocking background metadata fetch (skip on Web where browser CORS blocks threads.com HTML)
+    if (!manualContent && !isWebRuntime) {
+      void get().refetchPostMetadata(post.id);
+    }
 
     return { ok: true, post, isDuplicate: false };
   },

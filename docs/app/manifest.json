@@ -1,0 +1,27 @@
+{
+  "name": "脆箋 — Threads 文章收藏",
+  "short_name": "脆箋",
+  "description": "免登入、零廣告、純本機儲存的 Threads 專屬私人書籤與紙藝小夥伴。",
+  "lang": "zh-Hant",
+  "start_url": "/threadfolio/app/",
+  "scope": "/threadfolio/app/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#FAF7F2",
+  "theme_color": "#FAF7F2",
+  "categories": ["productivity", "utilities", "books"],
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

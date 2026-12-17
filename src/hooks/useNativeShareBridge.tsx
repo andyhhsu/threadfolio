@@ -70,16 +70,19 @@ function ShareIntentListener() {
 
 export function NativeShareBridge({ children }: { children: React.ReactNode }) {
   const enabled = isNativeShareSupported();
+  if (!enabled) {
+    return <>{children}</>;
+  }
 
   return (
     <ShareIntentProvider
       options={{
         debug: false,
         resetOnBackground: true,
-        disabled: !enabled,
+        disabled: false,
       }}
     >
-      {enabled ? <ShareIntentListener /> : null}
+      <ShareIntentListener />
       {children}
     </ShareIntentProvider>
   );

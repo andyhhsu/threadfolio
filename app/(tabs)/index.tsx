@@ -755,7 +755,7 @@ export default function FeedScreen() {
           visible={isAddModalOpen}
           initialValue={addModalInitialText}
           onClose={() => setAddModalOpen(false)}
-          onSubmitUrl={(raw) => captureThreadsUrl(raw, 'manual')}
+          onSubmitUrl={(raw, opts) => captureThreadsUrl(raw, 'manual', opts)}
         />
 
         {/* Paper-Craft Reading Companions Studio Modal */}

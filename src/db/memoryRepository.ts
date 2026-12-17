@@ -84,6 +84,9 @@ export class MemoryThreadRepository implements ThreadRepository {
           ...DEFAULT_PREFERENCES,
           ...(parsed.preferences ?? {}),
         },
+        companionState: parsed.companionState
+          ? normalizeCompanionState(parsed.companionState)
+          : undefined,
       };
     } catch {
       // Ignore corrupt storage

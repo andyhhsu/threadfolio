@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <title>脆箋 — 重新導向中</title>
+  <script>
+    (function () {
+      var p = window.location.pathname || '';
+      if (p.indexOf('/threadfolio/app') === 0) {
+        window.location.replace('/threadfolio/app/');
+      } else {
+        window.location.replace('/threadfolio/');
+      }
+    })();
+  </script>
+</head>
+<body></body>
+</html>
