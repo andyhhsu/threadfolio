@@ -14,13 +14,19 @@ import {
 import type { CompanionState } from '@/src/types/models';
 
 describe('Paper-Craft Reading Companions engine', () => {
-  it('defines 12 unique companions across 3 rarity tiers (6 common, 4 rare, 2 legendary)', () => {
-    expect(COMPANION_CATALOG).toHaveLength(12);
+  it('defines 15 unique companions across 3 rarity tiers (7 common, 5 rare, 3 legendary) including 3 evenly distributed Christmas limited editions', () => {
+    expect(COMPANION_CATALOG).toHaveLength(15);
     const ids = new Set(COMPANION_CATALOG.map((c) => c.id));
-    expect(ids.size).toBe(12);
-    expect(COMPANION_CATALOG.filter((c) => c.rarity === 'common')).toHaveLength(6);
-    expect(COMPANION_CATALOG.filter((c) => c.rarity === 'rare')).toHaveLength(4);
-    expect(COMPANION_CATALOG.filter((c) => c.rarity === 'legendary')).toHaveLength(2);
+    expect(ids.size).toBe(15);
+    expect(COMPANION_CATALOG.filter((c) => c.rarity === 'common')).toHaveLength(7);
+    expect(COMPANION_CATALOG.filter((c) => c.rarity === 'rare')).toHaveLength(5);
+    expect(COMPANION_CATALOG.filter((c) => c.rarity === 'legendary')).toHaveLength(3);
+
+    const limited = COMPANION_CATALOG.filter((c) => c.limitedTag === '🎄 聖誕限定');
+    expect(limited).toHaveLength(3);
+    expect(limited.filter((c) => c.rarity === 'common')).toHaveLength(1);
+    expect(limited.filter((c) => c.rarity === 'rare')).toHaveLength(1);
+    expect(limited.filter((c) => c.rarity === 'legendary')).toHaveLength(1);
   });
 
   it('awards +1 on save_post, deduplicates tag_archive and write_note rewards per post, and caps revisit_old at 3/day', () => {

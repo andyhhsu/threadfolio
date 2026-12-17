@@ -18,6 +18,9 @@ export const COMPANION_IMAGES: Record<string, ImageSource> = {
   'lantern-hedgehog': require('../../assets/companions/lantern-hedgehog.jpg'),
   'gold-owl': require('../../assets/companions/gold-owl.jpg'),
   'gold-deer': require('../../assets/companions/gold-deer.jpg'),
+  'christmas-penguin': require('../../assets/companions/christmas-penguin.jpg'),
+  'christmas-snowman': require('../../assets/companions/christmas-snowman.jpg'),
+  'christmas-reindeer': require('../../assets/companions/christmas-reindeer.jpg'),
 };
 
 export const COMPANION_SPRITES: Record<string, ImageSource> = {
@@ -33,4 +36,7 @@ export const COMPANION_SPRITES: Record<string, ImageSource> = {
   'lantern-hedgehog': require('../../assets/companions/sprites/lantern-hedgehog.png'),
   'gold-owl': require('../../assets/companions/sprites/gold-owl.png'),
   'gold-deer': require('../../assets/companions/sprites/gold-deer.png'),
+  'christmas-penguin': require('../../assets/companions/sprites/christmas-penguin.png'),
+  'christmas-snowman': require('../../assets/companions/sprites/christmas-snowman.png'),
+  'christmas-reindeer': require('../../assets/companions/sprites/christmas-reindeer.png'),
 };

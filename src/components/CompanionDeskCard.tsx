@@ -97,6 +97,23 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
         >
           {activeDef ? `${activeDef.name}・${activeDef.nickname}` : '待整理收件匣已清空'}
         </Text>
+        {activeDef?.limitedTag ? (
+          <View
+            style={[
+              styles.rarityBadge,
+              { backgroundColor: isDark ? '#1E3A2A' : '#2E593F' },
+            ]}
+          >
+            <Text
+              style={[
+                styles.rarityText,
+                { color: '#FFFDF9', fontFamily: fonts.sansBold, fontWeight: '700' },
+              ]}
+            >
+              {activeDef.limitedTag}
+            </Text>
+          </View>
+        ) : null}
         {rarityMeta && intimacy ? (
           <View
             style={[
@@ -237,8 +254,10 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
     alignItems: 'center',
-    gap: 8,
+    gap: 6,
     marginBottom: 12,
   },
   title: {

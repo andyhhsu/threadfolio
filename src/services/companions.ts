@@ -80,6 +80,7 @@ export interface CompanionDefinition {
   name: string;
   nickname: string;
   rarity: CompanionRarity;
+  limitedTag?: string;
   title: string;
   bio: string;
   quotes: [string, string, string, string];
@@ -257,6 +258,53 @@ export const COMPANION_CATALOG: CompanionDefinition[] = [
       '真正珍貴的觀點不喧嘩，卻會在你需要的瞬間悄然發亮。',
       '所有的標籤與筆記終將連成星圖，指引你下一次靈感躍遷。',
       '金箔不為炫耀而生，而是為你日復一日的專注加冕。',
+    ],
+  },
+
+  // ── 🎄 聖誕限定系列（原紙 1 / 彩箋 1 / 金箔 1，平均分布） ──
+  {
+    id: 'christmas-penguin',
+    name: '聖誕樹小企鵝',
+    nickname: '松果',
+    rarity: 'common',
+    limitedTag: '🎄 聖誕限定',
+    title: '抱著迷你松樹的節慶小使者',
+    bio: '圓滾滾的炭灰與米白和紙小企鵝，斜戴陶土紅聖誕帽，雙翅緊緊懷抱一棵頂著金箔星星的迷你摺紙聖誕樹。',
+    quotes: [
+      '聖誕快樂！我把今年最棒的 Threads 好文都掛上小聖誕樹囉。',
+      '外面冷颼颼的，窩在被窩裡逛逛收藏清單最舒服了！',
+      '這棵小松樹每收一篇好文就會更亮一點喔。',
+      '願你的冬天跟剛泡好的熱可可一樣暖呼呼的！',
+    ],
+  },
+  {
+    id: 'christmas-snowman',
+    name: '暖星燈小雪人',
+    nickname: '冬燈',
+    rarity: 'rare',
+    limitedTag: '🎄 聖誕限定',
+    title: '提著暖光紙星的冬夜讀伴',
+    bio: '由雪白棉紙與細緻金線折成的立體小雪人，繫著松針綠流蘇紙圍巾，提著一盞散發暖琥珀微光的摺紙星星燈。',
+    quotes: [
+      '平安夜不急著睡，我提著星光紙燈陪你慢慢讀。',
+      '寫下一句年終心得筆記，給今年的自己留個溫暖句點吧。',
+      '切到深色夜讀模式時，我手上的小星燈看起來最浪漫了。',
+      '雖然我是雪人，但只要跟你一起翻書庫，心裡永遠是暖的！',
+    ],
+  },
+  {
+    id: 'christmas-reindeer',
+    name: '雪鈴金箔小馴鹿',
+    nickname: '雪鈴',
+    rarity: 'legendary',
+    limitedTag: '🎄 聖誕限定',
+    title: '踏雪送來靈感的燙金鹿使',
+    bio: '聖誕典藏級手工棉紙小馴鹿，頭頂閃耀溫潤拉絲金箔鹿角，耳畔別著松針柊葉，頸上陶土紅圍巾繫著一顆霧金小雪鈴。',
+    quotes: [
+      '叮噹——把今年滑過最珍貴的靈感，都裝進你的聖誕禮物袋吧。',
+      '遇見雪鈴的人，明年一定會收藏到滿滿改變人生的好文章！',
+      '跨越一整年的文字星光，今晚都在你的私人書庫裡輕聲迴響。',
+      '致最懂珍惜思考的你：願來年每個靈感都閃閃發亮，聖誕快樂！',
     ],
   },
 ];

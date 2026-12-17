@@ -45,7 +45,7 @@ interface CompanionStudioModalProps {
   onSelectActive: (companionId: string) => Promise<void>;
 }
 
-type RarityFilter = 'all' | CompanionRarity;
+type RarityFilter = 'all' | 'limited' | CompanionRarity;
 
 export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
   visible,
@@ -77,8 +77,18 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
 
   const filteredCatalog = useMemo(() => {
     if (filter === 'all') return COMPANION_CATALOG;
+    if (filter === 'limited') return COMPANION_CATALOG.filter((c) => Boolean(c.limitedTag));
     return COMPANION_CATALOG.filter((c) => c.rarity === filter);
   }, [filter]);
+
+  const filterCounts = useMemo(() => {
+    return {
+      limited: COMPANION_CATALOG.filter((c) => Boolean(c.limitedTag)).length,
+      common: COMPANION_CATALOG.filter((c) => c.rarity === 'common').length,
+      rare: COMPANION_CATALOG.filter((c) => c.rarity === 'rare').length,
+      legendary: COMPANION_CATALOG.filter((c) => c.rarity === 'legendary').length,
+    };
+  }, []);
 
   const handleDrawPress = async () => {
     if (!canDraw || isDrawing) return;
@@ -307,17 +317,23 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
             </Text>
           </View>
 
-          {/* Rarity Filter Chips */}
-          <View style={styles.filterRow}>
+          {/* Rarity & Limited Filter Chips */}
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.filterRow}
+          >
             {(
               [
                 { id: 'all', label: `全部 ${totalCount}` },
-                { id: 'common', label: '原紙 6' },
-                { id: 'rare', label: '彩箋 4' },
-                { id: 'legendary', label: '金箔 2' },
+                { id: 'limited', label: `🎄 聖誕限定 ${filterCounts.limited}` },
+                { id: 'common', label: `原紙 ${filterCounts.common}` },
+                { id: 'rare', label: `彩箋 ${filterCounts.rare}` },
+                { id: 'legendary', label: `金箔 ${filterCounts.legendary}` },
               ] as Array<{ id: RarityFilter; label: string }>
             ).map((tab) => {
               const active = filter === tab.id;
+              const isLimitedTab = tab.id === 'limited';
               return (
                 <Pressable
                   key={tab.id}
@@ -328,8 +344,24 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   style={[
                     styles.filterChip,
                     {
-                      backgroundColor: active ? colors.textPrimary : colors.bgCard,
-                      borderColor: active ? colors.textPrimary : colors.borderSubtle,
+                      backgroundColor: active
+                        ? isLimitedTab
+                          ? '#2E593F'
+                          : colors.textPrimary
+                        : isLimitedTab
+                          ? isDark
+                            ? '#1E3327'
+                            : '#EAF3EC'
+                          : colors.bgCard,
+                      borderColor: active
+                        ? isLimitedTab
+                          ? '#2E593F'
+                          : colors.textPrimary
+                        : isLimitedTab
+                          ? isDark
+                            ? '#3B664C'
+                            : '#B7D4C0'
+                          : colors.borderSubtle,
                       borderRadius: radii.pill,
                     },
                   ]}
@@ -338,7 +370,13 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                     style={[
                       styles.filterChipText,
                       {
-                        color: active ? colors.bgCanvas : colors.textSecondary,
+                        color: active
+                          ? '#FFFDF9'
+                          : isLimitedTab
+                            ? isDark
+                              ? '#9ED1AF'
+                              : '#244A34'
+                            : colors.textSecondary,
                         fontFamily: active ? fonts.sansBold : fonts.sansMedium,
                         fontWeight: active ? '700' : '500',
                       },
@@ -349,7 +387,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 </Pressable>
               );
             })}
-          </View>
+          </ScrollView>
 
           {/* 3-Column Companion Grid */}
           <View style={styles.grid}>
@@ -404,6 +442,19 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                         { backgroundColor: rMeta.ringColor },
                       ]}
                     />
+
+                    {item.limitedTag ? (
+                      <View style={styles.limitedCornerBadge}>
+                        <Text
+                          style={[
+                            styles.limitedCornerText,
+                            { fontFamily: fonts.sansBold, fontWeight: '700' },
+                          ]}
+                        >
+                          🎄限定
+                        </Text>
+                      </View>
+                    ) : null}
 
                     {isActive ? (
                       <View
@@ -508,6 +559,9 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 >
                   {detailDef.name}・{detailDef.nickname}
                 </Text>
+              </View>
+
+              <View style={styles.detailBadgesRow}>
                 <View
                   style={[
                     styles.rarityPill,
@@ -533,6 +587,23 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                     {RARITY_META[detailDef.rarity].label}
                   </Text>
                 </View>
+                {detailDef.limitedTag ? (
+                  <View
+                    style={[
+                      styles.limitedPill,
+                      { backgroundColor: isDark ? '#1E3A2A' : '#2E593F' },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.limitedPillText,
+                        { fontFamily: fonts.sansBold, fontWeight: '700' },
+                      ]}
+                    >
+                      {detailDef.limitedTag}
+                    </Text>
+                  </View>
+                ) : null}
               </View>
 
               <Text
@@ -678,6 +749,24 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 },
               ]}
             >
+              {revealOutcome.companion.limitedTag ? (
+                <View
+                  style={[
+                    styles.limitedRevealPill,
+                    { backgroundColor: isDark ? '#1E3A2A' : '#2E593F' },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.limitedPillText,
+                      { fontFamily: fonts.sansBold, fontWeight: '700' },
+                    ]}
+                  >
+                    {revealOutcome.companion.limitedTag}
+                  </Text>
+                </View>
+              ) : null}
+
               <View
                 style={[
                   styles.revealRarityPill,
@@ -1005,6 +1094,41 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
+  },
+  limitedCornerBadge: {
+    position: 'absolute',
+    top: 5,
+    right: 5,
+    backgroundColor: 'rgba(46, 89, 63, 0.92)',
+    paddingHorizontal: 5,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  limitedCornerText: {
+    fontSize: 8.5,
+    color: '#FFFDF9',
+  },
+  detailBadgesRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    marginTop: 6,
+  },
+  limitedPill: {
+    paddingHorizontal: 9,
+    paddingVertical: 2.5,
+    borderRadius: 999,
+  },
+  limitedRevealPill: {
+    paddingHorizontal: 11,
+    paddingVertical: 4,
+    borderRadius: 999,
+    marginBottom: 8,
+  },
+  limitedPillText: {
+    fontSize: 11,
+    color: '#FFFDF9',
   },
   activeTag: {
     position: 'absolute',
