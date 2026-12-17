@@ -321,6 +321,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
+            style={styles.filterScroll}
             contentContainerStyle={styles.filterRow}
           >
             {(
@@ -1051,15 +1052,23 @@ const styles = StyleSheet.create({
   rateHint: {
     fontSize: 11.5,
   },
+  filterScroll: {
+    marginTop: -4,
+    marginHorizontal: -18,
+    flexGrow: 0,
+  },
   filterRow: {
     flexDirection: 'row',
+    alignItems: 'center',
     gap: 8,
-    marginTop: -6,
+    paddingHorizontal: 18,
+    paddingVertical: 3,
   },
   filterChip: {
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderWidth: 1,
+    flexShrink: 0,
   },
   filterChipText: {
     fontSize: 12.5,
