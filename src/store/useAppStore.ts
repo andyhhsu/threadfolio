@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 
 const isWebRuntime = typeof window !== 'undefined' && typeof document !== 'undefined';
+let latestRefreshSeq = 0;
 import { getRepository } from '@/src/db';
 import type { FeedCounts } from '@/src/db/types';
 import {
@@ -8,6 +9,7 @@ import {
   type CompanionDrawOutcome,
   createDefaultCompanionState,
   performCompanionDraw,
+  REVISIT_MIN_AGE_MS,
 } from '@/src/services/companions';
 import { getSampleSeedItems } from '@/src/services/samplePosts';
 import { fetchThreadsMetadata } from '@/src/services/threadsParser';
@@ -122,6 +124,9 @@ interface AppState {
     opts?: { postId?: string; postCreatedAt?: number }
   ) => Promise<number>;
   recordPostRevisit: (post: SavedPost) => Promise<void>;
+  pickRandomRevisitPost: (
+    excludePostId?: string | null
+  ) => Promise<{ post: SavedPost; pointsAwarded: number } | null>;
   drawCompanion: () => Promise<CompanionDrawOutcome | null>;
   setActiveCompanion: (companionId: string) => Promise<void>;
 
@@ -188,6 +193,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   refreshAll: async () => {
+    const seq = ++latestRefreshSeq;
     const repo = getRepository();
     const { activeTab, selectedTagId, selectedAuthorHandle, searchQuery, sortBy, notesOnly } = get();
     set({ isLoading: true });
@@ -207,6 +213,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         repo.getCompanionState(),
       ]);
 
+      // Drop stale out-of-order refresh results so older queries never overwrite newer saves
+      if (seq !== latestRefreshSeq) return;
+
       // Keep editingPost & quickSavePost synchronized with latest DB state
       const currentEdit = get().editingPost;
       const currentQuick = get().quickSavePost;
@@ -214,6 +223,8 @@ export const useAppStore = create<AppState>((set, get) => ({
         currentEdit ? repo.getPostById(currentEdit.id) : Promise.resolve(null),
         currentQuick ? repo.getPostById(currentQuick.id) : Promise.resolve(null),
       ]);
+
+      if (seq !== latestRefreshSeq) return;
 
       set({
         posts,
@@ -226,7 +237,9 @@ export const useAppStore = create<AppState>((set, get) => ({
         isLoading: false,
       });
     } catch {
-      set({ isLoading: false });
+      if (seq === latestRefreshSeq) {
+        set({ isLoading: false });
+      }
     }
   },
 
@@ -314,18 +327,44 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
 
     triggerSuccessHaptic();
-    set((state) => ({
-      quickSavePost: post,
-      quickSaveNotice: '已秒存至待整理',
-      dismissedClipboardUrls: {
-        ...state.dismissedClipboardUrls,
-        [parsed.canonicalUrl]: true,
-      },
-      clipboardSuggestion:
-        state.clipboardSuggestion?.canonicalUrl === parsed.canonicalUrl
-          ? null
-          : state.clipboardSuggestion,
-    }));
+    set((state) => {
+      // Ensure the newly saved inbox post is immediately visible (switch out of starred/archived or active filters)
+      const nextTab: FeedTab =
+        state.activeTab === 'all' || state.activeTab === 'inbox'
+          ? state.activeTab
+          : 'inbox';
+      const hadBlockingFilter = Boolean(
+        state.selectedTagId ||
+          state.selectedAuthorHandle ||
+          state.searchQuery.trim() ||
+          state.notesOnly ||
+          state.activeTab !== nextTab
+      );
+      const dedupedPosts = state.posts.filter((p) => p.id !== post.id);
+      return {
+        activeTab: nextTab,
+        selectedTagId: null,
+        selectedAuthorHandle: null,
+        searchQuery: '',
+        notesOnly: false,
+        posts: hadBlockingFilter ? [post] : [post, ...dedupedPosts],
+        counts: {
+          ...state.counts,
+          inbox: state.counts.inbox + 1,
+          all: state.counts.all + 1,
+        },
+        quickSavePost: post,
+        quickSaveNotice: '已秒存至待整理',
+        dismissedClipboardUrls: {
+          ...state.dismissedClipboardUrls,
+          [parsed.canonicalUrl]: true,
+        },
+        clipboardSuggestion:
+          state.clipboardSuggestion?.canonicalUrl === parsed.canonicalUrl
+            ? null
+            : state.clipboardSuggestion,
+      };
+    });
 
     await get().awardCompanionForAction('save_post', { postId: post.id });
     await get().refreshAll();
@@ -552,6 +591,39 @@ export const useAppStore = create<AppState>((set, get) => ({
       postId: post.id,
       postCreatedAt: post.createdAt,
     });
+  },
+
+  pickRandomRevisitPost: async (excludePostId) => {
+    const repo = getRepository();
+    const allPosts = await repo.queryPosts({});
+    if (allPosts.length === 0) return null;
+
+    const pool =
+      excludePostId && allPosts.length > 1
+        ? allPosts.filter((p) => p.id !== excludePostId)
+        : allPosts;
+
+    const now = Date.now();
+    const revisitedToday = new Set(get().companionState.revisitedPostIdsToday ?? []);
+    const bonusEligible = pool.filter(
+      (p) => now - p.createdAt >= REVISIT_MIN_AGE_MS && !revisitedToday.has(p.id)
+    );
+    const olderPool = pool.filter((p) => now - p.createdAt >= REVISIT_MIN_AGE_MS);
+
+    const candidates =
+      bonusEligible.length > 0
+        ? bonusEligible
+        : olderPool.length > 0
+          ? olderPool
+          : pool;
+
+    const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+    const pointsAwarded = await get().awardCompanionForAction('revisit_old', {
+      postId: chosen.id,
+      postCreatedAt: chosen.createdAt,
+    });
+
+    return { post: chosen, pointsAwarded };
   },
 
   drawCompanion: async () => {

@@ -3,6 +3,7 @@ import {
   Check,
   Gift,
   Lock,
+  Share2,
   Sparkles,
   Star,
   X,
@@ -43,6 +44,7 @@ interface CompanionStudioModalProps {
   onClose: () => void;
   onDraw: () => Promise<CompanionDrawOutcome | null>;
   onSelectActive: (companionId: string) => Promise<void>;
+  onShareCompanion?: (companionId: string, ownedCount: number) => void;
 }
 
 type RarityFilter = 'all' | 'limited' | CompanionRarity;
@@ -53,6 +55,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
   onClose,
   onDraw,
   onSelectActive,
+  onShareCompanion,
 }) => {
   const { colors, fonts, radii, cardShadow, isDark } = useEditorialTheme();
   const insets = useSafeAreaInsets();
@@ -685,49 +688,83 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 </Text>
               </Pressable>
 
-              {/* Direct 1-Tap Switch Action right inside the popover! */}
-              <Pressable
-                disabled={companionState.activeCompanionId === detailDef.id}
-                onPress={async () => {
-                  triggerSuccessHaptic();
-                  await onSelectActive(detailDef.id);
-                  setDetailId(null);
-                }}
-                style={({ pressed }) => [
-                  styles.detailActionBtn,
-                  {
-                    backgroundColor:
-                      companionState.activeCompanionId === detailDef.id
-                        ? colors.bgSurface
-                        : colors.accent,
-                    borderRadius: radii.pill,
-                    opacity: pressed ? 0.85 : 1,
-                  },
-                ]}
-              >
-                {companionState.activeCompanionId === detailDef.id ? (
-                  <Check size={16} color={colors.textSecondary} />
-                ) : (
-                  <Sparkles size={15} color={colors.textOnAccent} />
-                )}
-                <Text
-                  style={[
-                    styles.detailActionText,
+              {/* Direct 1-Tap Switch Action + Share Companion Card right inside the popover! */}
+              <View style={styles.detailActionRow}>
+                <Pressable
+                  disabled={companionState.activeCompanionId === detailDef.id}
+                  onPress={async () => {
+                    triggerSuccessHaptic();
+                    await onSelectActive(detailDef.id);
+                    setDetailId(null);
+                  }}
+                  style={({ pressed }) => [
+                    styles.detailActionBtn,
                     {
-                      color:
+                      flex: 1,
+                      backgroundColor:
                         companionState.activeCompanionId === detailDef.id
-                          ? colors.textSecondary
-                          : colors.textOnAccent,
-                      fontFamily: fonts.sansBold,
-                      fontWeight: '700',
+                          ? colors.bgSurface
+                          : colors.accent,
+                      borderRadius: radii.pill,
+                      opacity: pressed ? 0.85 : 1,
                     },
                   ]}
                 >
-                  {companionState.activeCompanionId === detailDef.id
-                    ? '主頁散步中'
-                    : '放上主頁散步'}
-                </Text>
-              </Pressable>
+                  {companionState.activeCompanionId === detailDef.id ? (
+                    <Check size={16} color={colors.textSecondary} />
+                  ) : (
+                    <Sparkles size={15} color={colors.textOnAccent} />
+                  )}
+                  <Text
+                    style={[
+                      styles.detailActionText,
+                      {
+                        color:
+                          companionState.activeCompanionId === detailDef.id
+                            ? colors.textSecondary
+                            : colors.textOnAccent,
+                        fontFamily: fonts.sansBold,
+                        fontWeight: '700',
+                      },
+                    ]}
+                  >
+                    {companionState.activeCompanionId === detailDef.id
+                      ? '主頁散步中'
+                      : '放上主頁散步'}
+                  </Text>
+                </Pressable>
+
+                {onShareCompanion ? (
+                  <Pressable
+                    onPress={() => {
+                      triggerLightHaptic();
+                      const id = detailDef.id;
+                      const cnt = detailOwned.count;
+                      setDetailId(null);
+                      handleClose();
+                      onShareCompanion(id, cnt);
+                    }}
+                    style={({ pressed }) => [
+                      styles.detailShareBtn,
+                      {
+                        backgroundColor: colors.accentSoft,
+                        borderRadius: radii.pill,
+                        opacity: pressed ? 0.82 : 1,
+                      },
+                    ]}
+                  >
+                    <Share2 size={15} color={colors.accent} />
+                    <Text
+                      style={[
+                        styles.detailShareText,
+                        { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                      ]}
+                    >
+                      曬圖卡
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
             </Animated.View>
           </Animated.View>
         ) : null}
@@ -892,6 +929,30 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   </Text>
                 </Pressable>
               </View>
+
+              {onShareCompanion ? (
+                <Pressable
+                  onPress={() => {
+                    triggerLightHaptic();
+                    const id = revealOutcome.companion.id;
+                    const cnt = revealOutcome.newCount;
+                    setRevealOutcome(null);
+                    handleClose();
+                    onShareCompanion(id, cnt);
+                  }}
+                  style={styles.revealShareLink}
+                >
+                  <Share2 size={13} color={colors.accent} />
+                  <Text
+                    style={[
+                      styles.revealShareLinkText,
+                      { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                    ]}
+                  >
+                    生成和紙曬寵卡分享到 Threads
+                  </Text>
+                </Pressable>
+              ) : null}
             </Animated.View>
           </Animated.View>
         ) : null}
@@ -1215,16 +1276,43 @@ const styles = StyleSheet.create({
     fontSize: 13,
     marginTop: 4,
   },
-  detailActionBtn: {
+  detailActionRow: {
     width: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  detailActionBtn: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
     paddingVertical: 13,
+    paddingHorizontal: 14,
   },
   detailActionText: {
     fontSize: 14.5,
+  },
+  detailShareBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 5,
+    paddingVertical: 13,
+    paddingHorizontal: 14,
+  },
+  detailShareText: {
+    fontSize: 13.5,
+  },
+  revealShareLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    marginTop: 14,
+    paddingVertical: 4,
+  },
+  revealShareLinkText: {
+    fontSize: 12.5,
   },
   revealCard: {
     width: '100%',

@@ -54,4 +54,37 @@ describe('auto-archive inbox posts when tagged', () => {
     expect(afterDetach?.tags).toHaveLength(0);
     expect(afterDetach?.status).toBe('archived');
   });
+
+  it('prioritizes 3-day-old posts for random revisit (+2 points) and extracts hashtags from Web manual contentText', async () => {
+    await testRepo.clearAllData();
+    await useAppStore.getState().bootstrap();
+
+    const fourDaysAgo = Date.now() - 4 * 24 * 60 * 60 * 1000;
+    const oldSaved = await testRepo.upsertPostFromUrl({
+      canonicalUrl: 'https://www.threads.com/@cafe/post/OLD1',
+      originalUrl: 'https://www.threads.com/@cafe/post/OLD1',
+      postCode: 'OLD1',
+      authorHandle: 'cafe',
+      contentText: '四天前存的赤峰街焦糖布丁',
+      parseStatus: 'parsed',
+      createdAt: fourDaysAgo,
+    });
+
+    const webManual = await useAppStore
+      .getState()
+      .captureThreadsUrl('https://www.threads.com/@web/post/NEW1', 'manual', {
+        contentText: '電腦書籤列秒收測試 #台北咖啡 #探店',
+      });
+    expect(webManual.ok).toBe(true);
+    expect(webManual.post?.suggestedHashtags).toEqual(['台北咖啡', '探店']);
+
+    const picked = await useAppStore.getState().pickRandomRevisitPost(null);
+    expect(picked).not.toBeNull();
+    expect(picked?.post.id).toBe(oldSaved.post.id);
+    expect(picked?.pointsAwarded).toBe(2);
+
+    // Excluding oldSaved picks the other post
+    const nextPicked = await useAppStore.getState().pickRandomRevisitPost(oldSaved.post.id);
+    expect(nextPicked?.post.id).toBe(webManual.post?.id);
+  });
 });

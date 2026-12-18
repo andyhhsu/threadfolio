@@ -10,8 +10,9 @@ import {
   UserRound,
   X,
 } from 'lucide-react-native';
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  Platform,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -29,6 +30,8 @@ import { CompanionStudioModal } from '@/src/components/CompanionStudioModal';
 import { PostCard } from '@/src/components/PostCard';
 import { PostEditSheet } from '@/src/components/PostEditSheet';
 import { QuickSaveBar } from '@/src/components/QuickSaveBar';
+import { RevisitCapsuleModal } from '@/src/components/RevisitCapsuleModal';
+import { ShareCardModal, type ShareCardTarget } from '@/src/components/ShareCardModal';
 import { StrollingCompanion } from '@/src/components/StrollingCompanion';
 import { TagPill } from '@/src/components/TagPill';
 import { openThreadsPost } from '@/src/services/openThreads';
@@ -55,6 +58,13 @@ const SORT_OPTIONS: Array<{ key: SortOrder; label: string }> = [
 export default function FeedScreen() {
   const { colors, fonts, radii, cardShadow } = useEditorialTheme();
   const [showFilterTray, setShowFilterTray] = useState(false);
+  const [revisitData, setRevisitData] = useState<{
+    post: SavedPost;
+    pointsAwarded: number;
+  } | null>(null);
+  const [shareCardTarget, setShareCardTarget] = useState<ShareCardTarget | null>(null);
+  const searchInputRef = useRef<React.ComponentRef<typeof TextInput> | null>(null);
+  const handledWebQueryRef = useRef(false);
 
   const posts = useAppStore((s) => s.posts);
   const counts = useAppStore((s) => s.counts);
@@ -107,6 +117,7 @@ export default function FeedScreen() {
   const drawCompanion = useAppStore((s) => s.drawCompanion);
   const setActiveCompanion = useAppStore((s) => s.setActiveCompanion);
   const recordPostRevisit = useAppStore((s) => s.recordPostRevisit);
+  const pickRandomRevisitPost = useAppStore((s) => s.pickRandomRevisitPost);
   const companionsEnabled = useAppStore((s) => s.preferences.companionsEnabled !== false);
 
   const dismissClipboardSuggestion = useAppStore((s) => s.dismissClipboardSuggestion);
@@ -123,6 +134,109 @@ export default function FeedScreen() {
     },
     [openLinkBehavior, recordPostRevisit]
   );
+
+  const handleTriggerRandomRevisit = useCallback(
+    async (excludeId?: string | null) => {
+      const picked = await pickRandomRevisitPost(excludeId);
+      if (!picked) {
+        showToast({ message: '先收藏幾篇 Threads 好文，小夥伴就能幫你隨機翻舊藏囉！' });
+        return;
+      }
+      triggerSelectionHaptic();
+      setRevisitData(picked);
+    },
+    [pickRandomRevisitPost, showToast]
+  );
+
+  // Web Bookmarklet / URL Query Auto-Capture (?save=...&text=...)
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined' || handledWebQueryRef.current) {
+      return;
+    }
+    const params = new URLSearchParams(window.location.search);
+    const saveUrl = params.get('save');
+    if (!saveUrl) return;
+    handledWebQueryRef.current = true;
+    const textParam = params.get('text') ?? '';
+    window.history.replaceState({}, '', window.location.pathname);
+
+    void captureThreadsUrl(saveUrl, 'share', {
+      contentText: textParam,
+    }).then((res) => {
+      if (!res.ok) {
+        showToast({ message: res.error ?? '未能識別分享的 Threads 連結' });
+      }
+    });
+  }, [captureThreadsUrl, showToast]);
+
+  // Desktop Web Keyboard Shortcuts: '/' search, 'N' add link, 'R' random revisit, 'Escape' close
+  useEffect(() => {
+    if (Platform.OS !== 'web' || typeof window === 'undefined') return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const activeTag = (document.activeElement?.tagName ?? '').toLowerCase();
+      const isTyping =
+        activeTag === 'input' ||
+        activeTag === 'textarea' ||
+        (document.activeElement as HTMLElement | null)?.isContentEditable === true;
+
+      if (e.key === 'Escape') {
+        if (shareCardTarget) {
+          setShareCardTarget(null);
+        } else if (revisitData) {
+          setRevisitData(null);
+        } else if (isAddModalOpen) {
+          setAddModalOpen(false);
+        } else if (isCompanionModalOpen) {
+          setCompanionModalOpen(false);
+        } else if (editingPost) {
+          closeEditSheet();
+        } else if (searchQuery) {
+          void setSearchQuery('');
+          (document.activeElement as HTMLElement | null)?.blur?.();
+        }
+        return;
+      }
+
+      if (isTyping) return;
+      if (
+        isAddModalOpen ||
+        isCompanionModalOpen ||
+        Boolean(editingPost) ||
+        Boolean(revisitData) ||
+        Boolean(shareCardTarget)
+      ) {
+        return;
+      }
+
+      if (e.key === '/') {
+        e.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (e.key === 'n' || e.key === 'N') {
+        e.preventDefault();
+        setAddModalOpen(true);
+      } else if ((e.key === 'r' || e.key === 'R') && counts.all > 0) {
+        e.preventDefault();
+        void handleTriggerRandomRevisit(null);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [
+    closeEditSheet,
+    counts.all,
+    editingPost,
+    handleTriggerRandomRevisit,
+    isAddModalOpen,
+    isCompanionModalOpen,
+    revisitData,
+    searchQuery,
+    setAddModalOpen,
+    setCompanionModalOpen,
+    setSearchQuery,
+    shareCardTarget,
+  ]);
 
   const handleLongPressCard = useCallback(
     (post: SavedPost) => {
@@ -295,9 +409,14 @@ export default function FeedScreen() {
       >
         <Search size={16} color={colors.textMuted} />
         <TextInput
+          ref={searchInputRef}
           value={searchQuery}
           onChangeText={(text) => void setSearchQuery(text)}
-          placeholder="搜尋內文、筆記、@作者或 #標籤…"
+          placeholder={
+            Platform.OS === 'web'
+              ? '搜尋內文、筆記、@作者或 #標籤…（按 / 搜尋）'
+              : '搜尋內文、筆記、@作者或 #標籤…'
+          }
           placeholderTextColor={colors.textMuted}
           returnKeyType="search"
           style={[
@@ -471,6 +590,35 @@ export default function FeedScreen() {
             </Pressable>
           );
         })}
+
+        {counts.all > 0 ? (
+          <Pressable
+            onPress={() => void handleTriggerRandomRevisit(null)}
+            style={({ pressed }) => [
+              styles.statusTab,
+              {
+                backgroundColor: colors.accentSoft,
+                borderColor: colors.accent,
+                borderRadius: radii.pill,
+                opacity: pressed ? 0.8 : 1,
+              },
+            ]}
+          >
+            <Sparkles size={12.5} color={colors.accent} />
+            <Text
+              style={[
+                styles.statusTabLabel,
+                {
+                  color: colors.accent,
+                  fontFamily: fonts.sansBold,
+                  fontWeight: '700',
+                },
+              ]}
+            >
+              翻舊藏
+            </Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
 
       {/* Quick Tag Filter Bar */}
@@ -541,7 +689,9 @@ export default function FeedScreen() {
               { color: colors.textSecondary, fontFamily: fonts.sansRegular },
             ]}
           >
-            小技巧：點卡片直回 Threads · 右滑精選 · 左滑歸檔 · 長按整理標籤與筆記
+            {Platform.OS === 'web'
+              ? '小技巧：點卡片開原文 · 右上角一鍵精選／歸檔 · 快捷鍵 / 搜尋、N 新增、R 翻舊藏'
+              : '小技巧：點卡片直回 Threads · 右滑精選 · 左滑歸檔 · 長按整理標籤與筆記'}
           </Text>
           <Pressable
             onPress={() => void updatePreferences({ hasDismissedGestureHint: true })}
@@ -748,6 +898,13 @@ export default function FeedScreen() {
           onCopiedLink={(msg) =>
             showToast({ message: msg || '已複製 Threads 原文連結' })
           }
+          onShareQuoteCard={(p) =>
+            setShareCardTarget({
+              kind: 'post',
+              post: p,
+              activeCompanionId: companionState.activeCompanionId,
+            })
+          }
         />
 
         {/* Manual Add Link Modal */}
@@ -766,8 +923,46 @@ export default function FeedScreen() {
             onClose={() => setCompanionModalOpen(false)}
             onDraw={drawCompanion}
             onSelectActive={setActiveCompanion}
+            onShareCompanion={(companionId, ownedCount) =>
+              setShareCardTarget({
+                kind: 'companion',
+                companionId,
+                ownedCount,
+              })
+            }
           />
         ) : null}
+
+        {/* Random Revisit Capsule Modal */}
+        <RevisitCapsuleModal
+          visible={Boolean(revisitData)}
+          post={revisitData?.post ?? null}
+          pointsAwarded={revisitData?.pointsAwarded ?? 0}
+          activeCompanionId={companionState.activeCompanionId}
+          onClose={() => setRevisitData(null)}
+          onPickAnother={() =>
+            void handleTriggerRandomRevisit(revisitData?.post.id ?? null)
+          }
+          onOpenOriginal={(p) => {
+            void openThreadsPost(p.canonicalUrl, openLinkBehavior);
+          }}
+          onEditNote={(p) => openEditSheet(p)}
+          onShareQuoteCard={(p) =>
+            setShareCardTarget({
+              kind: 'post',
+              post: p,
+              activeCompanionId: companionState.activeCompanionId,
+            })
+          }
+        />
+
+        {/* 1080x1350 Washi Share Card Modal (Companion & Post Quote) */}
+        <ShareCardModal
+          visible={Boolean(shareCardTarget)}
+          target={shareCardTarget}
+          onClose={() => setShareCardTarget(null)}
+          onExported={(msg) => showToast({ message: msg })}
+        />
       </View>
     </SafeAreaView>
   );

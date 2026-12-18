@@ -7,6 +7,7 @@ import {
   FileText,
   Plus,
   RefreshCw,
+  Share2,
   Sparkles,
   Star,
   Trash2,
@@ -48,6 +49,7 @@ interface PostEditSheetProps {
   onRefetchMetadata: (postId: string) => Promise<void>;
   onDeletePost: (postId: string) => Promise<void>;
   onCopiedLink: (message?: string) => void;
+  onShareQuoteCard?: (post: SavedPost) => void;
 }
 
 export function PostEditSheet({
@@ -63,6 +65,7 @@ export function PostEditSheet({
   onRefetchMetadata,
   onDeletePost,
   onCopiedLink,
+  onShareQuoteCard,
 }: PostEditSheetProps) {
   const { colors, fonts, radii } = useEditorialTheme();
   const insets = useSafeAreaInsets();
@@ -247,11 +250,27 @@ export function PostEditSheet({
                 active={isArchived}
                 onPress={() => void onToggleArchive(post)}
               />
-              <QuickActionButton
-                icon={<FileText size={16} color={colors.textSecondary} />}
-                label="複製摘錄"
-                onPress={() => void handleCopyExcerpt()}
-              />
+              {onShareQuoteCard ? (
+                <QuickActionButton
+                  icon={<Share2 size={16} color={colors.accent} />}
+                  label="書摘卡"
+                  onPress={async () => {
+                    const updatedPost: SavedPost = {
+                      ...post,
+                      note: noteDraft,
+                      contentText: editingExcerpt ? contentDraft : post.contentText,
+                    };
+                    await handleSaveAndClose();
+                    onShareQuoteCard(updatedPost);
+                  }}
+                />
+              ) : (
+                <QuickActionButton
+                  icon={<FileText size={16} color={colors.textSecondary} />}
+                  label="複製摘錄"
+                  onPress={() => void handleCopyExcerpt()}
+                />
+              )}
               <QuickActionButton
                 icon={<ExternalLink size={16} color={colors.textSecondary} />}
                 label="開原文"

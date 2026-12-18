@@ -1,4 +1,5 @@
 import Constants from 'expo-constants';
+import { useRouter } from 'expo-router';
 import { ShareIntentProvider, useShareIntentContext } from 'expo-share-intent';
 import React, { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
@@ -13,6 +14,7 @@ function isNativeShareSupported(): boolean {
 }
 
 function ShareIntentListener() {
+  const router = useRouter();
   const { hasShareIntent, shareIntent, resetShareIntent } = useShareIntentContext();
   const isHydrated = useAppStore((s) => s.isHydrated);
   const captureThreadsUrl = useAppStore((s) => s.captureThreadsUrl);
@@ -40,6 +42,7 @@ function ShareIntentListener() {
     lastHandledRef.current = rawPayload;
 
     void (async () => {
+      router.navigate('/(tabs)');
       const result = await captureThreadsUrl(rawPayload, 'share');
       if (!result.ok) {
         const preview =

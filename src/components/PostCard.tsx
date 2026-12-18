@@ -213,6 +213,28 @@ export const PostCard = React.memo(function PostCard({
               />
             </Pressable>
 
+            {Platform.OS === 'web' ? (
+              <Pressable
+                onPress={() => onToggleArchive(post)}
+                hitSlop={8}
+                style={({ pressed }) => [
+                  styles.iconBtn,
+                  isArchived && {
+                    backgroundColor: colors.sageSoft,
+                    borderRadius: radii.pill,
+                  },
+                  pressed && { opacity: 0.6 },
+                ]}
+                accessibilityLabel={isArchived ? '放回待整理' : '一鍵歸檔'}
+              >
+                {isArchived ? (
+                  <ArchiveRestore size={15} color={colors.sage} strokeWidth={1.9} />
+                ) : (
+                  <Archive size={15} color={colors.textMuted} strokeWidth={1.9} />
+                )}
+              </Pressable>
+            ) : null}
+
             <Pressable
               onPress={() => onLongPressCard(post)}
               hitSlop={8}

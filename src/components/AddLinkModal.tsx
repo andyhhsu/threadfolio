@@ -1,6 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
-import { ClipboardPaste, Link2, X } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import { BookmarkPlus, ClipboardPaste, Copy, Link2, X } from 'lucide-react-native';
+import React, { createElement, useEffect, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -11,6 +11,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { BOOKMARKLET_HREF } from '@/src/services/webBookmarklet';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 
 interface AddLinkModalProps {
@@ -33,6 +34,7 @@ export function AddLinkModal({
   const [urlInput, setUrlInput] = useState('');
   const [excerptInput, setExcerptInput] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copiedBookmarklet, setCopiedBookmarklet] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const isWeb = Platform.OS === 'web';
 
@@ -41,6 +43,7 @@ export function AddLinkModal({
       setUrlInput(initialValue);
       setExcerptInput('');
       setErrorMsg(null);
+      setCopiedBookmarklet(false);
       setSubmitting(false);
     }
   }, [visible, initialValue]);
@@ -238,6 +241,85 @@ export function AddLinkModal({
               </Text>
             </Pressable>
           </View>
+
+          {isWeb ? (
+            <View
+              style={[
+                styles.bookmarkletBox,
+                {
+                  backgroundColor: colors.bgSurface,
+                  borderColor: colors.borderSubtle,
+                  borderRadius: radii.md,
+                },
+              ]}
+            >
+              <View style={styles.bookmarkletHeader}>
+                <BookmarkPlus size={14} color={colors.accent} />
+                <Text
+                  style={[
+                    styles.bookmarkletTitle,
+                    { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
+                  ]}
+                >
+                  電腦逛 Threads 一鍵抓文秒收
+                </Text>
+              </View>
+              <Text
+                style={[
+                  styles.bookmarkletHint,
+                  { color: colors.textSecondary, fontFamily: fonts.sansRegular },
+                ]}
+              >
+                把下方橘色書籤拖曳到瀏覽器上方「書籤列」，之後在 Threads 貼文頁點一下就自動連同內文收進來！
+              </Text>
+              <View style={styles.bookmarkletActions}>
+                {createElement(
+                  'a',
+                  {
+                    href: BOOKMARKLET_HREF,
+                    onClick: (e: { preventDefault: () => void }) => {
+                      e.preventDefault();
+                    },
+                    title: '請按住此按鈕，拖曳至瀏覽器上方書籤列',
+                    style: {
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      padding: '6px 13px',
+                      borderRadius: 999,
+                      backgroundColor: colors.accent,
+                      color: colors.textOnAccent,
+                      fontWeight: 700,
+                      fontSize: 12.5,
+                      textDecoration: 'none',
+                      cursor: 'grab',
+                      fontFamily: fonts.sansBold,
+                    },
+                  },
+                  '📌 收藏至脆箋（拖我到書籤列）'
+                )}
+                <Pressable
+                  onPress={async () => {
+                    await Clipboard.setStringAsync(BOOKMARKLET_HREF);
+                    setCopiedBookmarklet(true);
+                  }}
+                  style={[
+                    styles.copyBmBtn,
+                    { backgroundColor: colors.bgCard, borderRadius: radii.pill },
+                  ]}
+                >
+                  <Copy size={12} color={colors.textSecondary} />
+                  <Text
+                    style={[
+                      styles.copyBmText,
+                      { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+                    ]}
+                  >
+                    {copiedBookmarklet ? '已複製代碼' : '複製代碼'}
+                  </Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
         </View>
       </KeyboardAvoidingView>
     </Modal>
@@ -327,5 +409,40 @@ const styles = StyleSheet.create({
   },
   submitText: {
     fontSize: 13.5,
+  },
+  bookmarkletBox: {
+    borderWidth: 1,
+    padding: 12,
+    marginTop: 4,
+    gap: 6,
+  },
+  bookmarkletHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  bookmarkletTitle: {
+    fontSize: 12.5,
+  },
+  bookmarkletHint: {
+    fontSize: 11.5,
+    lineHeight: 17,
+  },
+  bookmarkletActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 3,
+  },
+  copyBmBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+  },
+  copyBmText: {
+    fontSize: 11.5,
   },
 });
