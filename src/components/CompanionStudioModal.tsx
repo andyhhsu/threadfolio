@@ -11,6 +11,7 @@ import {
 import React, { useMemo, useState } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -19,6 +20,7 @@ import {
 } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { RiveWebPlayer } from '@/src/components/RiveWebPlayer';
 import { COMPANION_IMAGES } from '@/src/services/companionAssets';
 import {
   COMPANION_BY_ID,
@@ -30,6 +32,11 @@ import {
   RARITY_META,
   REWARD_POINTS,
 } from '@/src/services/companions';
+import {
+  ENVELOPE_DRAW_RIV,
+  hasRiveCompanion,
+  RIVE_COMPANION_SRC,
+} from '@/src/services/riveAssets';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 import type { CompanionRarity, CompanionState } from '@/src/types/models';
 import {
@@ -65,6 +72,16 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [isDrawing, setIsDrawing] = useState(false);
   const [revealOutcome, setRevealOutcome] = useState<CompanionDrawOutcome | null>(null);
+  const [detailTapSeq, setDetailTapSeq] = useState(0);
+  const [riveDemoMode, setRiveDemoMode] = useState<
+    null | 'envelope' | 'christmas-penguin' | 'coffee-shiba'
+  >(null);
+  const [demoEnvOpenSeq, setDemoEnvOpenSeq] = useState(0);
+  const [demoEnvResetSeq, setDemoEnvResetSeq] = useState(0);
+  const [demoWalking, setDemoWalking] = useState(false);
+  const [demoNapping, setDemoNapping] = useState(false);
+  const [demoTapSeq, setDemoTapSeq] = useState(0);
+  const [demoCheerSeq, setDemoCheerSeq] = useState(0);
 
   const ownedCount = Object.keys(companionState.owned).length;
   const totalCount = COMPANION_CATALOG.length;
@@ -97,7 +114,9 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
     if (!canDraw || isDrawing) return;
     setIsDrawing(true);
     triggerMediumHaptic();
-    await new Promise((resolve) => setTimeout(resolve, 260));
+    // On Web, play the full Rive washi origami envelope opening ceremony before revealing!
+    const ceremonyDelayMs = Platform.OS === 'web' ? 1400 : 260;
+    await new Promise((resolve) => setTimeout(resolve, ceremonyDelayMs));
     const outcome = await onDraw();
     setIsDrawing(false);
     if (outcome) {
@@ -109,7 +128,19 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
   const handleClose = () => {
     setRevealOutcome(null);
     setDetailId(null);
+    setRiveDemoMode(null);
     onClose();
+  };
+
+  const openRiveDemo = (mode: 'envelope' | 'christmas-penguin' | 'coffee-shiba') => {
+    triggerLightHaptic();
+    setDemoWalking(false);
+    setDemoNapping(false);
+    setDemoTapSeq(0);
+    setDemoCheerSeq(0);
+    setDemoEnvOpenSeq(0);
+    setDemoEnvResetSeq(0);
+    setRiveDemoMode(mode);
   };
 
   return (
@@ -298,6 +329,56 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 </View>
               ))}
             </View>
+
+            {/* Web-Only Live Rive Interactive Stage Preview Bar */}
+            {Platform.OS === 'web' ? (
+              <View
+                style={[
+                  styles.riveShowcaseBar,
+                  { borderTopColor: colors.borderSubtle },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.riveShowcaseLabel,
+                    { color: colors.textMuted, fontFamily: fonts.sansMedium },
+                  ]}
+                >
+                  ✦ Rive 骨骼互動動畫體驗
+                </Text>
+                <View style={styles.riveShowcaseChips}>
+                  {(
+                    [
+                      { id: 'envelope', label: '✉️ 拆和紙信封' },
+                      { id: 'christmas-penguin', label: '🎄 聖誕企鵝骨骼' },
+                      { id: 'coffee-shiba', label: '☕ 咖啡柴犬骨骼' },
+                    ] as const
+                  ).map((item) => (
+                    <Pressable
+                      key={item.id}
+                      onPress={() => openRiveDemo(item.id)}
+                      style={({ pressed }) => [
+                        styles.riveShowcasePill,
+                        {
+                          backgroundColor: colors.accentSoft,
+                          borderColor: colors.accent,
+                          opacity: pressed ? 0.8 : 1,
+                        },
+                      ]}
+                    >
+                      <Text
+                        style={[
+                          styles.riveShowcasePillText,
+                          { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                        ]}
+                      >
+                        {item.label}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
+            ) : null}
           </View>
 
           {/* 2. 12-Companion Gallery Shelf (immediately visible, tap any owned animal for instant popover!) */}
@@ -541,18 +622,46 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 <X size={16} color={colors.textSecondary} />
               </Pressable>
 
-              <View
+              <Pressable
+                disabled={!hasRiveCompanion(detailDef.id)}
+                onPress={() => {
+                  triggerLightHaptic();
+                  setDetailTapSeq((n) => n + 1);
+                }}
                 style={[
                   styles.detailPortrait,
-                  { borderColor: RARITY_META[detailDef.rarity].ringColor },
+                  {
+                    borderColor: RARITY_META[detailDef.rarity].ringColor,
+                    backgroundColor: colors.bgSurface,
+                  },
                 ]}
               >
-                <Image
-                  source={COMPANION_IMAGES[detailDef.id]}
-                  style={styles.fullImg}
-                  contentFit="cover"
-                />
-              </View>
+                {hasRiveCompanion(detailDef.id) ? (
+                  <RiveWebPlayer
+                    src={RIVE_COMPANION_SRC[detailDef.id]}
+                    stateMachines="CompanionSM"
+                    width={136}
+                    height={136}
+                    triggers={{ tap: detailTapSeq }}
+                  />
+                ) : (
+                  <Image
+                    source={COMPANION_IMAGES[detailDef.id]}
+                    style={styles.fullImg}
+                    contentFit="cover"
+                  />
+                )}
+              </Pressable>
+              {hasRiveCompanion(detailDef.id) ? (
+                <Text
+                  style={[
+                    styles.riveTapHint,
+                    { color: colors.accent, fontFamily: fonts.sansMedium },
+                  ]}
+                >
+                  ✦ Rive 互動骨骼・點上方小夥伴戳戳它
+                </Text>
+              ) : null}
 
               <View style={styles.detailTitleRow}>
                 <Text
@@ -765,6 +874,256 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   </Pressable>
                 ) : null}
               </View>
+            </Animated.View>
+          </Animated.View>
+        ) : null}
+
+        {/* Web-Only Rive Washi Origami Envelope Draw Ceremony Overlay */}
+        {isDrawing && Platform.OS === 'web' ? (
+          <Animated.View
+            entering={FadeIn.duration(160)}
+            style={styles.overlayBackdrop}
+          >
+            <Animated.View
+              entering={ZoomIn.springify().damping(16).stiffness(200)}
+              style={[
+                styles.ceremonyCard,
+                cardShadow,
+                {
+                  backgroundColor: colors.bgCard,
+                  borderColor: colors.borderSubtle,
+                  borderRadius: radii.xl,
+                },
+              ]}
+            >
+              <RiveWebPlayer
+                src={ENVELOPE_DRAW_RIV}
+                stateMachines="State Machine 1"
+                width={260}
+                height={260}
+                autoFireTrigger="open"
+                autoFireDelayMs={160}
+              />
+              <Text
+                style={[
+                  styles.ceremonyCaption,
+                  { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
+                ]}
+              >
+                拆開和紙摺紙信封中…
+              </Text>
+            </Animated.View>
+          </Animated.View>
+        ) : null}
+
+        {/* Web-Only Interactive Rive Showcase Modal (Envelope + Bone-Rigged Companions) */}
+        {riveDemoMode && Platform.OS === 'web' ? (
+          <Animated.View
+            entering={FadeIn.duration(160)}
+            style={styles.overlayBackdrop}
+          >
+            <Pressable
+              style={styles.backdropDismiss}
+              onPress={() => setRiveDemoMode(null)}
+            />
+            <Animated.View
+              entering={ZoomIn.springify().damping(16).stiffness(200)}
+              style={[
+                styles.demoCard,
+                cardShadow,
+                {
+                  backgroundColor: colors.bgCard,
+                  borderColor: colors.accent,
+                  borderRadius: radii.xl,
+                },
+              ]}
+            >
+              <Pressable
+                onPress={() => setRiveDemoMode(null)}
+                style={[styles.detailCloseBtn, { backgroundColor: colors.bgSurface }]}
+              >
+                <X size={16} color={colors.textSecondary} />
+              </Pressable>
+
+              <Text
+                style={[
+                  styles.demoTitle,
+                  { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
+                ]}
+              >
+                {riveDemoMode === 'envelope'
+                  ? '和紙摺紙信封・Rive 抽卡動畫'
+                  : riveDemoMode === 'christmas-penguin'
+                    ? '🎄 聖誕小企鵝・3 節骨骼網格互動'
+                    : '☕ 咖啡柴犬・3 節骨骼網格互動'}
+              </Text>
+              <Text
+                style={[
+                  styles.demoSub,
+                  { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                ]}
+              >
+                {riveDemoMode === 'envelope'
+                  ? '直接點信封或下方按鈕，體驗封蠟爆開＋金箋升起＋紙花粒子'
+                  : '直接點小夥伴身體，或切換下方狀態機看骨骼軟性形變'}
+              </Text>
+
+              <View
+                style={[
+                  styles.demoStage,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderColor: colors.borderSubtle,
+                  },
+                ]}
+              >
+                {riveDemoMode === 'envelope' ? (
+                  <RiveWebPlayer
+                    key="demo-env"
+                    src={ENVELOPE_DRAW_RIV}
+                    stateMachines="State Machine 1"
+                    width={260}
+                    height={260}
+                    interactive
+                    triggers={{ open: demoEnvOpenSeq, reset: demoEnvResetSeq }}
+                  />
+                ) : (
+                  <RiveWebPlayer
+                    key={riveDemoMode}
+                    src={RIVE_COMPANION_SRC[riveDemoMode]}
+                    stateMachines="CompanionSM"
+                    width={240}
+                    height={240}
+                    interactive
+                    booleans={{ isWalking: demoWalking, isNapping: demoNapping }}
+                    triggers={{ tap: demoTapSeq, cheer: demoCheerSeq }}
+                  />
+                )}
+              </View>
+
+              {riveDemoMode === 'envelope' ? (
+                <View style={styles.demoBtnRow}>
+                  <Pressable
+                    onPress={() => setDemoEnvOpenSeq((n) => n + 1)}
+                    style={[
+                      styles.demoActionBtn,
+                      { backgroundColor: colors.accent, borderRadius: radii.pill },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.demoActionText,
+                        { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                      ]}
+                    >
+                      ✨ 拆開信封
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setDemoEnvResetSeq((n) => n + 1)}
+                    style={[
+                      styles.demoActionBtn,
+                      { backgroundColor: colors.bgSurface, borderRadius: radii.pill },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.demoActionText,
+                        { color: colors.textPrimary, fontFamily: fonts.sansMedium },
+                      ]}
+                    >
+                      ↺ 重置封蠟
+                    </Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <View style={styles.demoBtnRow}>
+                  <Pressable
+                    onPress={() => {
+                      setDemoNapping(false);
+                      setDemoWalking((w) => !w);
+                    }}
+                    style={[
+                      styles.demoActionBtn,
+                      {
+                        backgroundColor: demoWalking ? colors.accent : colors.bgSurface,
+                        borderRadius: radii.pill,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.demoActionText,
+                        {
+                          color: demoWalking ? colors.textOnAccent : colors.textPrimary,
+                          fontFamily: fonts.sansBold,
+                          fontWeight: '700',
+                        },
+                      ]}
+                    >
+                      {demoWalking ? '散步中' : '散步'}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setDemoWalking(false);
+                      setDemoNapping((n) => !n);
+                    }}
+                    style={[
+                      styles.demoActionBtn,
+                      {
+                        backgroundColor: demoNapping ? colors.accent : colors.bgSurface,
+                        borderRadius: radii.pill,
+                      },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.demoActionText,
+                        {
+                          color: demoNapping ? colors.textOnAccent : colors.textPrimary,
+                          fontFamily: fonts.sansBold,
+                          fontWeight: '700',
+                        },
+                      ]}
+                    >
+                      {demoNapping ? '打盹中' : '打盹'}
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setDemoTapSeq((n) => n + 1)}
+                    style={[
+                      styles.demoActionBtn,
+                      { backgroundColor: colors.accentSoft, borderRadius: radii.pill },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.demoActionText,
+                        { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                      ]}
+                    >
+                      戳戳跳
+                    </Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setDemoCheerSeq((n) => n + 1)}
+                    style={[
+                      styles.demoActionBtn,
+                      { backgroundColor: colors.accentSoft, borderRadius: radii.pill },
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        styles.demoActionText,
+                        { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                      ]}
+                    >
+                      歡呼 ✦
+                    </Text>
+                  </Pressable>
+                </View>
+              )}
             </Animated.View>
           </Animated.View>
         ) : null}
@@ -1376,5 +1735,88 @@ const styles = StyleSheet.create({
   },
   revealSecondaryText: {
     fontSize: 14,
+  },
+  riveShowcaseBar: {
+    marginTop: 14,
+    paddingTop: 12,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    gap: 8,
+  },
+  riveShowcaseLabel: {
+    fontSize: 11.5,
+  },
+  riveShowcaseChips: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  riveShowcasePill: {
+    borderWidth: 1,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+  },
+  riveShowcasePillText: {
+    fontSize: 12,
+  },
+  riveTapHint: {
+    fontSize: 11.5,
+    marginTop: -6,
+    marginBottom: 8,
+  },
+  ceremonyCard: {
+    width: '100%',
+    maxWidth: 320,
+    borderWidth: 1.5,
+    padding: 20,
+    alignItems: 'center',
+  },
+  ceremonyCaption: {
+    fontSize: 16,
+    marginTop: 6,
+  },
+  demoCard: {
+    width: '100%',
+    maxWidth: 360,
+    borderWidth: 1.5,
+    padding: 22,
+    alignItems: 'center',
+  },
+  demoTitle: {
+    fontSize: 17,
+    textAlign: 'center',
+    marginTop: 6,
+  },
+  demoSub: {
+    fontSize: 12.5,
+    textAlign: 'center',
+    marginTop: 4,
+    marginBottom: 14,
+    lineHeight: 18,
+  },
+  demoStage: {
+    width: 268,
+    height: 268,
+    borderRadius: 24,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+    marginBottom: 16,
+  },
+  demoBtnRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+    width: '100%',
+  },
+  demoActionBtn: {
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    alignItems: 'center',
+  },
+  demoActionText: {
+    fontSize: 13,
   },
 });

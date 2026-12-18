@@ -3,6 +3,7 @@ import { ChevronRight } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   type LayoutChangeEvent,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -21,11 +22,16 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { RiveWebPlayer } from '@/src/components/RiveWebPlayer';
 import { COMPANION_SPRITES } from '@/src/services/companionAssets';
 import {
   COMPANION_BY_ID,
   getUnlockedQuotes,
 } from '@/src/services/companions';
+import {
+  hasRiveCompanion,
+  RIVE_COMPANION_SRC,
+} from '@/src/services/riveAssets';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 import type { CompanionState } from '@/src/types/models';
 import { triggerLightHaptic } from '@/src/utils/haptics';
@@ -99,6 +105,10 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
   const [whisperText, setWhisperText] = useState<string | null>(null);
   const [badgeGlyph, setBadgeGlyph] = useState<string>('♥');
   const [isNapping, setIsNapping] = useState(false);
+  const [isWalking, setIsWalking] = useState(false);
+  const [riveTapSeq, setRiveTapSeq] = useState(0);
+  const [riveCheerSeq, setRiveCheerSeq] = useState(0);
+  const [riveFailed, setRiveFailed] = useState(false);
 
   const quoteCursorRef = useRef(0);
   const whisperTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -111,6 +121,11 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
   const activeDef = activeId ? COMPANION_BY_ID[activeId] : null;
   const activeOwned = activeId ? companionState.owned[activeId] : null;
   const spriteSource = activeId ? COMPANION_SPRITES[activeId] : null;
+  const useRivePuppet = hasRiveCompanion(activeId) && !riveFailed;
+
+  useEffect(() => {
+    setRiveFailed(false);
+  }, [activeId]);
 
   const unlockedQuotes = useMemo(() => {
     if (!activeDef || !activeOwned) return [];
@@ -144,6 +159,8 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
   useEffect(() => {
     if (totalPostsCount > prevPostsCountRef.current && activeId) {
       setIsNapping(false);
+      setIsWalking(false);
+      setRiveCheerSeq((n) => n + 1);
       cancelAnimation(zzzOpacity);
       zzzOpacity.value = 0;
       breathScaleY.value = withTiming(1, { duration: 100 });
@@ -200,6 +217,7 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
     const runBehavior = (behavior: PuppetBehavior) => {
       if (cancelled) return;
       stopSleepFx();
+      setIsWalking(behavior === 'stroll' || behavior === 'dash');
       cancelAnimation(hopY);
       cancelAnimation(tiltDeg);
       cancelAnimation(breathScaleY);
@@ -404,6 +422,7 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
 
   const handleTapPuppet = () => {
     triggerLightHaptic();
+    setRiveTapSeq((n) => n + 1);
 
     if (isNapping) {
       // Adorable startled wake-up hop!
@@ -454,14 +473,26 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
     transform: [{ translateX: posX.value }],
   }));
 
-  const puppetBodyStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: hopY.value + tapJumpY.value },
-      { scaleX: facing.value },
-      { scaleY: breathScaleY.value },
-      { rotate: `${tiltDeg.value + spinDeg.value}deg` },
-    ],
-  }));
+  const puppetBodyStyle = useAnimatedStyle(() => {
+    // When Rive's 3-bone mesh rig drives breathing/waddle/hop on Web,
+    // keep only horizontal facing flip + paperSpin so both engines never double-transform!
+    if (Platform.OS === 'web' && activeId && Boolean(RIVE_COMPANION_SRC[activeId])) {
+      return {
+        transform: [
+          { scaleX: facing.value },
+          { rotate: `${spinDeg.value}deg` },
+        ],
+      };
+    }
+    return {
+      transform: [
+        { translateY: hopY.value + tapJumpY.value },
+        { scaleX: facing.value },
+        { scaleY: breathScaleY.value },
+        { rotate: `${tiltDeg.value + spinDeg.value}deg` },
+      ],
+    };
+  });
 
   const shadowStyle = useAnimatedStyle(() => {
     const lift = Math.max(0, -(hopY.value + tapJumpY.value));
@@ -582,11 +613,25 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
           accessibilityLabel={`${activeDef.name}，輕點互動`}
         >
           <Animated.View style={[styles.spriteFrame, puppetBodyStyle]}>
-            <Image
-              source={spriteSource}
-              style={styles.spriteImage}
-              contentFit="contain"
-            />
+            {useRivePuppet && activeId ? (
+              <View style={styles.riveCanvasOffset}>
+                <RiveWebPlayer
+                  src={RIVE_COMPANION_SRC[activeId]}
+                  stateMachines="CompanionSM"
+                  width={SPRITE_SIZE + 12}
+                  height={SPRITE_SIZE + 12}
+                  booleans={{ isWalking, isNapping }}
+                  triggers={{ tap: riveTapSeq, cheer: riveCheerSeq }}
+                  onError={() => setRiveFailed(true)}
+                />
+              </View>
+            ) : (
+              <Image
+                source={spriteSource}
+                style={styles.spriteImage}
+                contentFit="contain"
+              />
+            )}
           </Animated.View>
         </Pressable>
       </Animated.View>
@@ -659,6 +704,12 @@ const styles = StyleSheet.create({
   spriteFrame: {
     width: SPRITE_SIZE,
     height: SPRITE_SIZE,
+  },
+  riveCanvasOffset: {
+    width: SPRITE_SIZE + 12,
+    height: SPRITE_SIZE + 12,
+    marginLeft: -6,
+    marginTop: -8,
   },
   spriteImage: {
     width: '100%',
