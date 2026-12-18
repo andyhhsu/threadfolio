@@ -4,21 +4,36 @@ import path from 'node:path';
 
 const rootDir = path.resolve(import.meta.dirname, '..');
 const outDir = path.join(rootDir, 'docs', 'app');
+const appJsonPath = path.join(rootDir, 'app.json');
+const originalAppJson = fs.readFileSync(appJsonPath, 'utf8');
 
 console.log('1) Cleaning docs/app ...');
 fs.rmSync(outDir, { recursive: true, force: true });
 
-console.log('2) Exporting Expo Web bundle into docs/app ...');
+console.log('2) Exporting Expo Web bundle into docs/app (with temporary web-only baseUrl) ...');
 const npxCmd = process.platform === 'win32' ? 'npx.cmd' : 'npx';
-execSync(`${npxCmd} expo export --platform web --output-dir docs/app`, {
-  cwd: rootDir,
-  stdio: 'inherit',
-  env: {
-    ...process.env,
-    EXPO_NO_TELEMETRY: '1',
-    CI: '1',
-  },
-});
+try {
+  const parsedConfig = JSON.parse(originalAppJson);
+  parsedConfig.expo = parsedConfig.expo || {};
+  parsedConfig.expo.experiments = {
+    ...(parsedConfig.expo.experiments || {}),
+    baseUrl: '/threadfolio/app',
+  };
+  fs.writeFileSync(appJsonPath, JSON.stringify(parsedConfig, null, 2) + '\n', 'utf8');
+
+  execSync(`${npxCmd} expo export --platform web --output-dir docs/app`, {
+    cwd: rootDir,
+    stdio: 'inherit',
+    env: {
+      ...process.env,
+      EXPO_NO_TELEMETRY: '1',
+      CI: '1',
+    },
+  });
+} finally {
+  // Always restore pure app.json so Android/iOS OTA builds never inherit Web baseUrl!
+  fs.writeFileSync(appJsonPath, originalAppJson, 'utf8');
+}
 
 console.log('3) Injecting PWA metadata, Apple icons, and Noto TC fonts into docs/app/index.html ...');
 const indexPath = path.join(outDir, 'index.html');

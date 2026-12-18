@@ -7,6 +7,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { UndoToast } from '@/src/components/UndoToast';
+import { useAutoOtaUpdate } from '@/src/hooks/useAutoOtaUpdate';
 import { useClipboardWatcher } from '@/src/hooks/useClipboardWatcher';
 import { NativeShareBridge } from '@/src/hooks/useNativeShareBridge';
 import { usePwaInstall } from '@/src/hooks/usePwaInstall';
@@ -30,6 +31,7 @@ function AppShell() {
   const quickSavePost = useAppStore((s) => s.quickSavePost);
   const checkpointDatabase = useAppStore((s) => s.checkpointDatabase);
   useClipboardWatcher();
+  useAutoOtaUpdate();
   usePwaInstall();
 
   // Flush SQLite WAL into main DB file when backgrounded so Android Auto Backup stays 100% up-to-date
