@@ -281,7 +281,7 @@ export default function FeedScreen() {
 
   const handleRetryParse = useCallback(
     (postId: string) => {
-      void refetchPostMetadata(postId);
+      void refetchPostMetadata(postId, true);
     },
     [refetchPostMetadata]
   );
@@ -761,18 +761,113 @@ export default function FeedScreen() {
                 : '你的 Threads 專屬剪貼簿'}
       </Text>
 
-      <Text
-        style={[
-          styles.emptySub,
-          { color: colors.textSecondary, fontFamily: fonts.sansRegular },
-        ]}
-      >
-        {hasActiveFilters
-          ? '試著更換搜尋字詞，或清除目前的標籤、筆記與作者篩選條件。'
-          : counts.all === 0
-            ? '在 Threads 點「小飛機 → 分享 → 脆箋」或複製連結即可秒存；點卡片直接回原文，右滑精選、左滑歸檔。'
+      {!hasActiveFilters && counts.all === 0 ? (
+        <View
+          style={[
+            styles.onboardingCard,
+            cardShadow,
+            {
+              backgroundColor: colors.bgCard,
+              borderColor: colors.borderSubtle,
+              borderRadius: radii.lg,
+            },
+          ]}
+        >
+          {(Platform.OS === 'web'
+            ? [
+                {
+                  step: '1',
+                  title: '複製 Threads 貼文連結',
+                  desc: '點右上角「＋ 收連結」，或拖曳設定頁書籤工具列一鍵收文',
+                },
+                {
+                  step: '2',
+                  title: '加上 #標籤 自動分類歸檔',
+                  desc: '幫好文貼上標籤或寫筆記，日後搜尋內文與作者一秒找到',
+                },
+                {
+                  step: '3',
+                  title: '集紙箋折出紙藝小夥伴',
+                  desc: '每次收藏、歸檔與翻舊藏都能集紙箋，解鎖 15 隻和紙夥伴陪讀',
+                },
+              ]
+            : [
+                {
+                  step: '1',
+                  title: '在 Threads 點「小飛機 → 分享 → 脆箋」',
+                  desc: '免登入、免切出畫面，3 秒直接存進你的手機本機書庫',
+                },
+                {
+                  step: '2',
+                  title: '套用 #標籤 自動歸檔整理',
+                  desc: '點卡片回原文、右滑精選、左滑歸檔，長按可寫筆記與做書摘卡',
+                },
+                {
+                  step: '3',
+                  title: '集紙箋折出紙藝小夥伴',
+                  desc: '每次收藏與整理都能集紙箋，解鎖 15 隻和紙夥伴在搜尋列上散步',
+                },
+              ]
+          ).map((item, idx) => (
+            <View
+              key={item.step}
+              style={[
+                styles.onboardingRow,
+                idx > 0 && {
+                  borderTopWidth: StyleSheet.hairlineWidth,
+                  borderTopColor: colors.borderSubtle,
+                  paddingTop: 10,
+                },
+              ]}
+            >
+              <View
+                style={[
+                  styles.onboardingBadge,
+                  { backgroundColor: colors.accentSoft },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.onboardingBadgeText,
+                    { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                  ]}
+                >
+                  {item.step}
+                </Text>
+              </View>
+              <View style={styles.onboardingTextWrap}>
+                <Text
+                  style={[
+                    styles.onboardingStepTitle,
+                    { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
+                  ]}
+                >
+                  {item.title}
+                </Text>
+                <Text
+                  style={[
+                    styles.onboardingStepDesc,
+                    { color: colors.textSecondary, fontFamily: fonts.sansRegular },
+                  ]}
+                >
+                  {item.desc}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : (
+        <Text
+          style={[
+            styles.emptySub,
+            { color: colors.textSecondary, fontFamily: fonts.sansRegular },
+          ]}
+        >
+          {hasActiveFilters
+            ? '試著更換搜尋字詞，或清除目前的標籤、筆記與作者篩選條件。'
             : '可以切換到「全部」回顧既有文章，或從 Threads 分享新靈感。'}
-      </Text>
+        </Text>
+      )}
 
       <View style={styles.emptyActions}>
         {hasActiveFilters ? (
@@ -893,7 +988,7 @@ export default function FeedScreen() {
           onToggleArchive={(p) =>
             setPostStatus(p.id, p.status === 'archived' ? 'inbox' : 'archived', true)
           }
-          onRefetchMetadata={refetchPostMetadata}
+          onRefetchMetadata={(postId) => refetchPostMetadata(postId, true)}
           onDeletePost={deletePost}
           onCopiedLink={(msg) =>
             showToast({ message: msg || '已複製 Threads 原文連結' })
@@ -1139,11 +1234,47 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
   },
   emptyWrap: {
-    paddingHorizontal: 28,
-    paddingTop: 52,
+    paddingHorizontal: 24,
+    paddingTop: 32,
     paddingBottom: 40,
     alignItems: 'center',
     gap: 10,
+  },
+  onboardingCard: {
+    width: '100%',
+    maxWidth: 420,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 13,
+    gap: 10,
+    marginTop: 4,
+  },
+  onboardingRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 11,
+  },
+  onboardingBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 1,
+  },
+  onboardingBadgeText: {
+    fontSize: 12,
+  },
+  onboardingTextWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  onboardingStepTitle: {
+    fontSize: 13.5,
+  },
+  onboardingStepDesc: {
+    fontSize: 12.2,
+    lineHeight: 17.5,
   },
   emptyIconBox: {
     width: 64,

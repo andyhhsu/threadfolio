@@ -302,27 +302,50 @@ export const PostCard = React.memo(function PostCard({
             >
               {post.parseStatus === 'pending'
                 ? '正在擷取 Threads 貼文摘錄…'
-                : '未能自動擷取預覽文字，點擊卡片可直接至 Threads 閱讀原文，或長按手動補記重點。'}
+                : Platform.OS === 'web'
+                  ? '網頁版無法直接抓取 Threads 預覽，點擊卡片可讀原文，或一鍵補記重點。'
+                  : '未能自動擷取預覽文字，點擊卡片可直接至 Threads 閱讀原文，或重試／手動補記重點。'}
             </Text>
-            {post.parseStatus === 'failed' ? (
-              <Pressable
-                onPress={() => onRetryParse(post.id)}
-                hitSlop={8}
-                style={[
-                  styles.retryBtn,
-                  { backgroundColor: colors.bgCard, borderRadius: radii.pill },
-                ]}
-              >
-                <RefreshCw size={12} color={colors.accent} />
-                <Text
+            {post.parseStatus !== 'pending' ? (
+              <View style={styles.fallbackActions}>
+                {Platform.OS !== 'web' ? (
+                  <Pressable
+                    onPress={() => onRetryParse(post.id)}
+                    hitSlop={8}
+                    style={[
+                      styles.retryBtn,
+                      { backgroundColor: colors.bgCard, borderRadius: radii.pill },
+                    ]}
+                  >
+                    <RefreshCw size={12} color={colors.accent} />
+                    <Text
+                      style={[
+                        styles.retryText,
+                        { color: colors.accent, fontFamily: fonts.sansMedium },
+                      ]}
+                    >
+                      重新擷取
+                    </Text>
+                  </Pressable>
+                ) : null}
+                <Pressable
+                  onPress={() => onLongPressCard(post)}
+                  hitSlop={8}
                   style={[
-                    styles.retryText,
-                    { color: colors.accent, fontFamily: fonts.sansMedium },
+                    styles.retryBtn,
+                    { backgroundColor: colors.bgCard, borderRadius: radii.pill },
                   ]}
                 >
-                  重試
-                </Text>
-              </Pressable>
+                  <Text
+                    style={[
+                      styles.retryText,
+                      { color: colors.textPrimary, fontFamily: fonts.sansMedium },
+                    ]}
+                  >
+                    補記摘錄
+                  </Text>
+                </Pressable>
+              </View>
             ) : null}
           </View>
         )}
@@ -584,15 +607,17 @@ const styles = StyleSheet.create({
   fallbackBox: {
     padding: 12,
     borderWidth: 1,
+    gap: 8,
+  },
+  fallbackActions: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 10,
+    flexWrap: 'wrap',
+    gap: 8,
   },
   fallbackText: {
     fontSize: 13,
     lineHeight: 19,
-    flex: 1,
   },
   retryBtn: {
     flexDirection: 'row',

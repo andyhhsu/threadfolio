@@ -125,4 +125,5 @@ export interface AppPreferences {
   openLinkBehavior: OpenLinkBehavior;
   hasDismissedGestureHint?: boolean;
   companionsEnabled?: boolean;
+  hasPromptedStoreReview?: boolean;
 }

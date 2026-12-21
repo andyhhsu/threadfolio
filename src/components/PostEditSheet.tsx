@@ -81,10 +81,18 @@ export function PostEditSheet({
     if (!post) return;
     setNoteDraft(post.note);
     setContentDraft(post.contentText);
-    setEditingExcerpt(false);
+    setEditingExcerpt(post.contentText.trim().length === 0);
     setNewTagInput('');
     setConfirmingDelete(false);
   }, [post?.id]);
+
+  // Keep draft synced when a background or manual metadata refetch populates contentText
+  useEffect(() => {
+    if (!post) return;
+    if (post.contentText && !contentDraft.trim()) {
+      setContentDraft(post.contentText);
+    }
+  }, [post?.contentText]);
 
   if (!post) return null;
 
@@ -142,6 +150,23 @@ export function PostEditSheet({
       await onRefetchMetadata(post.id);
     } finally {
       setIsRefetching(false);
+    }
+  };
+
+  const handlePasteExcerptFromClipboard = async () => {
+    try {
+      const clip = (await Clipboard.getStringAsync()).trim();
+      if (!clip) {
+        onCopiedLink('剪貼簿目前沒有文字內容');
+        return;
+      }
+      setEditingExcerpt(true);
+      setContentDraft(clip);
+      await onSaveContent(post.id, clip);
+      triggerLightHaptic();
+      onCopiedLink('已貼上並儲存貼文摘錄');
+    } catch {
+      onCopiedLink('無法讀取剪貼簿，請直接手動貼上');
     }
   };
 
@@ -466,20 +491,36 @@ export function PostEditSheet({
                     </Text>
                   </Pressable>
                   <Pressable
-                    onPress={() => void handleRefetch()}
-                    disabled={isRefetching}
+                    onPress={() => void handlePasteExcerptFromClipboard()}
                     style={styles.textLinkBtn}
                   >
-                    <RefreshCw size={13} color={colors.accent} />
+                    <FileText size={12.5} color={colors.accent} />
                     <Text
                       style={[
                         styles.textLink,
                         { color: colors.accent, fontFamily: fonts.sansMedium },
                       ]}
                     >
-                      {isRefetching ? '擷取中…' : '重新擷取'}
+                      貼上摘錄
                     </Text>
                   </Pressable>
+                  {Platform.OS !== 'web' ? (
+                    <Pressable
+                      onPress={() => void handleRefetch()}
+                      disabled={isRefetching}
+                      style={styles.textLinkBtn}
+                    >
+                      <RefreshCw size={13} color={colors.accent} />
+                      <Text
+                        style={[
+                          styles.textLink,
+                          { color: colors.accent, fontFamily: fonts.sansMedium },
+                        ]}
+                      >
+                        {isRefetching ? '擷取中…' : '重新擷取'}
+                      </Text>
+                    </Pressable>
+                  ) : null}
                   <Pressable
                     onPress={() => setEditingExcerpt((prev) => !prev)}
                     style={styles.textLinkBtn}

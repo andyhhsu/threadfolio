@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
@@ -16,6 +17,7 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Star,
   Sun,
   Trash2,
   Upload,
@@ -44,6 +46,7 @@ import {
   checkAndApplyOtaUpdate,
   getOtaChannelInfo,
 } from '@/src/services/otaUpdate';
+import { openStoreRatingPage } from '@/src/services/storeReview';
 import { useAppStore } from '@/src/store/useAppStore';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 import type { OpenLinkBehavior, ThemePreference } from '@/src/types/models';
@@ -192,12 +195,28 @@ export default function SettingsScreen() {
   };
 
   const handleContactDeveloper = async () => {
-    const subject = encodeURIComponent(`脆箋 v${APP_VERSION} 使用回饋`);
-    const mailUrl = `mailto:forgeminipro4159@gmail.com?subject=${subject}`;
+    const supportEmail = 'forgeminipro4159@gmail.com';
+    const subject = encodeURIComponent(`脆箋 v${APP_VERSION} 問題回報與建議`);
+    const platformLabel = `${Platform.OS} ${String(Platform.Version ?? '')}`.trim();
+    const body = encodeURIComponent(
+      `你好，我想回報／建議以下事項：\n\n（請在此輸入你的使用心得、遇到的問題或希望新增的功能）\n\n---\n裝置參考資訊（協助除錯，不含任何個人貼文）：\n• App 版本：v${APP_VERSION}\n• 系統平台：${platformLabel}\n• 本機收藏：${counts.all} 篇・${tags.length} 個標籤\n`
+    );
+    const mailUrl = `mailto:${supportEmail}?subject=${subject}&body=${body}`;
     try {
       await Linking.openURL(mailUrl);
     } catch {
-      showToast({ message: '找不到郵件應用程式，可至商店頁留言回饋' });
+      await Clipboard.setStringAsync(supportEmail);
+      showToast({
+        message: `找不到郵件 App，已複製信箱 ${supportEmail} 到剪貼簿`,
+      });
+    }
+  };
+
+  const handleRateApp = async () => {
+    triggerLightHaptic();
+    const result = await openStoreRatingPage();
+    if (result === 'failed') {
+      showToast({ message: '暫時無法開啟商店頁面，感謝你的支持！' });
     }
   };
 
@@ -575,9 +594,17 @@ export default function SettingsScreen() {
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
             <ActionRow
               icon={<Mail size={17} color={colors.textSecondary} />}
-              title="問題回報與建議"
-              subtitle="有任何使用問題或功能許願，歡迎寫信告訴開發者"
+              title="問題回報與功能許願"
+              subtitle="自動帶入版本資訊，寫信告訴開發者我們會盡快修正"
               onPress={() => void handleContactDeveloper()}
+            />
+            <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
+            <ActionRow
+              icon={<Star size={17} color={colors.star} />}
+              title="喜歡脆箋嗎？到 Google Play 鼓勵我們"
+              subtitle="你的 5 星好評與留言是獨立開發者持續更新的最大動力"
+              trailing={<ExternalLink size={15} color={colors.textMuted} />}
+              onPress={() => void handleRateApp()}
             />
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
             <ActionRow

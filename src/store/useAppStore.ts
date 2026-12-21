@@ -12,6 +12,7 @@ import {
   REVISIT_MIN_AGE_MS,
 } from '@/src/services/companions';
 import { getSampleSeedItems } from '@/src/services/samplePosts';
+import { requestGentleStoreReview } from '@/src/services/storeReview';
 import { fetchThreadsMetadata } from '@/src/services/threadsParser';
 import { extractHashtags, parseThreadsUrl } from '@/src/services/threadsUrl';
 import type {
@@ -98,7 +99,7 @@ interface AppState {
     source?: 'share' | 'clipboard' | 'manual',
     options?: { contentText?: string }
   ) => Promise<CaptureResult>;
-  refetchPostMetadata: (postId: string) => Promise<void>;
+  refetchPostMetadata: (postId: string, manualTrigger?: boolean) => Promise<void>;
   toggleStarPost: (postId: string) => Promise<void>;
   setPostStatus: (postId: string, status: PostStatus, withUndo?: boolean) => Promise<void>;
   updatePostNote: (postId: string, note: string) => Promise<void>;
@@ -374,10 +375,22 @@ export const useAppStore = create<AppState>((set, get) => ({
       void get().refetchPostMetadata(post.id);
     }
 
+    // Gentle one-time native store review prompt on saving the 5th post
+    if (
+      !isWebRuntime &&
+      !get().preferences.hasPromptedStoreReview &&
+      get().counts.all >= 5
+    ) {
+      void get().updatePreferences({ hasPromptedStoreReview: true });
+      setTimeout(() => {
+        void requestGentleStoreReview();
+      }, 1800);
+    }
+
     return { ok: true, post, isDuplicate: false };
   },
 
-  refetchPostMetadata: async (postId) => {
+  refetchPostMetadata: async (postId, manualTrigger = false) => {
     const repo = getRepository();
     const existing = await repo.getPostById(postId);
     if (!existing) return;
@@ -400,6 +413,23 @@ export const useAppStore = create<AppState>((set, get) => ({
     });
 
     await get().refreshAll();
+    const refreshed = await repo.getPostById(postId);
+    if (refreshed && get().editingPost?.id === postId) {
+      set({ editingPost: refreshed });
+    }
+
+    if (manualTrigger) {
+      if (metadata.succeeded && (metadata.contentText || metadata.thumbnailUrl)) {
+        triggerSuccessHaptic();
+        set({ undoToast: { message: '已重新擷取 Threads 貼文預覽' } });
+      } else {
+        set({
+          undoToast: {
+            message: '暫時無法自動抓取預覽，可直接點「貼上摘錄」手動補記重點',
+          },
+        });
+      }
+    }
   },
 
   toggleStarPost: async (postId) => {
@@ -633,6 +663,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     const repo = getRepository();
     const saved = await repo.saveCompanionState(outcome.nextState);
     set({ companionState: saved });
+
+    // Gentle one-time native store review prompt after drawing the 2nd companion
+    if (
+      !isWebRuntime &&
+      !get().preferences.hasPromptedStoreReview &&
+      saved.drawsCount >= 2
+    ) {
+      void get().updatePreferences({ hasPromptedStoreReview: true });
+      setTimeout(() => {
+        void requestGentleStoreReview();
+      }, 2600);
+    }
+
     return { ...outcome, nextState: saved };
   },
 
