@@ -1,4 +1,5 @@
 import { extractHashtags, parseThreadsUrl } from '@/src/services/threadsUrl';
+import { cleanAuthorDisplayName } from '@/src/utils/authorDisplay';
 
 export interface ParsedThreadsMetadata {
   authorHandle: string;
@@ -64,15 +65,16 @@ function cleanAuthorTitle(ogTitle: string | null, fallbackHandle: string): {
     return { authorName: null, authorHandle: fallbackHandle };
   }
 
-  // Common Threads formats:
+  // Common Threads formats (English & Chinese, ASCII & full-width parentheses):
   // "Display Name (@handle) on Threads"
-  // "Display Name (@handle) • Threads"
+  // "Threads 上的 Victor Coo（@victorcoo_lvup）"
   // "@handle on Threads"
-  const parenMatch = ogTitle.match(/^(.+?)\s*\(@([A-Za-z0-9._]+)\)/);
+  const parenMatch = ogTitle.match(/^(.+?)\s*[（(]@([A-Za-z0-9._]+)[）)]/);
   if (parenMatch) {
+    const handle = parenMatch[2].toLowerCase();
     return {
-      authorName: parenMatch[1].trim() || null,
-      authorHandle: parenMatch[2].toLowerCase(),
+      authorName: cleanAuthorDisplayName(parenMatch[1], handle),
+      authorHandle: handle,
     };
   }
 
@@ -84,19 +86,10 @@ function cleanAuthorTitle(ogTitle: string | null, fallbackHandle: string): {
     };
   }
 
-  const stripped = ogTitle
-    .replace(/\s*(?:on Threads|•\s*Threads|\|\s*Threads).*$/i, '')
-    .trim();
-
-  if (
-    !stripped ||
-    stripped.toLowerCase() === 'threads' ||
-    stripped.toLowerCase().includes('log in')
-  ) {
-    return { authorName: null, authorHandle: fallbackHandle };
-  }
-
-  return { authorName: stripped, authorHandle: fallbackHandle };
+  return {
+    authorName: cleanAuthorDisplayName(ogTitle, fallbackHandle),
+    authorHandle: fallbackHandle,
+  };
 }
 
 function cleanPostDescription(raw: string | null): string {

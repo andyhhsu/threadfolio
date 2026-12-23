@@ -30,6 +30,7 @@ import { openThreadsPost } from '@/src/services/openThreads';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 import { TAG_PALETTE } from '@/src/theme/tokens';
 import type { SavedPost, TagColorKey, TagWithCount } from '@/src/types/models';
+import { cleanAuthorDisplayName } from '@/src/utils/authorDisplay';
 import { triggerLightHaptic } from '@/src/utils/haptics';
 
 interface PostEditSheetProps {
@@ -126,8 +127,9 @@ export function PostEditSheet({
   };
 
   const handleCopyExcerpt = async () => {
-    const author = post.authorName
-      ? `${post.authorName} (@${post.authorHandle})`
+    const cleanName = cleanAuthorDisplayName(post.authorName, post.authorHandle);
+    const author = cleanName
+      ? `${cleanName} (@${post.authorHandle})`
       : `@${post.authorHandle}`;
     const parts: string[] = [`【${author}】`];
     const body = (editingExcerpt ? contentDraft : post.contentText).trim();
@@ -222,7 +224,10 @@ export function PostEditSheet({
                   { color: colors.textMuted, fontFamily: fonts.sansRegular },
                 ]}
               >
-                {post.authorName ? `${post.authorName} · ` : ''}@{post.authorHandle}
+                {(() => {
+                  const cleanName = cleanAuthorDisplayName(post.authorName, post.authorHandle);
+                  return cleanName ? `${cleanName} · @${post.authorHandle}` : `@${post.authorHandle}`;
+                })()}
               </Text>
             </View>
 

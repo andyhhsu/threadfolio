@@ -23,9 +23,14 @@ import { TagPill } from '@/src/components/TagPill';
 import { formatRelativeTimeZh } from '@/src/services/threadsUrl';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 import type { SavedPost } from '@/src/types/models';
+import {
+  cleanAuthorDisplayName,
+  getAuthorMonogram,
+} from '@/src/utils/authorDisplay';
 
 interface PostCardProps {
   post: SavedPost;
+  highlightQuery?: string;
   onPressCard: (post: SavedPost) => void;
   onLongPressCard: (post: SavedPost) => void;
   onToggleStar: (post: SavedPost) => void;
@@ -38,13 +43,50 @@ interface PostCardProps {
 const SWIPE_THRESHOLD = 78;
 const MAX_SWIPE = 112;
 
-function getMonogram(handle: string, name: string | null): string {
-  const source = (name || handle || 'T').replace(/^@/, '').trim();
-  return source.slice(0, 1).toUpperCase();
+function renderHighlightedText(
+  text: string,
+  query: string | undefined,
+  highlightBg: string,
+  highlightColor: string
+): React.ReactNode {
+  const raw = (query ?? '').trim();
+  if (!raw || !text) return text;
+
+  const tokens = raw
+    .split(/\s+/)
+    .map((t) => t.replace(/^[#@]+/, '').trim())
+    .filter((t) => t.length > 0);
+  if (tokens.length === 0) return text;
+
+  const escaped = tokens
+    .map((t) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+    .sort((a, b) => b.length - a.length);
+  const regex = new RegExp(`(${escaped.join('|')})`, 'gi');
+  const parts = text.split(regex);
+  if (parts.length <= 1) return text;
+
+  const lowerTokens = new Set(tokens.map((t) => t.toLowerCase()));
+  return parts.map((part, idx) =>
+    lowerTokens.has(part.toLowerCase()) ? (
+      <Text
+        key={idx}
+        style={{
+          backgroundColor: highlightBg,
+          color: highlightColor,
+          fontWeight: '700',
+        }}
+      >
+        {part}
+      </Text>
+    ) : (
+      part
+    )
+  );
 }
 
 export const PostCard = React.memo(function PostCard({
   post,
+  highlightQuery,
   onPressCard,
   onLongPressCard,
   onToggleStar,
@@ -113,6 +155,8 @@ export const PostCard = React.memo(function PostCard({
   const isLongText = post.contentText.length > 140 || post.contentText.split('\n').length > 4;
   const relativeTime = formatRelativeTimeZh(post.createdAt);
   const isArchived = post.status === 'archived';
+  const cleanName = cleanAuthorDisplayName(post.authorName, post.authorHandle);
+  const monogram = getAuthorMonogram(post.authorName, post.authorHandle);
 
   const cardBody = (
     <Animated.View style={cardAnimatedStyle}>
@@ -171,7 +215,7 @@ export const PostCard = React.memo(function PostCard({
                     { color: colors.accent, fontFamily: fonts.serifBold, fontWeight: '700' },
                   ]}
                 >
-                  {getMonogram(post.authorHandle, post.authorName)}
+                  {monogram}
                 </Text>
               </View>
             )}
@@ -184,7 +228,12 @@ export const PostCard = React.memo(function PostCard({
                   { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
                 ]}
               >
-                {post.authorName || `@${post.authorHandle}`}
+                {renderHighlightedText(
+                  cleanName || `@${post.authorHandle}`,
+                  highlightQuery,
+                  colors.accentSoft,
+                  colors.accent
+                )}
               </Text>
               <Text
                 numberOfLines={1}
@@ -263,7 +312,12 @@ export const PostCard = React.memo(function PostCard({
                 { color: colors.textPrimary, fontFamily: fonts.sansRegular },
               ]}
             >
-              {post.contentText}
+              {renderHighlightedText(
+                post.contentText,
+                highlightQuery,
+                colors.accentSoft,
+                colors.accent
+              )}
             </Text>
             {isLongText ? (
               <Pressable
@@ -390,7 +444,12 @@ export const PostCard = React.memo(function PostCard({
                 { color: colors.textSecondary, fontFamily: fonts.serifRegular },
               ]}
             >
-              {post.note.trim()}
+              {renderHighlightedText(
+                post.note.trim(),
+                highlightQuery,
+                colors.accentSoft,
+                colors.accent
+              )}
             </Text>
           </View>
         ) : null}

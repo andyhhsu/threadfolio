@@ -23,6 +23,10 @@ import { useAppStore } from '@/src/store/useAppStore';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 import { getTagSwatch, TAG_PALETTE } from '@/src/theme/tokens';
 import type { TagColorKey, TagWithCount } from '@/src/types/models';
+import {
+  cleanAuthorDisplayName,
+  getAuthorMonogram,
+} from '@/src/utils/authorDisplay';
 import { triggerSelectionHaptic } from '@/src/utils/haptics';
 
 type IndexSection = 'tags' | 'authors';
@@ -391,7 +395,7 @@ export default function ExploreScreen() {
                         { color: colors.accent, fontFamily: fonts.serifBold, fontWeight: '700' },
                       ]}
                     >
-                      {(author.authorName || author.authorHandle).slice(0, 1).toUpperCase()}
+                      {getAuthorMonogram(author.authorName, author.authorHandle)}
                     </Text>
                   </View>
 
@@ -403,7 +407,8 @@ export default function ExploreScreen() {
                         { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
                       ]}
                     >
-                      {author.authorName || `@${author.authorHandle}`}
+                      {cleanAuthorDisplayName(author.authorName, author.authorHandle) ||
+                        `@${author.authorHandle}`}
                     </Text>
                     <Text
                       numberOfLines={1}

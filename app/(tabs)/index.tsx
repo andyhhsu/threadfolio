@@ -290,6 +290,7 @@ export default function FeedScreen() {
     ({ item }: { item: SavedPost }) => (
       <PostCard
         post={item}
+        highlightQuery={searchQuery}
         onPressCard={handlePressCard}
         onLongPressCard={handleLongPressCard}
         onToggleStar={handleToggleStar}
@@ -300,6 +301,7 @@ export default function FeedScreen() {
       />
     ),
     [
+      searchQuery,
       handlePressCard,
       handleLongPressCard,
       handleToggleStar,
@@ -308,6 +310,10 @@ export default function FeedScreen() {
       handlePressTag,
       handleRetryParse,
     ]
+  );
+
+  const visibleQuickTags = tags.filter(
+    (t) => t.postCount > 0 || t.id === selectedTagId
   );
 
   const hasSortOrNoteFilter = sortBy !== 'newest' || notesOnly;
@@ -621,14 +627,14 @@ export default function FeedScreen() {
         ) : null}
       </ScrollView>
 
-      {/* Quick Tag Filter Bar */}
-      {tags.length > 0 ? (
+      {/* Quick Tag Filter Bar (hides 0-post tags on home feed; manage all tags in Index) */}
+      {visibleQuickTags.length > 0 ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.tagFilterRow}
         >
-          {tags.slice(0, 14).map((tag) => (
+          {visibleQuickTags.slice(0, 14).map((tag) => (
             <TagPill
               key={tag.id}
               label={tag.name}
@@ -1077,15 +1083,15 @@ const styles = StyleSheet.create({
     paddingBottom: 96,
   },
   listHeader: {
-    paddingTop: 12,
-    paddingBottom: 4,
+    paddingTop: 6,
+    paddingBottom: 2,
   },
   masthead: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 18,
-    paddingBottom: 10,
+    paddingBottom: 4,
   },
   brandCluster: {
     flexDirection: 'row',
@@ -1127,10 +1133,10 @@ const styles = StyleSheet.create({
     marginHorizontal: 16,
     paddingLeft: 14,
     paddingRight: 8,
-    paddingVertical: 7,
+    paddingVertical: 6,
     borderWidth: 1,
     gap: 8,
-    marginBottom: 11,
+    marginBottom: 8,
   },
   searchInput: {
     flex: 1,
@@ -1176,7 +1182,7 @@ const styles = StyleSheet.create({
   statusTabsRow: {
     paddingHorizontal: 16,
     gap: 8,
-    paddingBottom: 11,
+    paddingBottom: 8,
   },
   statusTab: {
     flexDirection: 'row',

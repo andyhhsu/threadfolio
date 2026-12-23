@@ -19,7 +19,7 @@ import {
 } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COMPANION_IMAGES } from '@/src/services/companionAssets';
+import { COMPANION_IMAGES, COMPANION_SPRITES } from '@/src/services/companionAssets';
 import {
   COMPANION_BY_ID,
   COMPANION_CATALOG,
@@ -435,7 +435,30 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                       />
                     ) : (
                       <View style={styles.lockedInner}>
-                        <Lock size={18} color={colors.textMuted} strokeWidth={1.8} />
+                        {COMPANION_SPRITES[item.id] ? (
+                          <Image
+                            source={COMPANION_SPRITES[item.id]}
+                            style={[
+                              styles.lockedSilhouette,
+                              { opacity: isDark ? 0.24 : 0.26 },
+                            ]}
+                            contentFit="contain"
+                            tintColor={isDark ? '#787066' : '#8C8174'}
+                          />
+                        ) : null}
+                        <View
+                          style={[
+                            styles.lockedBadge,
+                            {
+                              backgroundColor: isDark
+                                ? 'rgba(22, 20, 18, 0.72)'
+                                : 'rgba(250, 247, 242, 0.82)',
+                              borderColor: colors.borderSubtle,
+                            },
+                          ]}
+                        >
+                          <Lock size={13} color={colors.textMuted} strokeWidth={2} />
+                        </View>
                       </View>
                     )}
 
@@ -1154,6 +1177,20 @@ const styles = StyleSheet.create({
   },
   lockedInner: {
     flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 10,
+  },
+  lockedSilhouette: {
+    width: '86%',
+    height: '86%',
+  },
+  lockedBadge: {
+    position: 'absolute',
+    width: 26,
+    height: 26,
+    borderRadius: 13,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: 'center',
     justifyContent: 'center',
   },

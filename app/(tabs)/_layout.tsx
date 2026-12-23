@@ -1,7 +1,7 @@
 import { Tabs } from 'expo-router';
 import { Bookmark, SlidersHorizontal, Tags } from 'lucide-react-native';
 import React from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 
@@ -31,7 +31,9 @@ function TabIconWrap({
 export default function TabsLayout() {
   const { colors, fonts } = useEditorialTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const bottomPad = Math.max(insets.bottom, 12);
+  const wideHorizontalPad = width > 640 ? Math.round((width - 520) / 2) : 0;
 
   return (
     <Tabs
@@ -58,6 +60,7 @@ export default function TabsLayout() {
           height: 64 + bottomPad,
           paddingTop: 7,
           paddingBottom: bottomPad,
+          paddingHorizontal: wideHorizontalPad,
         },
       }}
     >
