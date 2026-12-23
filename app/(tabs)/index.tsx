@@ -31,14 +31,20 @@ import { PostCard } from '@/src/components/PostCard';
 import { PostEditSheet } from '@/src/components/PostEditSheet';
 import { QuickSaveBar } from '@/src/components/QuickSaveBar';
 import { RevisitCapsuleModal } from '@/src/components/RevisitCapsuleModal';
+import { SecretCompanionUnlockModal } from '@/src/components/SecretCompanionUnlockModal';
 import { ShareCardModal, type ShareCardTarget } from '@/src/components/ShareCardModal';
 import { StrollingCompanion } from '@/src/components/StrollingCompanion';
 import { TagPill } from '@/src/components/TagPill';
+import type { CompanionDefinition } from '@/src/services/companions';
 import { openThreadsPost } from '@/src/services/openThreads';
 import { useAppStore } from '@/src/store/useAppStore';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 import type { FeedTab, SavedPost, SortOrder } from '@/src/types/models';
-import { triggerLightHaptic, triggerSelectionHaptic } from '@/src/utils/haptics';
+import {
+  triggerLightHaptic,
+  triggerSelectionHaptic,
+  triggerSuccessHaptic,
+} from '@/src/utils/haptics';
 
 const APP_ICON = require('@/assets/images/icon.png');
 
@@ -63,8 +69,11 @@ export default function FeedScreen() {
     pointsAwarded: number;
   } | null>(null);
   const [shareCardTarget, setShareCardTarget] = useState<ShareCardTarget | null>(null);
+  const [secretUnlocked, setSecretUnlocked] = useState<CompanionDefinition | null>(null);
   const searchInputRef = useRef<React.ComponentRef<typeof TextInput> | null>(null);
   const handledWebQueryRef = useRef(false);
+  const logoTapCountRef = useRef(0);
+  const logoTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const posts = useAppStore((s) => s.posts);
   const counts = useAppStore((s) => s.counts);
@@ -115,6 +124,7 @@ export default function FeedScreen() {
   const isCompanionModalOpen = useAppStore((s) => s.isCompanionModalOpen);
   const setCompanionModalOpen = useAppStore((s) => s.setCompanionModalOpen);
   const drawCompanion = useAppStore((s) => s.drawCompanion);
+  const unlockEasterEggCompanion = useAppStore((s) => s.unlockEasterEggCompanion);
   const setActiveCompanion = useAppStore((s) => s.setActiveCompanion);
   const recordPostRevisit = useAppStore((s) => s.recordPostRevisit);
   const pickRandomRevisitPost = useAppStore((s) => s.pickRandomRevisitPost);
@@ -125,6 +135,46 @@ export default function FeedScreen() {
   const updatePreferences = useAppStore((s) => s.updatePreferences);
   const showToast = useAppStore((s) => s.showToast);
   const seedSamplePosts = useAppStore((s) => s.seedSamplePosts);
+
+  const handleTapBrandLogo = useCallback(() => {
+    if (logoTapTimerRef.current) clearTimeout(logoTapTimerRef.current);
+    const nextCount = logoTapCountRef.current + 1;
+    logoTapCountRef.current = nextCount;
+
+    if (nextCount >= 5 && nextCount < 7) {
+      triggerLightHaptic();
+    }
+
+    if (nextCount >= 7) {
+      logoTapCountRef.current = 0;
+      void unlockEasterEggCompanion().then((res) => {
+        if (!res) return;
+        if (res.alreadyUnlocked) {
+          triggerLightHaptic();
+          showToast({
+            message: `${res.companion.name}「${res.companion.nickname}」已解鎖，可於小夥伴圖鑑查看`,
+          });
+          return;
+        }
+        triggerSuccessHaptic();
+        if (!companionsEnabled) {
+          void updatePreferences({ companionsEnabled: true });
+        }
+        setSecretUnlocked(res.companion);
+      });
+      return;
+    }
+
+    logoTapTimerRef.current = setTimeout(() => {
+      logoTapCountRef.current = 0;
+    }, 2200);
+  }, [companionsEnabled, showToast, unlockEasterEggCompanion, updatePreferences]);
+
+  useEffect(() => {
+    return () => {
+      if (logoTapTimerRef.current) clearTimeout(logoTapTimerRef.current);
+    };
+  }, []);
 
   const handlePressCard = useCallback(
     (post: SavedPost) => {
@@ -329,14 +379,21 @@ export default function FeedScreen() {
       {/* Clean Editorial Brand Masthead (no uppercase English kicker) */}
       <View style={styles.masthead}>
         <View style={styles.brandCluster}>
-          <Image
-            source={APP_ICON}
-            style={[
-              styles.brandMark,
-              { borderColor: colors.borderSubtle },
-            ]}
-            contentFit="cover"
-          />
+          <Pressable
+            onPress={handleTapBrandLogo}
+            hitSlop={8}
+            style={({ pressed }) => [pressed && { transform: [{ scale: 0.92 }] }]}
+            accessibilityLabel="脆箋圖示"
+          >
+            <Image
+              source={APP_ICON}
+              style={[
+                styles.brandMark,
+                { borderColor: colors.borderSubtle },
+              ]}
+              contentFit="cover"
+            />
+          </Pressable>
           <Text
             style={[
               styles.brandTitle,
@@ -1053,6 +1110,23 @@ export default function FeedScreen() {
               kind: 'post',
               post: p,
               activeCompanionId: companionState.activeCompanionId,
+            })
+          }
+        />
+
+        {/* 7-Tap Logo Easter Egg Secret Companion Unlock Modal */}
+        <SecretCompanionUnlockModal
+          companion={secretUnlocked}
+          onClose={() => setSecretUnlocked(null)}
+          onEquip={async (companionId) => {
+            await setActiveCompanion(companionId);
+            showToast({ message: '已將金箔小書龍放上主頁散步' });
+          }}
+          onShareCard={(companionId) =>
+            setShareCardTarget({
+              kind: 'companion',
+              companionId,
+              ownedCount: companionState.owned[companionId]?.count ?? 1,
             })
           }
         />

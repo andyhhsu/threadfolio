@@ -6,10 +6,13 @@ import { getRepository } from '@/src/db';
 import type { FeedCounts } from '@/src/db/types';
 import {
   awardCompanionPoints,
+  type CompanionDefinition,
   type CompanionDrawOutcome,
   createDefaultCompanionState,
   performCompanionDraw,
   REVISIT_MIN_AGE_MS,
+  SECRET_EASTER_EGG_COMPANION_ID,
+  unlockSecretCompanion,
 } from '@/src/services/companions';
 import { getSampleSeedItems } from '@/src/services/samplePosts';
 import { requestGentleStoreReview } from '@/src/services/storeReview';
@@ -129,6 +132,10 @@ interface AppState {
     excludePostId?: string | null
   ) => Promise<{ post: SavedPost; pointsAwarded: number } | null>;
   drawCompanion: () => Promise<CompanionDrawOutcome | null>;
+  unlockEasterEggCompanion: () => Promise<{
+    companion: CompanionDefinition;
+    alreadyUnlocked: boolean;
+  } | null>;
   setActiveCompanion: (companionId: string) => Promise<void>;
 
   evaluateClipboardText: (text: string) => Promise<void>;
@@ -677,6 +684,19 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
 
     return { ...outcome, nextState: saved };
+  },
+
+  unlockEasterEggCompanion: async () => {
+    const current = get().companionState;
+    const outcome = unlockSecretCompanion(current, SECRET_EASTER_EGG_COMPANION_ID);
+    if (!outcome) return null;
+    if (outcome.alreadyUnlocked) {
+      return { companion: outcome.companion, alreadyUnlocked: true };
+    }
+    const repo = getRepository();
+    const saved = await repo.saveCompanionState(outcome.nextState);
+    set({ companionState: saved });
+    return { companion: outcome.companion, alreadyUnlocked: false };
   },
 
   setActiveCompanion: async (companionId) => {

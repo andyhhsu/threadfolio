@@ -66,8 +66,14 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
   const [isDrawing, setIsDrawing] = useState(false);
   const [revealOutcome, setRevealOutcome] = useState<CompanionDrawOutcome | null>(null);
 
+  // Secret companions stay 100% hidden from gallery & counts until discovered via easter egg
+  const visibleCatalog = useMemo(
+    () => COMPANION_CATALOG.filter((c) => !c.isSecret || Boolean(companionState.owned[c.id])),
+    [companionState.owned]
+  );
+
   const ownedCount = Object.keys(companionState.owned).length;
-  const totalCount = COMPANION_CATALOG.length;
+  const totalCount = visibleCatalog.length;
   const canDraw = companionState.points >= COMPANION_DRAW_COST;
   const progressPct = Math.min(100, (companionState.points / COMPANION_DRAW_COST) * 100);
 
@@ -79,19 +85,21 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
   }, [detailDef, detailOwned]);
 
   const filteredCatalog = useMemo(() => {
-    if (filter === 'all') return COMPANION_CATALOG;
-    if (filter === 'limited') return COMPANION_CATALOG.filter((c) => Boolean(c.limitedTag));
-    return COMPANION_CATALOG.filter((c) => c.rarity === filter);
-  }, [filter]);
+    if (filter === 'all') return visibleCatalog;
+    if (filter === 'limited') {
+      return visibleCatalog.filter((c) => Boolean(c.limitedTag) && !c.isSecret);
+    }
+    return visibleCatalog.filter((c) => c.rarity === filter);
+  }, [filter, visibleCatalog]);
 
   const filterCounts = useMemo(() => {
     return {
-      limited: COMPANION_CATALOG.filter((c) => Boolean(c.limitedTag)).length,
-      common: COMPANION_CATALOG.filter((c) => c.rarity === 'common').length,
-      rare: COMPANION_CATALOG.filter((c) => c.rarity === 'rare').length,
-      legendary: COMPANION_CATALOG.filter((c) => c.rarity === 'legendary').length,
+      limited: visibleCatalog.filter((c) => Boolean(c.limitedTag) && !c.isSecret).length,
+      common: visibleCatalog.filter((c) => c.rarity === 'common').length,
+      rare: visibleCatalog.filter((c) => c.rarity === 'rare').length,
+      legendary: visibleCatalog.filter((c) => c.rarity === 'legendary').length,
     };
-  }, []);
+  }, [visibleCatalog]);
 
   const handleDrawPress = async () => {
     if (!canDraw || isDrawing) return;
@@ -471,14 +479,20 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                     />
 
                     {item.limitedTag ? (
-                      <View style={styles.limitedCornerBadge}>
+                      <View
+                        style={[
+                          styles.limitedCornerBadge,
+                          item.isSecret && { backgroundColor: 'rgba(31, 29, 26, 0.92)' },
+                        ]}
+                      >
                         <Text
                           style={[
                             styles.limitedCornerText,
+                            item.isSecret && { color: '#F0CB75' },
                             { fontFamily: fonts.sansBold, fontWeight: '700' },
                           ]}
                         >
-                          🎄限定
+                          {item.isSecret ? '✦隱藏' : '🎄限定'}
                         </Text>
                       </View>
                     ) : null}
@@ -618,12 +632,19 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   <View
                     style={[
                       styles.limitedPill,
-                      { backgroundColor: isDark ? '#1E3A2A' : '#2E593F' },
+                      {
+                        backgroundColor: detailDef.isSecret
+                          ? '#1F1D1A'
+                          : isDark
+                            ? '#1E3A2A'
+                            : '#2E593F',
+                      },
                     ]}
                   >
                     <Text
                       style={[
                         styles.limitedPillText,
+                        detailDef.isSecret && { color: '#F0CB75' },
                         { fontFamily: fonts.sansBold, fontWeight: '700' },
                       ]}
                     >

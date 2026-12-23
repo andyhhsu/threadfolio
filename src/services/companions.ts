@@ -81,10 +81,13 @@ export interface CompanionDefinition {
   nickname: string;
   rarity: CompanionRarity;
   limitedTag?: string;
+  isSecret?: boolean;
   title: string;
   bio: string;
   quotes: [string, string, string, string];
 }
+
+export const SECRET_EASTER_EGG_COMPANION_ID = 'secret-dragon';
 
 export const COMPANION_CATALOG: CompanionDefinition[] = [
   // ── 原紙 Common (6) ──
@@ -307,7 +310,29 @@ export const COMPANION_CATALOG: CompanionDefinition[] = [
       '致最懂珍惜思考的你：願來年每個靈感都閃閃發亮，聖誕快樂！',
     ],
   },
+
+  // ── ✦ 隱藏彩蛋 Secret Easter Egg (1 — never in normal gacha pool!) ──
+  {
+    id: 'secret-dragon',
+    name: '金箔小書龍',
+    nickname: '墨麟',
+    rarity: 'legendary',
+    limitedTag: '✦ 隱藏彩蛋',
+    isSecret: true,
+    title: '藏在印章深處的傳說守書龍',
+    bio: '唯有連續輕敲七下《脆箋》印章才會甦醒的神話紙藝小龍。以暖白手抄和紙折出雙翼與金箔小角，懷裡抱著一卷繫著陶土紅繩的秘密手札。',
+    quotes: [
+      '噓——連敲七下才把我叫醒，你果然是最細心的守書人！',
+      '這卷紅繩書箋裡，收著我替你守護的每一份靈感星光。',
+      '別告訴別人左上角印章的秘密喔，這是屬於我們的小暗號。',
+      '金箔龍翼展開時，所有沉睡的舊收藏都會重新發亮！',
+    ],
+  },
 ];
+
+export const DRAWABLE_COMPANION_CATALOG: CompanionDefinition[] = COMPANION_CATALOG.filter(
+  (c) => !c.isSecret
+);
 
 export const COMPANION_BY_ID: Record<string, CompanionDefinition> = Object.fromEntries(
   COMPANION_CATALOG.map((c) => [c.id, c])
@@ -555,7 +580,7 @@ export function performCompanionDraw(
   const rng = options?.rng ?? Math.random;
   const isPityDraw = state.pityCounter >= COMPANION_PITY_THRESHOLD;
 
-  const unowned = COMPANION_CATALOG.filter((c) => !state.owned[c.id]);
+  const unowned = DRAWABLE_COMPANION_CATALOG.filter((c) => !state.owned[c.id]);
   let pool: CompanionDefinition[];
 
   if (isPityDraw) {
@@ -573,7 +598,7 @@ export function performCompanionDraw(
       const chosenTier = pickWeightedTier(tierWeights, rng);
       pool = unownedByTier[chosenTier];
     } else {
-      // All 12 owned: pity guarantees rare (80%) or legendary (20%)
+      // All drawable companions owned: pity guarantees rare (80%) or legendary (20%)
       const chosenTier = pickWeightedTier(
         [
           { rarity: 'rare', weight: 0.8 },
@@ -581,7 +606,7 @@ export function performCompanionDraw(
         ],
         rng
       );
-      pool = COMPANION_CATALOG.filter((c) => c.rarity === chosenTier);
+      pool = DRAWABLE_COMPANION_CATALOG.filter((c) => c.rarity === chosenTier);
     }
   } else {
     const chosenTier = pickWeightedTier(
@@ -592,7 +617,7 @@ export function performCompanionDraw(
       ],
       rng
     );
-    pool = COMPANION_CATALOG.filter((c) => c.rarity === chosenTier);
+    pool = DRAWABLE_COMPANION_CATALOG.filter((c) => c.rarity === chosenTier);
   }
 
   const picked = pool[Math.min(pool.length - 1, Math.floor(rng() * pool.length))];
@@ -635,5 +660,49 @@ export function performCompanionDraw(
     newCount,
     leveledUp,
     wasPityGuaranteed: isPityDraw,
+  };
+}
+
+export interface SecretUnlockOutcome {
+  nextState: CompanionState;
+  companion: CompanionDefinition;
+  alreadyUnlocked: boolean;
+}
+
+export function unlockSecretCompanion(
+  state: CompanionState,
+  companionId: string = SECRET_EASTER_EGG_COMPANION_ID,
+  now: number = Date.now()
+): SecretUnlockOutcome | null {
+  const companion = COMPANION_BY_ID[companionId];
+  if (!companion) return null;
+
+  const existing = state.owned[companionId];
+  if (existing && existing.count > 0) {
+    return {
+      nextState: state,
+      companion,
+      alreadyUnlocked: true,
+    };
+  }
+
+  const nextOwned: Record<string, OwnedCompanionRecord> = {
+    ...state.owned,
+    [companionId]: {
+      companionId,
+      count: 1,
+      firstObtainedAt: now,
+      lastObtainedAt: now,
+    },
+  };
+
+  return {
+    nextState: {
+      ...state,
+      activeCompanionId: state.activeCompanionId ?? companionId,
+      owned: nextOwned,
+    },
+    companion,
+    alreadyUnlocked: false,
   };
 }

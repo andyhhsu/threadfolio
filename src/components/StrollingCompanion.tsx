@@ -67,6 +67,7 @@ const NATURAL_FACING: Record<string, 1 | -1> = {
   'christmas-penguin': -1,
   'christmas-snowman': -1,
   'christmas-reindeer': 1,
+  'secret-dragon': 1,
 };
 
 function pickNextBehavior(last: PuppetBehavior): PuppetBehavior {

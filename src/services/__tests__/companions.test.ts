@@ -6,27 +6,58 @@ import {
   COMPANION_CATALOG,
   COMPANION_DRAW_COST,
   createDefaultCompanionState,
+  DRAWABLE_COMPANION_CATALOG,
   getIntimacyInfo,
   getUnlockedQuotes,
   performCompanionDraw,
   REVISIT_MIN_AGE_MS,
+  SECRET_EASTER_EGG_COMPANION_ID,
+  unlockSecretCompanion,
 } from '@/src/services/companions';
 import type { CompanionState } from '@/src/types/models';
 
 describe('Paper-Craft Reading Companions engine', () => {
-  it('defines 15 unique companions across 3 rarity tiers (7 common, 5 rare, 3 legendary) including 3 evenly distributed Christmas limited editions', () => {
-    expect(COMPANION_CATALOG).toHaveLength(15);
+  it('defines 15 drawable companions (7 common, 5 rare, 3 legendary) plus 1 secret easter egg companion excluded from normal draws', () => {
+    expect(DRAWABLE_COMPANION_CATALOG).toHaveLength(15);
+    expect(COMPANION_CATALOG).toHaveLength(16);
     const ids = new Set(COMPANION_CATALOG.map((c) => c.id));
-    expect(ids.size).toBe(15);
-    expect(COMPANION_CATALOG.filter((c) => c.rarity === 'common')).toHaveLength(7);
-    expect(COMPANION_CATALOG.filter((c) => c.rarity === 'rare')).toHaveLength(5);
-    expect(COMPANION_CATALOG.filter((c) => c.rarity === 'legendary')).toHaveLength(3);
+    expect(ids.size).toBe(16);
+    expect(DRAWABLE_COMPANION_CATALOG.filter((c) => c.rarity === 'common')).toHaveLength(7);
+    expect(DRAWABLE_COMPANION_CATALOG.filter((c) => c.rarity === 'rare')).toHaveLength(5);
+    expect(DRAWABLE_COMPANION_CATALOG.filter((c) => c.rarity === 'legendary')).toHaveLength(3);
 
-    const limited = COMPANION_CATALOG.filter((c) => c.limitedTag === '🎄 聖誕限定');
+    const limited = DRAWABLE_COMPANION_CATALOG.filter((c) => c.limitedTag === '🎄 聖誕限定');
     expect(limited).toHaveLength(3);
     expect(limited.filter((c) => c.rarity === 'common')).toHaveLength(1);
     expect(limited.filter((c) => c.rarity === 'rare')).toHaveLength(1);
     expect(limited.filter((c) => c.rarity === 'legendary')).toHaveLength(1);
+
+    // Normal legendary draws must NEVER yield the secret easter egg companion
+    const richState: CompanionState = {
+      ...createDefaultCompanionState(),
+      points: COMPANION_DRAW_COST * 50,
+    };
+    let cursor = richState;
+    for (let i = 0; i < 30; i++) {
+      const res = performCompanionDraw(cursor, { rng: () => 0.99, now: 1000 + i });
+      expect(res).not.toBeNull();
+      expect(res!.companion.id).not.toBe(SECRET_EASTER_EGG_COMPANION_ID);
+      cursor = res!.nextState;
+    }
+
+    // Unlocking secret companion directly grants it once and is idempotent
+    const firstUnlock = unlockSecretCompanion(richState, SECRET_EASTER_EGG_COMPANION_ID, 5000);
+    expect(firstUnlock).not.toBeNull();
+    expect(firstUnlock!.alreadyUnlocked).toBe(false);
+    expect(firstUnlock!.nextState.owned[SECRET_EASTER_EGG_COMPANION_ID]?.count).toBe(1);
+
+    const secondUnlock = unlockSecretCompanion(
+      firstUnlock!.nextState,
+      SECRET_EASTER_EGG_COMPANION_ID,
+      6000
+    );
+    expect(secondUnlock!.alreadyUnlocked).toBe(true);
+    expect(secondUnlock!.nextState.owned[SECRET_EASTER_EGG_COMPANION_ID]?.count).toBe(1);
   });
 
   it('awards +1 on save_post, deduplicates tag_archive and write_note rewards per post, and caps revisit_old at 3/day', () => {

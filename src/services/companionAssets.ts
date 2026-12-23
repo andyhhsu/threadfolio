@@ -21,6 +21,7 @@ export const COMPANION_IMAGES: Record<string, ImageSource> = {
   'christmas-penguin': require('../../assets/companions/christmas-penguin.jpg'),
   'christmas-snowman': require('../../assets/companions/christmas-snowman.jpg'),
   'christmas-reindeer': require('../../assets/companions/christmas-reindeer.jpg'),
+  'secret-dragon': require('../../assets/companions/secret-dragon.jpg'),
 };
 
 export const COMPANION_SPRITES: Record<string, ImageSource> = {
@@ -39,4 +40,5 @@ export const COMPANION_SPRITES: Record<string, ImageSource> = {
   'christmas-penguin': require('../../assets/companions/sprites/christmas-penguin.png'),
   'christmas-snowman': require('../../assets/companions/sprites/christmas-snowman.png'),
   'christmas-reindeer': require('../../assets/companions/sprites/christmas-reindeer.png'),
+  'secret-dragon': require('../../assets/companions/sprites/secret-dragon.png'),
 };
