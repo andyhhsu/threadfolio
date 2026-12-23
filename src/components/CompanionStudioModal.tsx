@@ -145,7 +145,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 { color: colors.textMuted, fontFamily: fonts.sansRegular },
               ]}
             >
-              收藏與整理文章可集紙箋・已收集 {ownedCount} / {totalCount}
+              已收集 {ownedCount} / {totalCount} · 收藏與整理可累積紙箋
             </Text>
           </View>
           <Pressable
@@ -189,7 +189,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                     { color: colors.textSecondary, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  目前紙箋
+                  已累積紙箋
                 </Text>
                 <View style={styles.pointsNumberRow}>
                   <Text
@@ -259,12 +259,12 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 ]}
               >
                 {isDrawing
-                  ? '正在細心摺紙中…'
+                  ? '摺紙中…'
                   : canDraw
                     ? companionState.drawsCount === 0
-                      ? '拆開見面禮・折第一隻小夥伴'
+                      ? '折出第一隻小夥伴'
                       : `折一隻新夥伴（${COMPANION_DRAW_COST} 張紙箋）`
-                    : `再集 ${COMPANION_DRAW_COST - companionState.points} 張紙箋就能折新夥伴`}
+                    : `尚缺 ${COMPANION_DRAW_COST - companionState.points} 張紙箋`}
               </Text>
             </Pressable>
 
@@ -316,7 +316,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 { color: colors.textMuted, fontFamily: fonts.sansRegular },
               ]}
             >
-              輕點夥伴即可看小語或切換散步
+              點擊查看小語或切換散步
             </Text>
           </View>
 
@@ -684,7 +684,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   ]}
                 >
                   已解鎖小語 {detailQuotes.length} / 4
-                  {detailQuotes.length > 1 ? '・點此換下一句' : ''}
+                  {detailQuotes.length > 1 ? ' · 點擊切換' : ''}
                 </Text>
               </Pressable>
 
@@ -949,7 +949,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                       { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
                     ]}
                   >
-                    生成和紙曬寵卡分享到 Threads
+                    匯出和紙小夥伴圖卡
                   </Text>
                 </Pressable>
               ) : null}

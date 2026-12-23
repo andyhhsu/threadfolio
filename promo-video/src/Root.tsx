@@ -7,6 +7,9 @@ import { PromoVideoV2, V2_DURATION_FRAMES } from './v2/PromoVideoV2';
 import { PromoVideoV3, V3_DURATION_FRAMES } from './v3/PromoVideoV3';
 import { CuijianV4ACompanionHero, V4A_DURATION_FRAMES } from './v4/V4A_CompanionHero';
 import { CuijianV4BProductFlow, V4B_DURATION_FRAMES } from './v4/V4B_ProductFlow';
+import { CuijianV5ALaunchCinema, V5A_DURATION_FRAMES } from './v5/V5A_LaunchCinema';
+import { CuijianV5BLaunchBeat, V5B_DURATION_FRAMES } from './v5/V5B_LaunchBeat';
+import { CuijianPlayStore16x9, V5_PLAY_16X9_FRAMES } from './v5/V5_PlayStore16x9';
 
 const ShotQuickSave: React.FC = () => <StoreScreenshot1080x1920 variant="quicksave" />;
 const ShotEditorial: React.FC = () => <StoreScreenshot1080x1920 variant="editorial" />;
@@ -56,6 +59,30 @@ export const RemotionRoot: React.FC = () => {
         fps={60}
         width={1080}
         height={1920}
+      />
+      <Composition
+        id="CuijianV5ALaunchCinema"
+        component={CuijianV5ALaunchCinema}
+        durationInFrames={V5A_DURATION_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="CuijianV5BLaunchBeat"
+        component={CuijianV5BLaunchBeat}
+        durationInFrames={V5B_DURATION_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="CuijianPlayStore16x9"
+        component={CuijianPlayStore16x9}
+        durationInFrames={V5_PLAY_16X9_FRAMES}
+        fps={60}
+        width={1920}
+        height={1080}
       />
       <Still
         id="PlayFeatureGraphic"

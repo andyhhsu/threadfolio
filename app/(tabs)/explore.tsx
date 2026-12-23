@@ -204,7 +204,7 @@ export default function ExploreScreen() {
                   <TextInput
                     value={newTagName}
                     onChangeText={setNewTagName}
-                    placeholder="建立新標籤（例如：設計靈感、必吃名單）"
+                    placeholder="新增標籤（如：設計、咖啡）"
                     placeholderTextColor={colors.textMuted}
                     returnKeyType="done"
                     onSubmitEditing={() => void handleCreateTag()}
@@ -264,7 +264,7 @@ export default function ExploreScreen() {
                       { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                     ]}
                   >
-                    尚未建立任何標籤
+                    尚無標籤
                   </Text>
                   <Text
                     style={[
@@ -272,7 +272,7 @@ export default function ExploreScreen() {
                       { color: colors.textSecondary, fontFamily: fonts.sansRegular },
                     ]}
                   >
-                    儲存 Threads 貼文後，系統會自動建議貼文裡的 #Hashtag，也能在此自由建立主題標籤。
+                    收藏貼文時會自動建議 #標籤，亦可於此建立。
                   </Text>
                 </View>
               ) : (
@@ -348,7 +348,7 @@ export default function ExploreScreen() {
                   { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                 ]}
               >
-                還沒有收藏任何作者
+                尚無作者紀錄
               </Text>
               <Text
                 style={[
@@ -356,7 +356,7 @@ export default function ExploreScreen() {
                   { color: colors.textSecondary, fontFamily: fonts.sansRegular },
                 ]}
               >
-                開始收藏 Threads 文章後，這裡會自動依創作者整理出你的專屬追蹤清單。
+                收藏貼文後將自動依創作者整理清單。
               </Text>
             </View>
           ) : (

@@ -425,7 +425,7 @@ export const useAppStore = create<AppState>((set, get) => ({
       } else {
         set({
           undoToast: {
-            message: '暫時無法自動抓取預覽，可直接點「貼上摘錄」手動補記重點',
+            message: '無法取得預覽，可點「貼上摘錄」手動補記',
           },
         });
       }
@@ -491,7 +491,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((state) => ({
       editingPost: state.editingPost?.id === postId ? null : state.editingPost,
       quickSavePost: state.quickSavePost?.id === postId ? null : state.quickSavePost,
-      undoToast: { message: '已刪除這篇收藏' },
+      undoToast: { message: '已刪除收藏' },
     }));
     await get().refreshAll();
   },

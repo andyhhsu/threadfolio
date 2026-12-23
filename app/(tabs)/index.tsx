@@ -139,7 +139,7 @@ export default function FeedScreen() {
     async (excludeId?: string | null) => {
       const picked = await pickRandomRevisitPost(excludeId);
       if (!picked) {
-        showToast({ message: '先收藏幾篇 Threads 好文，小夥伴就能幫你隨機翻舊藏囉！' });
+        showToast({ message: '尚無收藏，加入貼文即可使用翻舊藏' });
         return;
       }
       triggerSelectionHaptic();
@@ -690,8 +690,8 @@ export default function FeedScreen() {
             ]}
           >
             {Platform.OS === 'web'
-              ? '小技巧：點卡片開原文 · 右上角一鍵精選／歸檔 · 快捷鍵 / 搜尋、N 新增、R 翻舊藏'
-              : '小技巧：點卡片直回 Threads · 右滑精選 · 左滑歸檔 · 長按整理標籤與筆記'}
+              ? '點卡片開原文 · 右上精選／歸檔 · 快捷鍵 / 搜尋、N 新增、R 翻舊藏'
+              : '點卡片回原文 · 右滑精選 · 左滑歸檔 · 長按整理筆記'}
           </Text>
           <Pressable
             onPress={() => void updatePreferences({ hasDismissedGestureHint: true })}
@@ -707,7 +707,7 @@ export default function FeedScreen() {
                 { color: colors.textSecondary, fontFamily: fonts.sansMedium },
               ]}
             >
-              知道了
+              了解
             </Text>
           </Pressable>
         </View>
@@ -751,14 +751,14 @@ export default function FeedScreen() {
         ]}
       >
         {hasActiveFilters
-          ? '找不到符合條件的收藏'
+          ? '無符合結果'
           : activeTab === 'inbox' && counts.all > 0
-            ? '待整理收件匣已清空'
+            ? '待整理已清空'
             : activeTab === 'starred'
-              ? '還沒有標記精選貼文'
+              ? '尚無精選'
               : activeTab === 'archived'
-                ? '目前沒有已歸檔文章'
-                : '你的 Threads 專屬剪貼簿'}
+                ? '尚無歸檔'
+                : '開始收藏 Threads 貼文'}
       </Text>
 
       {!hasActiveFilters && counts.all === 0 ? (
@@ -777,35 +777,35 @@ export default function FeedScreen() {
             ? [
                 {
                   step: '1',
-                  title: '複製 Threads 貼文連結',
-                  desc: '點右上角「＋ 收連結」，或拖曳設定頁書籤工具列一鍵收文',
+                  title: '貼上 Threads 貼文連結',
+                  desc: '點右上「＋ 收連結」，或拖曳書籤工具列一鍵收文',
                 },
                 {
                   step: '2',
-                  title: '加上 #標籤 自動分類歸檔',
-                  desc: '幫好文貼上標籤或寫筆記，日後搜尋內文與作者一秒找到',
+                  title: '加標籤分類與寫筆記',
+                  desc: '支援內文、筆記、作者與標籤全文檢索',
                 },
                 {
                   step: '3',
-                  title: '集紙箋折出紙藝小夥伴',
-                  desc: '每次收藏、歸檔與翻舊藏都能集紙箋，解鎖 15 隻和紙夥伴陪讀',
+                  title: '集紙箋折紙藝小夥伴',
+                  desc: '收藏與整理皆可累積紙箋，解鎖 15 隻和紙夥伴',
                 },
               ]
             : [
                 {
                   step: '1',
-                  title: '在 Threads 點「小飛機 → 分享 → 脆箋」',
-                  desc: '免登入、免切出畫面，3 秒直接存進你的手機本機書庫',
+                  title: '從 Threads 分享至脆箋',
+                  desc: '免登入帳號，直接存進本機書庫',
                 },
                 {
                   step: '2',
-                  title: '套用 #標籤 自動歸檔整理',
-                  desc: '點卡片回原文、右滑精選、左滑歸檔，長按可寫筆記與做書摘卡',
+                  title: '加標籤自動歸檔整理',
+                  desc: '點卡片回原文，右滑精選、左滑歸檔、長按寫筆記',
                 },
                 {
                   step: '3',
-                  title: '集紙箋折出紙藝小夥伴',
-                  desc: '每次收藏與整理都能集紙箋，解鎖 15 隻和紙夥伴在搜尋列上散步',
+                  title: '集紙箋折紙藝小夥伴',
+                  desc: '收藏與整理皆可累積紙箋，解鎖 15 隻和紙夥伴',
                 },
               ]
           ).map((item, idx) => (
@@ -864,8 +864,8 @@ export default function FeedScreen() {
           ]}
         >
           {hasActiveFilters
-            ? '試著更換搜尋字詞，或清除目前的標籤、筆記與作者篩選條件。'
-            : '可以切換到「全部」回顧既有文章，或從 Threads 分享新靈感。'}
+            ? '請更換關鍵字或清除篩選條件。'
+            : '切換至「全部」瀏覽既有收藏。'}
         </Text>
       )}
 
@@ -903,7 +903,7 @@ export default function FeedScreen() {
                   { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
                 ]}
               >
-                貼上第一篇 Threads 連結
+                新增第一篇連結
               </Text>
             </Pressable>
 
@@ -911,7 +911,7 @@ export default function FeedScreen() {
               onPress={async () => {
                 const added = await seedSamplePosts();
                 if (added > 0) {
-                  showToast({ message: `已載入 ${added} 篇範例收藏，試著點卡片或長按編輯！` });
+                  showToast({ message: `已載入 ${added} 篇範例文章` });
                 }
               }}
               style={[
@@ -930,7 +930,7 @@ export default function FeedScreen() {
                   { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                 ]}
               >
-                載入 4 篇範例文章體驗
+                載入範例文章
               </Text>
             </Pressable>
           </>

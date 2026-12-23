@@ -173,7 +173,7 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
               >
                 {post.contentText.trim()
                   ? post.contentText
-                  : '（此篇未擷取預覽文字，可直接開啟 Threads 原文重溫，或補寫一句心得筆記）'}
+                  : '未擷取預覽，可開啟原文或補寫筆記。'}
               </Text>
 
               {post.note.trim() ? (

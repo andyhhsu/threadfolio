@@ -42,7 +42,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
   const currentQuote =
     unlockedQuotes.length > 0
       ? unlockedQuotes[quoteIdx % unlockedQuotes.length]
-      : '待整理都清空囉！點我折出你的第一隻紙藝小夥伴吧。';
+      : '待整理已清空，點此折出第一隻紙藝小夥伴。';
 
   const rarityMeta = activeDef ? RARITY_META[activeDef.rarity] : null;
   const intimacy = activeOwned ? getIntimacyInfo(activeOwned.count) : null;
@@ -95,7 +95,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
             { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
           ]}
         >
-          {activeDef ? `${activeDef.name}・${activeDef.nickname}` : '待整理收件匣已清空'}
+          {activeDef ? `${activeDef.name}・${activeDef.nickname}` : '待整理已清空'}
         </Text>
         {activeDef?.limitedTag ? (
           <View
@@ -169,7 +169,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
               { color: colors.textMuted, fontFamily: fonts.sansRegular },
             ]}
           >
-            輕點夥伴換一句小語
+            點擊切換小語
           </Text>
         ) : null}
       </Pressable>
@@ -220,7 +220,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
               { color: colors.textMuted, fontFamily: fonts.sansMedium },
             ]}
           >
-            切回「全部」回顧舊收藏
+            瀏覽全部收藏
           </Text>
           <ChevronRight size={14} color={colors.textMuted} />
         </Pressable>

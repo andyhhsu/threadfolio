@@ -18,6 +18,6 @@ export function getOtaChannelInfo(): {
 export async function checkAndApplyOtaUpdate(): Promise<OtaCheckResult> {
   return {
     status: 'unavailable',
-    message: 'Web 瀏覽器請直接重新整理頁面即可取得最新版',
+    message: '重新整理頁面即可更新',
   };
 }

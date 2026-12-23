@@ -118,7 +118,7 @@ export function AddLinkModal({
                   { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                 ]}
               >
-                手動收藏 Threads 貼文
+                新增 Threads 連結
               </Text>
             </View>
             <Pressable onPress={onClose} hitSlop={10}>
@@ -132,7 +132,7 @@ export function AddLinkModal({
               { color: colors.textSecondary, fontFamily: fonts.sansRegular },
             ]}
           >
-            貼上 threads.net 或 threads.com 連結（也可直接貼上含網址的分享文字）。
+            貼上 threads.net 或 threads.com 連結。
           </Text>
 
           <TextInput
@@ -164,7 +164,7 @@ export function AddLinkModal({
             <TextInput
               value={excerptInput}
               onChangeText={setExcerptInput}
-              placeholder="貼文重點或原文摘錄（選填・方便日後關鍵字全文搜尋）"
+              placeholder="貼文摘錄或重點（選填，支援全文搜尋）"
               placeholderTextColor={colors.textMuted}
               multiline
               numberOfLines={3}
@@ -212,7 +212,7 @@ export function AddLinkModal({
                   { color: colors.textSecondary, fontFamily: fonts.sansMedium },
                 ]}
               >
-                從剪貼簿貼上
+                貼上剪貼簿
               </Text>
             </Pressable>
 
@@ -237,7 +237,7 @@ export function AddLinkModal({
                   },
                 ]}
               >
-                {submitting ? '儲存中…' : '立即收藏'}
+                {submitting ? '儲存中…' : '收藏'}
               </Text>
             </Pressable>
           </View>
@@ -261,7 +261,7 @@ export function AddLinkModal({
                     { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
                   ]}
                 >
-                  電腦逛 Threads 一鍵抓文秒收
+                  瀏覽器書籤工具
                 </Text>
               </View>
               <Text
@@ -270,7 +270,7 @@ export function AddLinkModal({
                   { color: colors.textSecondary, fontFamily: fonts.sansRegular },
                 ]}
               >
-                把下方橘色書籤拖曳到瀏覽器上方「書籤列」，之後在 Threads 貼文頁點一下就自動連同內文收進來！
+                將下方按鈕拖曳至書籤列，瀏覽 Threads 時點擊即可一鍵收文。
               </Text>
               <View style={styles.bookmarkletActions}>
                 {createElement(
@@ -280,7 +280,7 @@ export function AddLinkModal({
                     onClick: (e: { preventDefault: () => void }) => {
                       e.preventDefault();
                     },
-                    title: '請按住此按鈕，拖曳至瀏覽器上方書籤列',
+                    title: '請拖曳至瀏覽器上方書籤列',
                     style: {
                       display: 'inline-flex',
                       alignItems: 'center',
@@ -295,7 +295,7 @@ export function AddLinkModal({
                       fontFamily: fonts.sansBold,
                     },
                   },
-                  '📌 收藏至脆箋（拖我到書籤列）'
+                  '收藏至脆箋（拖至書籤列）'
                 )}
                 <Pressable
                   onPress={async () => {

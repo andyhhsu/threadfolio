@@ -1,4 +1,4 @@
-const CACHE_NAME = 'cuijian-pwa-v5';
+const CACHE_NAME = 'cuijian-pwa-v6';
 const CORE_URLS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', (event) => {

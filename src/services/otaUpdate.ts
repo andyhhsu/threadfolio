@@ -21,7 +21,7 @@ export async function checkAndApplyOtaUpdate(): Promise<OtaCheckResult> {
   if (!Updates.isEnabled) {
     return {
       status: 'unavailable',
-      message: '目前為開發模式，請在獨立安裝的 APK 中使用無線熱更新',
+      message: '開發模式不支援線上更新',
     };
   }
 
@@ -30,7 +30,7 @@ export async function checkAndApplyOtaUpdate(): Promise<OtaCheckResult> {
     if (!check.isAvailable) {
       return {
         status: 'up_to_date',
-        message: '目前已經是最新版本',
+        message: '已是最新版本',
       };
     }
 

@@ -358,7 +358,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
         mimeType: 'image/png',
         dialogTitle: '分享脆箋圖卡至 Threads / 限時動態',
       });
-      onExported?.('圖卡已準備好分享！');
+      onExported?.('圖卡已匯出');
       onClose();
     } catch (err) {
       onExported?.(err instanceof Error ? err.message : '匯出分享卡失敗');
@@ -783,7 +783,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                 { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
               ]}
             >
-              {target.kind === 'companion' ? '曬出小夥伴圖鑑卡' : '匯出和紙書摘卡'}
+              {target.kind === 'companion' ? '小夥伴圖卡' : '和紙書摘卡'}
             </Text>
 
             <View style={styles.topRightActions}>
@@ -847,7 +847,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               { color: colors.textMuted, fontFamily: fonts.sansRegular },
             ]}
           >
-            輸出為 1080×1350 高解析 PNG，可直接發佈至 Threads 或 IG 限時動態
+            輸出 1080×1350 PNG，適用於 Threads 與限時動態
           </Text>
 
           <Pressable
@@ -876,10 +876,10 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
               ]}
             >
               {exporting
-                ? '正在繪製高解析圖卡…'
+                ? '繪製圖卡中…'
                 : Platform.OS === 'web'
-                  ? '儲存／分享高解析圖卡'
-                  : '分享圖卡至 Threads / 限動'}
+                  ? '下載圖卡'
+                  : '分享圖卡'}
             </Text>
           </Pressable>
         </View>

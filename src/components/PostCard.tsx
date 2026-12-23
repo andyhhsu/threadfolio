@@ -301,10 +301,10 @@ export const PostCard = React.memo(function PostCard({
               ]}
             >
               {post.parseStatus === 'pending'
-                ? '正在擷取 Threads 貼文摘錄…'
+                ? '正在擷取預覽…'
                 : Platform.OS === 'web'
-                  ? '網頁版無法直接抓取 Threads 預覽，點擊卡片可讀原文，或一鍵補記重點。'
-                  : '未能自動擷取預覽文字，點擊卡片可直接至 Threads 閱讀原文，或重試／手動補記重點。'}
+                  ? '未擷取預覽，點擊可開原文或補記摘錄。'
+                  : '無法取得預覽，點擊可開原文，或重試／補記摘錄。'}
             </Text>
             {post.parseStatus !== 'pending' ? (
               <View style={styles.fallbackActions}>

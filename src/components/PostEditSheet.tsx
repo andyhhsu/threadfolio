@@ -314,7 +314,7 @@ export function PostEditSheet({
                       { color: colors.textSecondary, fontFamily: fonts.sansMedium },
                     ]}
                   >
-                    文章自動擷取建議（輕點套用）
+                    建議標籤
                   </Text>
                 </View>
                 <View style={styles.tagsFlow}>
@@ -358,7 +358,7 @@ export function PostEditSheet({
                       { color: colors.textMuted, fontFamily: fonts.sansRegular },
                     ]}
                   >
-                    還沒有建立標籤，在下方直接輸入即可新增並套用。
+                    尚無標籤，請於下方輸入建立。
                   </Text>
                 ) : null}
               </View>
@@ -377,7 +377,7 @@ export function PostEditSheet({
                 <TextInput
                   value={newTagInput}
                   onChangeText={setNewTagInput}
-                  placeholder="輸入新標籤（例如：台北咖啡、好文）"
+                  placeholder="新增標籤（如：咖啡、設計）"
                   placeholderTextColor={colors.textMuted}
                   returnKeyType="done"
                   onSubmitEditing={() => void handleAddTag()}
@@ -437,7 +437,7 @@ export function PostEditSheet({
                   { color: colors.textSecondary, fontFamily: fonts.sansMedium },
                 ]}
               >
-                個人筆記（可全文搜尋）
+                個人筆記
               </Text>
               <TextInput
                 value={noteDraft}
@@ -449,7 +449,7 @@ export function PostEditSheet({
                 }}
                 multiline
                 textAlignVertical="top"
-                placeholder="記下這篇貼文的重點、靈感或待辦…"
+                placeholder="記錄重點、靈感或備忘…"
                 placeholderTextColor={colors.textMuted}
                 style={[
                   styles.noteInput,
@@ -473,7 +473,7 @@ export function PostEditSheet({
                     { color: colors.textSecondary, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  貼文摘錄維護
+                  貼文摘錄
                 </Text>
                 <View style={styles.excerptActions}>
                   <Pressable
@@ -588,7 +588,7 @@ export function PostEditSheet({
                   },
                 ]}
               >
-                {confirmingDelete ? '再次點擊確認永久刪除' : '刪除這篇收藏'}
+                {confirmingDelete ? '再次點擊確認刪除' : '刪除收藏'}
               </Text>
             </Pressable>
           </ScrollView>

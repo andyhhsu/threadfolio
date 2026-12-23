@@ -82,21 +82,21 @@ export default function SettingsScreen() {
 
   const handleInstallPwa = async () => {
     if (pwa.isStandalone) {
-      showToast({ message: '你已經在獨立桌面／主畫面 App 模式中使用囉！' });
+      showToast({ message: '已處於獨立應用程式模式' });
       return;
     }
     if (pwa.canPromptInstall) {
       const outcome = await pwa.triggerInstall();
       if (outcome === 'accepted') {
-        showToast({ message: '已加入桌面！之後可直接從桌面圖示開啟脆箋' });
+        showToast({ message: '已加入桌面' });
       }
       return;
     }
     if (pwa.isIosSafari) {
-      showToast({ message: '請點 Safari 底部「分享」按鈕 → 選「加入主畫面」即可安裝' });
+      showToast({ message: '請點 Safari「分享」→「加入主畫面」' });
       return;
     }
-    showToast({ message: '請點瀏覽器網址列右側的「安裝應用程式」圖示即可加入桌面' });
+    showToast({ message: '請點網址列右側的安裝圖示加入桌面' });
   };
 
   const handleCheckOta = async () => {
@@ -180,7 +180,7 @@ export default function SettingsScreen() {
     const added = await seedSamplePosts();
     triggerSuccessHaptic();
     showToast({
-      message: added > 0 ? `已載入 ${added} 篇範例收藏` : '範例收藏都已經在書庫中囉',
+      message: added > 0 ? `已載入 ${added} 篇範例文章` : '範例文章已在書庫中',
     });
     if (added > 0) {
       router.navigate('/(tabs)');
@@ -216,7 +216,7 @@ export default function SettingsScreen() {
     triggerLightHaptic();
     const result = await openStoreRatingPage();
     if (result === 'failed') {
-      showToast({ message: '暫時無法開啟商店頁面，感謝你的支持！' });
+      showToast({ message: '暫時無法開啟商店頁面' });
     }
   };
 
@@ -251,7 +251,7 @@ export default function SettingsScreen() {
                 { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
               ]}
             >
-              偏好與本機備份
+              設定與備份
             </Text>
             <Text
               style={[
@@ -259,7 +259,7 @@ export default function SettingsScreen() {
                 { color: colors.textSecondary, fontFamily: fonts.sansRegular },
               ]}
             >
-              純本機儲存・目前收藏 {counts.all} 篇文章、{tags.length} 個標籤
+              純本機儲存 · {counts.all} 篇收藏 · {tags.length} 個標籤
             </Text>
           </View>
 
@@ -324,7 +324,7 @@ export default function SettingsScreen() {
                         { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                       ]}
                     >
-                      自動偵測剪貼簿 Threads 連結
+                      偵測剪貼簿連結
                     </Text>
                     <Text
                       style={[
@@ -332,7 +332,7 @@ export default function SettingsScreen() {
                         { color: colors.textMuted, fontFamily: fonts.sansRegular },
                       ]}
                     >
-                      切回 App 時若剪貼簿有未存連結，顯示一鍵收藏提示
+                      切回 App 時自動提示收藏剪貼簿中的 Threads 網址
                     </Text>
                   </View>
                   <Switch
@@ -370,7 +370,7 @@ export default function SettingsScreen() {
                     { color: colors.textMuted, fontFamily: fonts.sansRegular },
                   ]}
                 >
-                  收藏與整理文章可集紙箋折小夥伴；關閉即可切換為極簡純淨模式
+                  收藏與整理可集紙箋；關閉即為純淨書籤模式
                 </Text>
               </View>
               <Switch
@@ -402,7 +402,7 @@ export default function SettingsScreen() {
                           { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                         ]}
                       >
-                        點擊卡片開啟原文方式
+                        開啟原文方式
                       </Text>
                       <Text
                         style={[
@@ -410,7 +410,7 @@ export default function SettingsScreen() {
                           { color: colors.textMuted, fontFamily: fonts.sansRegular },
                         ]}
                       >
-                        長按或點卡片右上角「···」隨時可整理標籤與筆記
+                        長按卡片或點「···」可整理標籤與筆記
                       </Text>
                     </View>
                   </View>
@@ -488,7 +488,7 @@ export default function SettingsScreen() {
           </View>
 
           {/* Local Backup & Export */}
-          <SectionLabel title="資料備份與換機還原" />
+          <SectionLabel title="備份與匯出" />
           <View
             style={[
               styles.card,
@@ -502,8 +502,8 @@ export default function SettingsScreen() {
           >
             <ActionRow
               icon={<FileJson size={17} color={colors.accent} />}
-              title="匯出完整 JSON 備份"
-              subtitle="保存所有貼文、標籤、顏色與個人筆記，可存至 Google Drive 跨機還原"
+              title="匯出 JSON 備份"
+              subtitle="完整保存貼文、標籤、筆記與夥伴進度"
               trailing={<Download size={16} color={colors.textMuted} />}
               disabled={busyAction !== null}
               onPress={() => void handleExportJson()}
@@ -511,8 +511,8 @@ export default function SettingsScreen() {
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
             <ActionRow
               icon={<FileText size={17} color={colors.sage} />}
-              title="匯出 Markdown 雜誌彙整"
-              subtitle="可讀性極佳的 .md 文件，適合匯入 Obsidian 或 Notion"
+              title="匯出 Markdown 筆記"
+              subtitle="適合匯入 Obsidian、Notion 等筆記軟體"
               trailing={<Download size={16} color={colors.textMuted} />}
               disabled={busyAction !== null}
               onPress={() => void handleExportMarkdown()}
@@ -520,8 +520,8 @@ export default function SettingsScreen() {
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
             <ActionRow
               icon={<Upload size={17} color={colors.star} />}
-              title="從 JSON 備份檔匯入還原"
-              subtitle="自動依原文網址去重合併，不會覆蓋既有收藏"
+              title="匯入 JSON 備份"
+              subtitle="依原文網址去重合併，不覆蓋現有收藏"
               trailing={<Upload size={16} color={colors.textMuted} />}
               disabled={busyAction !== null}
               onPress={() => void handleImportJson()}
@@ -535,8 +535,8 @@ export default function SettingsScreen() {
             ]}
           >
             {isWeb
-              ? '網頁版資料純本機儲存在目前瀏覽器中，不會上傳至伺服器；隨時可透過上方「匯出 / 匯入 JSON 備份」在電腦、iPhone 與 Android 之間自由同步。'
-              : '已啟用 Android 系統自動雲端備份支援，App 退至背景時會自動同步資料庫快照；如需跨系統（Android ↔ iOS ↔ 電腦網頁版）換機，建議手動匯出 JSON 備份。'}
+              ? '資料僅儲存在本機瀏覽器。可透過 JSON 備份在電腦與手機間轉移。'
+              : '支援 Android 系統自動備份；跨系統換機請匯出 JSON 備份檔。'}
           </Text>
 
           {/* About & Support */}
@@ -557,28 +557,28 @@ export default function SettingsScreen() {
                 icon={<Smartphone size={17} color={colors.sage} />}
                 title={
                   pwa.isStandalone
-                    ? '已安裝為獨立桌面／主畫面 App'
+                    ? '已安裝為獨立應用程式'
                     : pwa.canPromptInstall
-                      ? '一鍵安裝《脆箋》到電腦桌面'
-                      : '安裝到電腦桌面／iPhone 主畫面'
+                      ? '安裝至桌面'
+                      : '安裝至桌面／主畫面'
                 }
                 subtitle={
                   pwa.isStandalone
-                    ? `網頁版 PWA v${APP_VERSION}・像原生軟體一樣獨立開啟`
+                    ? `網頁版 v${APP_VERSION}`
                     : pwa.isIosSafari
-                      ? 'iPhone Safari 點底部「分享」→「加入主畫面」即可免費使用'
-                      : '支援 Chrome / Edge 桌面安裝與 iPhone 主畫面（PWA）'
+                      ? 'Safari 點「分享」→「加入主畫面」'
+                      : '支援桌面瀏覽器與 iPhone 主畫面安裝'
                 }
                 onPress={() => void handleInstallPwa()}
               />
             ) : (
               <ActionRow
                 icon={<CloudDownload size={17} color={colors.sage} />}
-                title={busyAction === 'ota' ? '正在檢查更新…' : '檢查版本更新'}
+                title={busyAction === 'ota' ? '檢查更新中…' : '檢查更新'}
                 subtitle={
                   otaInfo.enabled
-                    ? `目前版本 v${APP_VERSION}・自動接收最新體驗優化`
-                    : `目前版本 v${APP_VERSION}`
+                    ? `版本 v${APP_VERSION} · 自動接收更新`
+                    : `版本 v${APP_VERSION}`
                 }
                 disabled={busyAction !== null}
                 onPress={() => void handleCheckOta()}
@@ -588,29 +588,29 @@ export default function SettingsScreen() {
             <ActionRow
               icon={<ShieldCheck size={17} color={colors.accent} />}
               title="隱私權政策"
-              subtitle="100% 純本機儲存・免註冊登入・零廣告追蹤"
+              subtitle="純本機儲存 · 免登入 · 零廣告"
               onPress={() => setPrivacyModalOpen(true)}
             />
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
             <ActionRow
               icon={<Mail size={17} color={colors.textSecondary} />}
-              title="問題回報與功能許願"
-              subtitle="自動帶入版本資訊，寫信告訴開發者我們會盡快修正"
+              title="問題回報與建議"
+              subtitle="寄信給開發者（自動帶入版本資訊）"
               onPress={() => void handleContactDeveloper()}
             />
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
             <ActionRow
               icon={<Star size={17} color={colors.star} />}
-              title="喜歡脆箋嗎？到 Google Play 鼓勵我們"
-              subtitle="你的 5 星好評與留言是獨立開發者持續更新的最大動力"
+              title="在 Google Play 評分"
+              subtitle="若覺得實用，歡迎留下星等與回饋"
               trailing={<ExternalLink size={15} color={colors.textMuted} />}
               onPress={() => void handleRateApp()}
             />
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
             <ActionRow
               icon={<Sparkles size={17} color={colors.star} />}
-              title="載入精選範例收藏"
-              subtitle="載入 4 篇示範文章體驗標籤、筆記與篩選功能"
+              title="載入範例文章"
+              subtitle="加入 4 篇示範貼文以體驗分類與搜尋"
               onPress={() => void handleSeedSamples()}
             />
             {__DEV__ ? (
@@ -619,7 +619,7 @@ export default function SettingsScreen() {
                 <ActionRow
                   icon={<Share2 size={17} color={colors.accent} />}
                   title="（開發模式）模擬系統分享"
-                  subtitle="測試 3 秒底部輕量快選列"
+                  subtitle="測試底部快選列"
                   onPress={() => void handleSimulateShare()}
                 />
               </>
@@ -632,11 +632,11 @@ export default function SettingsScreen() {
                   color={confirmClearData ? colors.danger : colors.textMuted}
                 />
               }
-              title={confirmClearData ? '再次點擊確認清空全部資料' : '清除本機全部收藏資料'}
+              title={confirmClearData ? '再次點擊確認清除' : '清除全部本機資料'}
               subtitle={
                 confirmClearData
-                  ? '此動作無法復原，建議先匯出 JSON 備份'
-                  : '重置所有收藏文章與標籤'
+                  ? '此動作無法復原，建議先匯出備份'
+                  : '移除所有收藏、標籤與筆記'
               }
               danger={confirmClearData}
               onPress={() => void handleClearAll()}
@@ -662,8 +662,8 @@ export default function SettingsScreen() {
               ]}
             >
               {isWeb
-                ? '電腦或 iPhone 瀏覽 Threads 時，複製貼文連結後點右上角「＋ 收連結」即可快速收藏與貼標籤整理。'
-                : '在 Threads App 點選「小飛機 → 分享 → 脆箋」即可零打擾 3 秒秒存。'}
+                ? '複製 Threads 連結後，點右上「＋ 收連結」即可收藏整理。'
+                : '在 Threads 點「分享 → 脆箋」即可直接收藏。'}
             </Text>
           </View>
 
