@@ -23,7 +23,8 @@ interface QuickSaveBarProps {
   onDismiss: () => void;
 }
 
-const AUTO_DISMISS_MS = 3400;
+const INITIAL_AUTO_DISMISS_MS = 5000;
+const AFTER_TAG_DISMISS_MS = 2200;
 
 export function QuickSaveBar({
   post,
@@ -35,26 +36,30 @@ export function QuickSaveBar({
   onDismiss,
 }: QuickSaveBarProps) {
   const { colors, fonts, radii, floatingShadow } = useEditorialTheme();
-  const [pinned, setPinned] = useState(false);
+  const [hasTagged, setHasTagged] = useState(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const progress = useSharedValue(1);
 
-  // Reset countdown whenever a new post enters the quick-save bar
+  const scheduleDismiss = (durationMs: number) => {
+    if (timerRef.current) clearTimeout(timerRef.current);
+    progress.value = 1;
+    progress.value = withTiming(0, {
+      duration: durationMs,
+      easing: Easing.linear,
+    });
+    timerRef.current = setTimeout(() => {
+      onDismiss();
+    }, durationMs);
+  };
+
+  // Reset 5s countdown whenever a new post enters the quick-save bar
   useEffect(() => {
-    setPinned(false);
+    setHasTagged(false);
     if (timerRef.current) clearTimeout(timerRef.current);
 
     if (!post) return;
 
-    progress.value = 1;
-    progress.value = withTiming(0, {
-      duration: AUTO_DISMISS_MS,
-      easing: Easing.linear,
-    });
-
-    timerRef.current = setTimeout(() => {
-      onDismiss();
-    }, AUTO_DISMISS_MS);
+    scheduleDismiss(INITIAL_AUTO_DISMISS_MS);
 
     return () => {
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -63,14 +68,14 @@ export function QuickSaveBar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [post?.id]);
 
-  const pinBar = () => {
-    if (pinned) return;
-    setPinned(true);
-    if (timerRef.current) {
-      clearTimeout(timerRef.current);
-      timerRef.current = null;
-    }
-    progress.value = withTiming(1, { duration: 150 });
+  const extendWhileBrowsing = () => {
+    if (hasTagged) return;
+    scheduleDismiss(INITIAL_AUTO_DISMISS_MS);
+  };
+
+  const handleTaggedAction = () => {
+    setHasTagged(true);
+    scheduleDismiss(AFTER_TAG_DISMISS_MS);
   };
 
   const progressStyle = useAnimatedStyle(() => ({
@@ -114,7 +119,7 @@ export function QuickSaveBar({
               styles.progressFill,
               progressStyle,
               {
-                backgroundColor: pinned ? colors.sage : colors.accent,
+                backgroundColor: hasTagged ? colors.sage : colors.accent,
                 transformOrigin: 'left',
               },
             ]}
@@ -148,7 +153,7 @@ export function QuickSaveBar({
                   { color: colors.textMuted, fontFamily: fonts.sansRegular },
                 ]}
               >
-                @{post.authorHandle} · {pinned ? '輕點標籤即可完成整理' : '3 秒後自動收起'}
+                @{post.authorHandle} · {hasTagged ? '已完成分類，即將自動收起' : '5 秒後自動收起'}
               </Text>
             </View>
           </View>
@@ -156,7 +161,7 @@ export function QuickSaveBar({
           <View style={styles.topActions}>
             <Pressable
               onPress={() => {
-                pinBar();
+                onDismiss();
                 onOpenNoteEditor(post);
               }}
               style={({ pressed }) => [
@@ -194,13 +199,14 @@ export function QuickSaveBar({
           horizontal
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={styles.chipsRow}
-          onTouchStart={pinBar}
+          onTouchStart={extendWhileBrowsing}
+          onScrollBeginDrag={extendWhileBrowsing}
         >
           {freshSuggestions.map((hashtag) => (
             <Pressable
               key={`sug-${hashtag}`}
               onPress={() => {
-                pinBar();
+                handleTaggedAction();
                 onAttachSuggestedTag(post.id, hashtag);
               }}
               style={({ pressed }) => [
@@ -235,7 +241,7 @@ export function QuickSaveBar({
                 selected={isSelected}
                 compact
                 onPress={() => {
-                  pinBar();
+                  handleTaggedAction();
                   onToggleExistingTag(post.id, tag.id);
                 }}
               />
@@ -245,7 +251,7 @@ export function QuickSaveBar({
           {freshSuggestions.length === 0 && quickTags.length === 0 ? (
             <Pressable
               onPress={() => {
-                pinBar();
+                onDismiss();
                 onOpenNoteEditor(post);
               }}
               style={[
