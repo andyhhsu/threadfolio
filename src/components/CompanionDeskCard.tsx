@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { ChevronRight, Sparkles } from 'lucide-react-native';
 import React, { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { COMPANION_IMAGES } from '@/src/services/companionAssets';
 import {
   COMPANION_BY_ID,
@@ -42,7 +43,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
   const currentQuote =
     unlockedQuotes.length > 0
       ? unlockedQuotes[quoteIdx % unlockedQuotes.length]
-      : '待整理已清空，點此折出第一隻紙藝小夥伴。';
+      : '待整理信匣已清空，點此摺出第一隻紙藝小夥伴。';
 
   const rarityMeta = activeDef ? RARITY_META[activeDef.rarity] : null;
   const intimacy = activeOwned ? getIntimacyInfo(activeOwned.count) : null;
@@ -62,30 +63,59 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
 
   return (
     <View style={styles.container}>
+      <View
+        style={[
+          styles.calmStatusPill,
+          {
+            backgroundColor: colors.sageSoft,
+            borderRadius: radii.pill,
+          },
+        ]}
+      >
+        <Text
+          style={[
+            styles.calmStatusText,
+            { color: colors.sage, fontFamily: fonts.sansBold, fontWeight: '700' },
+          ]}
+        >
+          書桌已理淨 · 待整理 0 篇
+        </Text>
+      </View>
+
       <Pressable
         onPress={handleTapCompanion}
         style={({ pressed }) => [
-          styles.portraitWrap,
+          styles.portraitOuterRing,
           cardShadow,
           {
             backgroundColor: colors.bgCard,
-            borderColor: rarityMeta ? rarityMeta.ringColor : colors.borderSubtle,
-            borderRadius: 28,
+            borderColor: rarityMeta ? rarityMeta.ringColor : colors.borderStrong,
+            borderRadius: 34,
             transform: [{ scale: pressed ? 0.96 : 1 }],
           },
         ]}
       >
-        {activeDef ? (
-          <Image
-            source={COMPANION_IMAGES[activeDef.id]}
-            style={styles.portraitImage}
-            contentFit="cover"
-          />
-        ) : (
-          <View style={[styles.placeholderInner, { backgroundColor: colors.accentSoft }]}>
-            <Sparkles size={34} color={colors.accent} strokeWidth={1.7} />
-          </View>
-        )}
+        <View
+          style={[
+            styles.portraitWrap,
+            {
+              borderColor: colors.borderSubtle,
+              borderRadius: 28,
+            },
+          ]}
+        >
+          {activeDef ? (
+            <Image
+              source={COMPANION_IMAGES[activeDef.id]}
+              style={styles.portraitImage}
+              contentFit="cover"
+            />
+          ) : (
+            <View style={[styles.placeholderInner, { backgroundColor: colors.accentSoft }]}>
+              <Sparkles size={34} color={colors.accent} strokeWidth={1.7} />
+            </View>
+          )}
+        </View>
       </Pressable>
 
       <View style={styles.metaRow}>
@@ -95,7 +125,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
             { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
           ]}
         >
-          {activeDef ? `${activeDef.name}・${activeDef.nickname}` : '待整理已清空'}
+          {activeDef ? `${activeDef.name}・${activeDef.nickname}` : '等待第一隻書桌夥伴'}
         </Text>
         {activeDef?.limitedTag ? (
           <View
@@ -142,26 +172,30 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
         ) : null}
       </View>
 
-      {/* Cozy Speech Bubble */}
+      {/* Cozy Ex-Libris Quote Slip with Gentle Cross-Fade */}
       <Pressable
         onPress={handleTapCompanion}
         style={[
           styles.bubble,
+          cardShadow,
           {
             backgroundColor: colors.bgCard,
             borderColor: colors.borderSubtle,
+            borderBottomColor: colors.borderStrong,
             borderRadius: radii.lg,
           },
         ]}
       >
-        <Text
-          style={[
-            styles.quoteText,
-            { color: colors.textSecondary, fontFamily: fonts.serifRegular },
-          ]}
-        >
-          「{currentQuote}」
-        </Text>
+        <Animated.View key={quoteIdx} entering={FadeIn.duration(180)}>
+          <Text
+            style={[
+              styles.quoteText,
+              { color: colors.textPrimary, fontFamily: fonts.serifRegular },
+            ]}
+          >
+            「{currentQuote}」
+          </Text>
+        </Animated.View>
         {unlockedQuotes.length > 1 ? (
           <Text
             style={[
@@ -169,7 +203,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
               { color: colors.textMuted, fontFamily: fonts.sansRegular },
             ]}
           >
-            點擊切換小語
+            輕點紙箋換一句話
           </Text>
         ) : null}
       </Pressable>
@@ -203,7 +237,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
               },
             ]}
           >
-            {canDraw ? '折一隻新夥伴（可抽 1 次）' : `小夥伴圖鑑（${companionState.points}/${COMPANION_DRAW_COST} 張紙箋）`}
+            {canDraw ? '摺一隻新夥伴（可抽 1 次）' : `小夥伴圖鑑（${companionState.points} / ${COMPANION_DRAW_COST} 張紙箋）`}
           </Text>
         </Pressable>
 
@@ -220,7 +254,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
               { color: colors.textMuted, fontFamily: fonts.sansMedium },
             ]}
           >
-            瀏覽全部收藏
+            瀏覽全部藏文
           </Text>
           <ChevronRight size={14} color={colors.textMuted} />
         </Pressable>
@@ -232,16 +266,29 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
 const styles = StyleSheet.create({
   container: {
     alignItems: 'center',
-    paddingHorizontal: 28,
-    paddingTop: 22,
-    paddingBottom: 24,
+    paddingHorizontal: 26,
+    paddingTop: 20,
+    paddingBottom: 26,
+  },
+  calmStatusPill: {
+    paddingHorizontal: 12,
+    paddingVertical: 4.5,
+    marginBottom: 14,
+  },
+  calmStatusText: {
+    fontSize: 11.5,
+    letterSpacing: 0.4,
+  },
+  portraitOuterRing: {
+    padding: 5,
+    borderWidth: 1.8,
+    marginBottom: 14,
   },
   portraitWrap: {
-    width: 112,
-    height: 112,
-    borderWidth: 2,
+    width: 116,
+    height: 116,
+    borderWidth: 1,
     overflow: 'hidden',
-    marginBottom: 14,
   },
   portraitImage: {
     width: '100%',
@@ -274,8 +321,9 @@ const styles = StyleSheet.create({
   bubble: {
     width: '100%',
     borderWidth: 1,
+    borderBottomWidth: 2,
     paddingHorizontal: 18,
-    paddingVertical: 14,
+    paddingVertical: 15,
     alignItems: 'center',
     marginBottom: 16,
   },

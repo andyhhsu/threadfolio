@@ -144,7 +144,7 @@ export function QuickSaveBar({
                   { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
                 ]}
               >
-                {notice || '已秒存至待整理'}
+                {notice || '已收入待整理'}
               </Text>
               <Text
                 numberOfLines={1}
@@ -153,7 +153,7 @@ export function QuickSaveBar({
                   { color: colors.textMuted, fontFamily: fonts.sansRegular },
                 ]}
               >
-                @{post.authorHandle} · {hasTagged ? '已完成分類，即將自動收起' : '5 秒後自動收起'}
+                @{post.authorHandle} · {hasTagged ? '收納完成，即將收起' : '輕點標籤即自動歸入書庫'}
               </Text>
             </View>
           </View>
@@ -183,7 +183,7 @@ export function QuickSaveBar({
                   { color: colors.accent, fontFamily: fonts.sansMedium },
                 ]}
               >
-                筆記
+                眉批
               </Text>
             </Pressable>
 

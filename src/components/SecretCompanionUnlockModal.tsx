@@ -39,15 +39,24 @@ export const SecretCompanionUnlockModal: React.FC<SecretCompanionUnlockModalProp
         <Animated.View
           entering={ZoomIn.springify().damping(13).stiffness(155)}
           style={[
-            styles.card,
+            styles.outerFrame,
             cardShadow,
             {
               backgroundColor: colors.bgCard,
               borderColor: '#D4A853',
-              borderRadius: radii.xl,
+              borderRadius: radii.xl + 4,
             },
           ]}
         >
+          <View
+            style={[
+              styles.card,
+              {
+                borderColor: isDark ? '#4A3C22' : '#EAD9B5',
+                borderRadius: radii.xl,
+              },
+            ]}
+          >
           <View
             style={[
               styles.secretPill,
@@ -182,6 +191,7 @@ export const SecretCompanionUnlockModal: React.FC<SecretCompanionUnlockModalProp
               </Text>
             </Pressable>
           ) : null}
+          </View>
         </Animated.View>
       </Animated.View>
     </Modal>
@@ -196,11 +206,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 22,
   },
+  outerFrame: {
+    width: '100%',
+    maxWidth: 364,
+    borderWidth: 2,
+    padding: 5,
+  },
   card: {
     width: '100%',
-    maxWidth: 360,
-    borderWidth: 2,
-    padding: 24,
+    borderWidth: 1,
+    padding: 20,
     alignItems: 'center',
   },
   secretPill: {

@@ -215,7 +215,7 @@ export function PostEditSheet({
                   { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                 ]}
               >
-                整理與筆記
+                整理紙箋
               </Text>
               <Text
                 numberOfLines={1}
@@ -419,6 +419,10 @@ export function PostEditSheet({
                     <Pressable
                       key={swatch.key}
                       onPress={() => setSelectedColor(swatch.key)}
+                      hitSlop={8}
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected: active }}
+                      accessibilityLabel={`標籤顏色：${swatch.label}`}
                       style={[
                         styles.colorDotWrap,
                         active && {
@@ -442,7 +446,7 @@ export function PostEditSheet({
                   { color: colors.textSecondary, fontFamily: fonts.sansMedium },
                 ]}
               >
-                個人筆記
+                眉批筆記
               </Text>
               <TextInput
                 value={noteDraft}
@@ -454,7 +458,7 @@ export function PostEditSheet({
                 }}
                 multiline
                 textAlignVertical="top"
-                placeholder="記錄重點、靈感或備忘…"
+                placeholder="寫下讀後靈感、店名備忘或一句眉批…"
                 placeholderTextColor={colors.textMuted}
                 style={[
                   styles.noteInput,
@@ -478,7 +482,7 @@ export function PostEditSheet({
                     { color: colors.textSecondary, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  貼文摘錄
+                  貼文字句
                 </Text>
                 <View style={styles.excerptActions}>
                   <Pressable
@@ -509,23 +513,21 @@ export function PostEditSheet({
                       貼上摘錄
                     </Text>
                   </Pressable>
-                  {Platform.OS !== 'web' ? (
-                    <Pressable
-                      onPress={() => void handleRefetch()}
-                      disabled={isRefetching}
-                      style={styles.textLinkBtn}
+                  <Pressable
+                    onPress={() => void handleRefetch()}
+                    disabled={isRefetching}
+                    style={styles.textLinkBtn}
+                  >
+                    <RefreshCw size={13} color={colors.accent} />
+                    <Text
+                      style={[
+                        styles.textLink,
+                        { color: colors.accent, fontFamily: fonts.sansMedium },
+                      ]}
                     >
-                      <RefreshCw size={13} color={colors.accent} />
-                      <Text
-                        style={[
-                          styles.textLink,
-                          { color: colors.accent, fontFamily: fonts.sansMedium },
-                        ]}
-                      >
-                        {isRefetching ? '擷取中…' : '重新擷取'}
-                      </Text>
-                    </Pressable>
-                  ) : null}
+                      {isRefetching ? '讀入中…' : '重新擷取'}
+                    </Text>
+                  </Pressable>
                   <Pressable
                     onPress={() => setEditingExcerpt((prev) => !prev)}
                     style={styles.textLinkBtn}
@@ -593,7 +595,7 @@ export function PostEditSheet({
                   },
                 ]}
               >
-                {confirmingDelete ? '再次點擊確認刪除' : '刪除收藏'}
+                {confirmingDelete ? '再次點擊確認移除' : '自書庫移除此篇'}
               </Text>
             </Pressable>
           </ScrollView>

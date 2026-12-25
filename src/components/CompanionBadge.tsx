@@ -41,7 +41,7 @@ export const CompanionBadge: React.FC<CompanionBadgeProps> = ({
       accessibilityRole="button"
       accessibilityLabel={
         canDraw
-          ? '開啟紙藝小夥伴，已可折新夥伴'
+          ? '開啟紙藝小夥伴，已可摺新夥伴'
           : `開啟紙藝小夥伴，目前紙箋 ${companionState.points} 張`
       }
       style={({ pressed }) => [

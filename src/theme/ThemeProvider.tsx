@@ -45,8 +45,8 @@ export function EditorialThemeProvider({ preference, children }: Props) {
       Platform.OS === 'web'
         ? ({
             boxShadow: isDark
-              ? '0 4px 18px rgba(0, 0, 0, 0.35)'
-              : '0 4px 20px rgba(42, 33, 24, 0.06)',
+              ? '0 6px 20px rgba(11, 10, 9, 0.38)'
+              : '0 6px 22px rgba(42, 33, 24, 0.065)',
           } as unknown as ViewStyle)
         : {
             shadowColor: colors.shadowColor,
@@ -60,8 +60,8 @@ export function EditorialThemeProvider({ preference, children }: Props) {
       Platform.OS === 'web'
         ? ({
             boxShadow: isDark
-              ? '0 10px 30px rgba(0, 0, 0, 0.55)'
-              : '0 10px 28px rgba(42, 33, 24, 0.16)',
+              ? '0 12px 32px rgba(11, 10, 9, 0.56)'
+              : '0 12px 30px rgba(42, 33, 24, 0.16)',
           } as unknown as ViewStyle)
         : {
             shadowColor: colors.shadowColor,

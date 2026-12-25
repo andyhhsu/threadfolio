@@ -47,10 +47,10 @@ export function ClipboardBanner({
         <Text
           style={[
             styles.title,
-            { color: colors.textPrimary, fontFamily: fonts.sansMedium },
+            { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
           ]}
         >
-          偵測到剪貼簿 Threads 連結
+          剪貼簿有剛複製的 Threads 連結
         </Text>
         <Text
           numberOfLines={1}
@@ -77,10 +77,10 @@ export function ClipboardBanner({
         <Text
           style={[
             styles.saveText,
-            { color: colors.textOnAccent, fontFamily: fonts.sansMedium },
+            { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
           ]}
         >
-          一鍵收藏
+          收入書庫
         </Text>
       </Pressable>
 

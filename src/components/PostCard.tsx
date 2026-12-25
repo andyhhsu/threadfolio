@@ -4,18 +4,24 @@ import {
   ArchiveRestore,
   ArrowUpRight,
   MoreHorizontal,
+  NotebookPen,
   RefreshCw,
   Star,
 } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import Animated, {
+  cancelAnimation,
+  Easing,
   Extrapolation,
   interpolate,
   useAnimatedStyle,
   useSharedValue,
+  withRepeat,
+  withSequence,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 import Svg, { Polygon } from 'react-native-svg';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -42,6 +48,65 @@ interface PostCardProps {
 
 const SWIPE_THRESHOLD = 78;
 const MAX_SWIPE = 112;
+
+function PendingPreviewSkeleton() {
+  const { colors, fonts, radii } = useEditorialTheme();
+  const pulse = useSharedValue(0.45);
+
+  useEffect(() => {
+    pulse.value = withRepeat(
+      withSequence(
+        withTiming(0.95, { duration: 760, easing: Easing.inOut(Easing.sin) }),
+        withTiming(0.45, { duration: 760, easing: Easing.inOut(Easing.sin) })
+      ),
+      -1,
+      true
+    );
+    return () => {
+      cancelAnimation(pulse);
+    };
+  }, [pulse]);
+
+  const pulseStyle = useAnimatedStyle(() => ({
+    opacity: pulse.value,
+  }));
+
+  return (
+    <View
+      style={[
+        styles.skeletonWrap,
+        {
+          backgroundColor: colors.bgSurface,
+          borderColor: colors.borderSubtle,
+          borderRadius: radii.md,
+        },
+      ]}
+    >
+      <Animated.View
+        style={[
+          styles.skeletonLineWide,
+          { backgroundColor: colors.borderStrong, borderRadius: radii.pill },
+          pulseStyle,
+        ]}
+      />
+      <Animated.View
+        style={[
+          styles.skeletonLineMid,
+          { backgroundColor: colors.borderSubtle, borderRadius: radii.pill },
+          pulseStyle,
+        ]}
+      />
+      <Text
+        style={[
+          styles.skeletonCaption,
+          { color: colors.textMuted, fontFamily: fonts.sansRegular },
+        ]}
+      >
+        正在讀入貼文字句…
+      </Text>
+    </View>
+  );
+}
 
 function renderHighlightedText(
   text: string,
@@ -173,8 +238,9 @@ export const PostCard = React.memo(function PostCard({
           {
             backgroundColor: colors.bgCard,
             borderColor: colors.borderSubtle,
+            borderBottomColor: colors.borderStrong,
             borderRadius: radii.lg,
-            opacity: pressed ? 0.94 : 1,
+            opacity: pressed ? 0.95 : 1,
             transform: [{ scale: pressed ? 0.992 : 1 }],
           },
         ]}
@@ -341,11 +407,13 @@ export const PostCard = React.memo(function PostCard({
                     { color: colors.accent, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  {expanded ? '收合內文' : '展開全文'}
+                  {expanded ? '收合字句' : '展開全文'}
                 </Text>
               </Pressable>
             ) : null}
           </View>
+        ) : post.parseStatus === 'pending' ? (
+          <PendingPreviewSkeleton />
         ) : (
           <View
             style={[
@@ -364,53 +432,49 @@ export const PostCard = React.memo(function PostCard({
                 { color: colors.textSecondary, fontFamily: fonts.sansRegular },
               ]}
             >
-              {post.parseStatus === 'pending'
-                ? '正在擷取預覽…'
-                : '無法取得預覽，點擊可開原文，或重試／補記摘錄。'}
+              暫未讀到貼文摘要 · 輕點可回原文，或手動補記字句
             </Text>
-            {post.parseStatus !== 'pending' ? (
-              <View style={styles.fallbackActions}>
-                <Pressable
-                  onPress={() => onRetryParse(post.id)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="重新擷取貼文預覽"
+            <View style={styles.fallbackActions}>
+              <Pressable
+                onPress={() => onRetryParse(post.id)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="重新擷取貼文預覽"
+                style={[
+                  styles.retryBtn,
+                  { backgroundColor: colors.bgCard, borderRadius: radii.pill },
+                ]}
+              >
+                <RefreshCw size={12} color={colors.accent} />
+                <Text
                   style={[
-                    styles.retryBtn,
-                    { backgroundColor: colors.bgCard, borderRadius: radii.pill },
+                    styles.retryText,
+                    { color: colors.accent, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  <RefreshCw size={12} color={colors.accent} />
-                  <Text
-                    style={[
-                      styles.retryText,
-                      { color: colors.accent, fontFamily: fonts.sansMedium },
-                    ]}
-                  >
-                    重新擷取
-                  </Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => onLongPressCard(post)}
-                  hitSlop={8}
-                  accessibilityRole="button"
-                  accessibilityLabel="手動補記貼文摘錄"
+                  重新擷取
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => onLongPressCard(post)}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="手動補記貼文字句"
+                style={[
+                  styles.retryBtn,
+                  { backgroundColor: colors.bgCard, borderRadius: radii.pill },
+                ]}
+              >
+                <Text
                   style={[
-                    styles.retryBtn,
-                    { backgroundColor: colors.bgCard, borderRadius: radii.pill },
+                    styles.retryText,
+                    { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  <Text
-                    style={[
-                      styles.retryText,
-                      { color: colors.textPrimary, fontFamily: fonts.sansMedium },
-                    ]}
-                  >
-                    補記摘錄
-                  </Text>
-                </Pressable>
-              </View>
-            ) : null}
+                  補記字句
+                </Text>
+              </Pressable>
+            </View>
           </View>
         )}
 
@@ -435,7 +499,7 @@ export const PostCard = React.memo(function PostCard({
           </View>
         ) : null}
 
-        {/* Editorial pull-quote personal note */}
+        {/* Editorial pull-quote personal margin note (眉批) */}
         {post.note.trim().length > 0 ? (
           <View
             style={[
@@ -447,11 +511,22 @@ export const PostCard = React.memo(function PostCard({
               },
             ]}
           >
+            <View style={styles.noteHeaderRow}>
+              <NotebookPen size={11} color={colors.accent} strokeWidth={2.1} />
+              <Text
+                style={[
+                  styles.noteHeaderLabel,
+                  { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                ]}
+              >
+                眉批
+              </Text>
+            </View>
             <Text
               numberOfLines={3}
               style={[
                 styles.noteText,
-                { color: colors.textSecondary, fontFamily: fonts.serifRegular },
+                { color: colors.textPrimary, fontFamily: fonts.serifRegular },
               ]}
             >
               {renderHighlightedText(
@@ -494,7 +569,7 @@ export const PostCard = React.memo(function PostCard({
                 { color: colors.textMuted, fontFamily: fonts.sansRegular },
               ]}
             >
-              Threads
+              Threads 原文
             </Text>
             <ArrowUpRight size={13} color={colors.textMuted} />
           </View>
@@ -592,9 +667,10 @@ const styles = StyleSheet.create({
   card: {
     paddingHorizontal: 18,
     paddingTop: 16,
-    paddingBottom: 14,
+    paddingBottom: 15,
     borderWidth: 1,
-    gap: 11,
+    borderBottomWidth: 2,
+    gap: 12,
     position: 'relative',
     overflow: 'hidden',
   },
@@ -673,6 +749,24 @@ const styles = StyleSheet.create({
   expandText: {
     fontSize: 13,
   },
+  skeletonWrap: {
+    paddingVertical: 12,
+    paddingHorizontal: 13,
+    borderWidth: 1,
+    gap: 8,
+  },
+  skeletonLineWide: {
+    height: 11,
+    width: '86%',
+  },
+  skeletonLineMid: {
+    height: 11,
+    width: '58%',
+  },
+  skeletonCaption: {
+    fontSize: 11.5,
+    marginTop: 2,
+  },
   fallbackBox: {
     padding: 12,
     borderWidth: 1,
@@ -711,12 +805,22 @@ const styles = StyleSheet.create({
   },
   noteBlock: {
     borderLeftWidth: 3,
-    paddingVertical: 8,
+    paddingVertical: 9,
     paddingHorizontal: 12,
+    gap: 4,
+  },
+  noteHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  noteHeaderLabel: {
+    fontSize: 10.5,
+    letterSpacing: 0.8,
   },
   noteText: {
-    fontSize: 13.5,
-    lineHeight: 20,
+    fontSize: 13.8,
+    lineHeight: 21,
   },
   footerRow: {
     flexDirection: 'row',

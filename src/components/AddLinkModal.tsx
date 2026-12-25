@@ -118,7 +118,7 @@ export function AddLinkModal({
                   { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                 ]}
               >
-                新增 Threads 連結
+                收入 Threads 好文
               </Text>
             </View>
             <Pressable
@@ -138,8 +138,8 @@ export function AddLinkModal({
             ]}
           >
             {isWeb
-              ? '貼上 threads.net 或 threads.com 連結，將自動擷取公開貼文預覽。'
-              : '貼上 threads.net 或 threads.com 連結。'}
+              ? '貼上 threads.net 或 threads.com 連結，將自動讀入公開貼文預覽。'
+              : '貼上 threads.net 或 threads.com 連結，安靜歸入你的私人書庫。'}
           </Text>
 
           <TextInput
@@ -242,11 +242,12 @@ export function AddLinkModal({
                   styles.submitText,
                   {
                     color: urlInput.trim() ? colors.textOnAccent : colors.textMuted,
-                    fontFamily: fonts.sansBold, fontWeight: '700',
+                    fontFamily: fonts.sansBold,
+                    fontWeight: '700',
                   },
                 ]}
               >
-                {submitting ? '儲存中…' : '收藏'}
+                {submitting ? '收納中…' : '收入書庫'}
               </Text>
             </Pressable>
           </View>

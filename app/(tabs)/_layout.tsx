@@ -3,33 +3,59 @@ import { Bookmark, SlidersHorizontal, Tags } from 'lucide-react-native';
 import React from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useAppStore } from '@/src/store/useAppStore';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 
 function TabIconWrap({
   focused,
+  badgeDot = false,
   children,
 }: {
   focused: boolean;
+  badgeDot?: boolean;
   children: React.ReactNode;
 }) {
   const { colors, radii } = useEditorialTheme();
   return (
-    <View
-      style={[
-        styles.iconPill,
-        {
-          backgroundColor: focused ? colors.accentSoft : 'transparent',
-          borderRadius: radii.pill,
-        },
-      ]}
-    >
-      {children}
+    <View style={styles.tabVisualStack}>
+      <View
+        style={[
+          styles.topTick,
+          {
+            backgroundColor: focused ? colors.accent : 'transparent',
+            borderRadius: radii.pill,
+          },
+        ]}
+      />
+      <View
+        style={[
+          styles.iconPill,
+          {
+            backgroundColor: focused ? colors.accentSoft : 'transparent',
+            borderRadius: radii.pill,
+          },
+        ]}
+      >
+        {children}
+        {badgeDot && !focused ? (
+          <View
+            style={[
+              styles.inboxDot,
+              {
+                backgroundColor: colors.accent,
+                borderColor: colors.bgElevated,
+              },
+            ]}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
 
 export default function TabsLayout() {
   const { colors, fonts } = useEditorialTheme();
+  const inboxCount = useAppStore((s) => s.counts.inbox);
   const insets = useSafeAreaInsets();
   const { width } = useWindowDimensions();
   const bottomPad = Math.max(insets.bottom, 12);
@@ -47,18 +73,19 @@ export default function TabsLayout() {
           justifyContent: 'center',
         },
         tabBarLabelStyle: {
-          fontFamily: fonts.sansMedium,
+          fontFamily: fonts.sansBold,
           fontSize: 11.5,
           lineHeight: 16,
+          letterSpacing: 0.4,
           includeFontPadding: false,
-          marginTop: 3,
+          marginTop: 2,
         },
         tabBarStyle: {
           backgroundColor: colors.bgElevated,
-          borderTopColor: colors.borderSubtle,
+          borderTopColor: colors.borderStrong,
           borderTopWidth: StyleSheet.hairlineWidth,
-          height: 64 + bottomPad,
-          paddingTop: 7,
+          height: 66 + bottomPad,
+          paddingTop: 4,
           paddingBottom: bottomPad,
           paddingHorizontal: wideHorizontalPad,
         },
@@ -67,10 +94,10 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: '收藏',
+          title: '書桌',
           tabBarIcon: ({ color, focused }) => (
-            <TabIconWrap focused={focused}>
-              <Bookmark size={19} color={color} strokeWidth={focused ? 2.2 : 1.9} />
+            <TabIconWrap focused={focused} badgeDot={inboxCount > 0}>
+              <Bookmark size={18.5} color={color} strokeWidth={focused ? 2.25 : 1.85} />
             </TabIconWrap>
           ),
         }}
@@ -81,7 +108,7 @@ export default function TabsLayout() {
           title: '索引',
           tabBarIcon: ({ color, focused }) => (
             <TabIconWrap focused={focused}>
-              <Tags size={19} color={color} strokeWidth={focused ? 2.2 : 1.9} />
+              <Tags size={18.5} color={color} strokeWidth={focused ? 2.25 : 1.85} />
             </TabIconWrap>
           ),
         }}
@@ -93,9 +120,9 @@ export default function TabsLayout() {
           tabBarIcon: ({ color, focused }) => (
             <TabIconWrap focused={focused}>
               <SlidersHorizontal
-                size={19}
+                size={18.5}
                 color={color}
-                strokeWidth={focused ? 2.2 : 1.9}
+                strokeWidth={focused ? 2.25 : 1.85}
               />
             </TabIconWrap>
           ),
@@ -106,10 +133,28 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
+  tabVisualStack: {
+    alignItems: 'center',
+    gap: 3,
+  },
+  topTick: {
+    width: 18,
+    height: 2.5,
+  },
   iconPill: {
-    width: 46,
+    width: 48,
     height: 28,
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  inboxDot: {
+    position: 'absolute',
+    top: 3,
+    right: 10,
+    width: 7,
+    height: 7,
+    borderRadius: 99,
+    borderWidth: 1.5,
   },
 });

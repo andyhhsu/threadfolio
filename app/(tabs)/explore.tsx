@@ -37,6 +37,7 @@ export default function ExploreScreen() {
 
   const tags = useAppStore((s) => s.tags);
   const authors = useAppStore((s) => s.authors);
+  const counts = useAppStore((s) => s.counts);
   const setActiveTab = useAppStore((s) => s.setActiveTab);
   const setSelectedTagId = useAppStore((s) => s.setSelectedTagId);
   const setSelectedAuthorHandle = useAppStore((s) => s.setSelectedAuthorHandle);
@@ -93,8 +94,11 @@ export default function ExploreScreen() {
     if (!editingTag) return;
     await deleteTag(editingTag.id);
     setEditingTag(null);
-    showToast({ message: '已刪除標籤' });
+    showToast({ message: '已移除標籤' });
   };
+
+  const maxTagCount = Math.max(1, ...tags.map((t) => t.postCount));
+  const maxAuthorCount = Math.max(1, ...authors.map((a) => a.postCount));
 
   return (
     <SafeAreaView
@@ -110,8 +114,69 @@ export default function ExploreScreen() {
               { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
             ]}
           >
-            標籤與作者索引
+            藏書索引
           </Text>
+          <Text
+            style={[
+              styles.headerSub,
+              { color: colors.textSecondary, fontFamily: fonts.sansRegular },
+            ]}
+          >
+            依主題標籤與創作者翻閱書庫脈絡
+          </Text>
+        </View>
+
+        {/* Ex-Libris 4-Column Library Ledger Strip */}
+        <View
+          style={[
+            styles.ledgerCard,
+            cardShadow,
+            {
+              backgroundColor: colors.bgCard,
+              borderColor: colors.borderSubtle,
+              borderBottomColor: colors.borderStrong,
+              borderRadius: radii.lg,
+            },
+          ]}
+        >
+          {[
+            { label: '總藏文', value: counts.all, accent: false },
+            { label: '紅籤精選', value: counts.starred, accent: true },
+            { label: '主題標籤', value: tags.length, accent: false },
+            { label: '創作者', value: authors.length, accent: false },
+          ].map((stat, idx) => (
+            <View
+              key={stat.label}
+              style={[
+                styles.ledgerCell,
+                idx > 0 && {
+                  borderLeftWidth: StyleSheet.hairlineWidth,
+                  borderLeftColor: colors.borderSubtle,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.ledgerNum,
+                  {
+                    color: stat.accent ? colors.accent : colors.textPrimary,
+                    fontFamily: fonts.serifBold,
+                    fontWeight: '700',
+                  },
+                ]}
+              >
+                {stat.value}
+              </Text>
+              <Text
+                style={[
+                  styles.ledgerLabel,
+                  { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                ]}
+              >
+                {stat.label}
+              </Text>
+            </View>
+          ))}
         </View>
 
         {/* Segmented Switch */}
@@ -130,6 +195,8 @@ export default function ExploreScreen() {
               triggerSelectionHaptic();
               setSection('tags');
             }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: section === 'tags' }}
             style={[
               styles.segmentBtn,
               section === 'tags' && [
@@ -151,7 +218,7 @@ export default function ExploreScreen() {
                 },
               ]}
             >
-              標籤總覽 ({tags.length})
+              主題標籤 ({tags.length})
             </Text>
           </Pressable>
 
@@ -160,6 +227,8 @@ export default function ExploreScreen() {
               triggerSelectionHaptic();
               setSection('authors');
             }}
+            accessibilityRole="tab"
+            accessibilityState={{ selected: section === 'authors' }}
             style={[
               styles.segmentBtn,
               section === 'authors' && [
@@ -181,7 +250,7 @@ export default function ExploreScreen() {
                 },
               ]}
             >
-              作者目錄 ({authors.length})
+              創作者名錄 ({authors.length})
             </Text>
           </Pressable>
         </View>
@@ -208,7 +277,7 @@ export default function ExploreScreen() {
                   <TextInput
                     value={newTagName}
                     onChangeText={setNewTagName}
-                    placeholder="新增標籤（如：設計、咖啡）"
+                    placeholder="建立新主題標籤（如：台北咖啡、設計）"
                     placeholderTextColor={colors.textMuted}
                     accessibilityLabel="新增標籤名稱"
                     returnKeyType="done"
@@ -277,7 +346,7 @@ export default function ExploreScreen() {
                       { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                     ]}
                   >
-                    尚無標籤
+                    尚無主題標籤
                   </Text>
                   <Text
                     style={[
@@ -285,13 +354,17 @@ export default function ExploreScreen() {
                       { color: colors.textSecondary, fontFamily: fonts.sansRegular },
                     ]}
                   >
-                    收藏貼文時會自動建議 #標籤，亦可於此建立。
+                    收入貼文時將自動擷取 #標籤建議，亦可於上方先行建立。
                   </Text>
                 </View>
               ) : (
                 <View style={styles.listStack}>
                   {tags.map((tag) => {
                     const swatch = getTagSwatch(tag.colorKey, isDark);
+                    const ratioPct =
+                      tag.postCount > 0
+                        ? Math.max(10, Math.round((tag.postCount / maxTagCount) * 100))
+                        : 0;
                     return (
                       <Pressable
                         key={tag.id}
@@ -302,6 +375,7 @@ export default function ExploreScreen() {
                           {
                             backgroundColor: colors.bgCard,
                             borderColor: colors.borderSubtle,
+                            borderBottomColor: colors.borderStrong,
                             borderRadius: radii.md,
                             opacity: pressed ? 0.88 : 1,
                           },
@@ -316,23 +390,45 @@ export default function ExploreScreen() {
                           <View style={[styles.swatchDot, { backgroundColor: swatch.dot }]} />
                         </View>
 
-                        <View style={{ flex: 1 }}>
-                          <Text
+                        <View style={styles.rowCenterCol}>
+                          <View style={styles.rowTitleLine}>
+                            <Text
+                              numberOfLines={1}
+                              style={[
+                                styles.rowTitle,
+                                { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
+                              ]}
+                            >
+                              #{tag.name}
+                            </Text>
+                            <Text
+                              style={[
+                                styles.rowCountBadge,
+                                { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                              ]}
+                            >
+                              {tag.postCount} 篇
+                            </Text>
+                          </View>
+                          <View
                             style={[
-                              styles.rowTitle,
-                              { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
+                              styles.shareBarTrack,
+                              { backgroundColor: colors.bgSurface, borderRadius: radii.pill },
                             ]}
                           >
-                            #{tag.name}
-                          </Text>
-                          <Text
-                            style={[
-                              styles.rowSub,
-                              { color: colors.textMuted, fontFamily: fonts.sansRegular },
-                            ]}
-                          >
-                            {tag.postCount} 篇收藏
-                          </Text>
+                            {ratioPct > 0 ? (
+                              <View
+                                style={[
+                                  styles.shareBarFill,
+                                  {
+                                    width: `${ratioPct}%`,
+                                    backgroundColor: swatch.dot,
+                                    borderRadius: radii.pill,
+                                  },
+                                ]}
+                              />
+                            ) : null}
+                          </View>
                         </View>
 
                         <Pressable
@@ -363,7 +459,7 @@ export default function ExploreScreen() {
                   { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                 ]}
               >
-                尚無作者紀錄
+                尚無創作者名錄
               </Text>
               <Text
                 style={[
@@ -371,70 +467,105 @@ export default function ExploreScreen() {
                   { color: colors.textSecondary, fontFamily: fonts.sansRegular },
                 ]}
               >
-                收藏貼文後將自動依創作者整理清單。
+                收藏貼文後，系統將自動為常讀的創作者建立專屬抽屜。
               </Text>
             </View>
           ) : (
             <View style={styles.listStack}>
-              {authors.map((author) => (
-                <Pressable
-                  key={author.authorHandle}
-                  onPress={() => void handleOpenAuthor(author.authorHandle)}
-                  style={({ pressed }) => [
-                    styles.indexRow,
-                    cardShadow,
-                    {
-                      backgroundColor: colors.bgCard,
-                      borderColor: colors.borderSubtle,
-                      borderRadius: radii.md,
-                      opacity: pressed ? 0.88 : 1,
-                    },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.authorMono,
+              {authors.map((author) => {
+                const ratioPct = Math.max(
+                  10,
+                  Math.round((author.postCount / maxAuthorCount) * 100)
+                );
+                return (
+                  <Pressable
+                    key={author.authorHandle}
+                    onPress={() => void handleOpenAuthor(author.authorHandle)}
+                    style={({ pressed }) => [
+                      styles.indexRow,
+                      cardShadow,
                       {
-                        backgroundColor: colors.bgSurface,
+                        backgroundColor: colors.bgCard,
                         borderColor: colors.borderSubtle,
+                        borderBottomColor: colors.borderStrong,
+                        borderRadius: radii.md,
+                        opacity: pressed ? 0.88 : 1,
                       },
                     ]}
                   >
-                    <Text
+                    <View
                       style={[
-                        styles.authorMonoText,
-                        { color: colors.accent, fontFamily: fonts.serifBold, fontWeight: '700' },
+                        styles.authorMono,
+                        {
+                          backgroundColor: colors.bgSurface,
+                          borderColor: colors.borderSubtle,
+                        },
                       ]}
                     >
-                      {getAuthorMonogram(author.authorName, author.authorHandle)}
-                    </Text>
-                  </View>
+                      <Text
+                        style={[
+                          styles.authorMonoText,
+                          { color: colors.accent, fontFamily: fonts.serifBold, fontWeight: '700' },
+                        ]}
+                      >
+                        {getAuthorMonogram(author.authorName, author.authorHandle)}
+                      </Text>
+                    </View>
 
-                  <View style={{ flex: 1 }}>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.rowTitle,
-                        { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
-                      ]}
-                    >
-                      {cleanAuthorDisplayName(author.authorName, author.authorHandle) ||
-                        `@${author.authorHandle}`}
-                    </Text>
-                    <Text
-                      numberOfLines={1}
-                      style={[
-                        styles.rowSub,
-                        { color: colors.textMuted, fontFamily: fonts.sansRegular },
-                      ]}
-                    >
-                      @{author.authorHandle} · {author.postCount} 篇收藏
-                    </Text>
-                  </View>
+                    <View style={styles.rowCenterCol}>
+                      <View style={styles.rowTitleLine}>
+                        <Text
+                          numberOfLines={1}
+                          style={[
+                            styles.rowTitle,
+                            { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
+                          ]}
+                        >
+                          {cleanAuthorDisplayName(author.authorName, author.authorHandle) ||
+                            `@${author.authorHandle}`}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.rowCountBadge,
+                            { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                          ]}
+                        >
+                          {author.postCount} 篇
+                        </Text>
+                      </View>
+                      <Text
+                        numberOfLines={1}
+                        style={[
+                          styles.rowSub,
+                          { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                        ]}
+                      >
+                        @{author.authorHandle}
+                      </Text>
+                      <View
+                        style={[
+                          styles.shareBarTrack,
+                          { backgroundColor: colors.bgSurface, borderRadius: radii.pill },
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.shareBarFill,
+                            {
+                              width: `${ratioPct}%`,
+                              backgroundColor: colors.accent,
+                              opacity: 0.72,
+                              borderRadius: radii.pill,
+                            },
+                          ]}
+                        />
+                      </View>
+                    </View>
 
-                  <ChevronRight size={16} color={colors.textMuted} />
-                </Pressable>
-              ))}
+                    <ChevronRight size={16} color={colors.textMuted} />
+                  </Pressable>
+                );
+              })}
             </View>
           )}
         </ScrollView>
@@ -574,7 +705,11 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 18,
     paddingTop: 12,
-    paddingBottom: 14,
+    paddingBottom: 12,
+  },
+  headerSub: {
+    fontSize: 13,
+    marginTop: 4,
   },
   kicker: {
     fontSize: 10.5,
@@ -583,6 +718,27 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 26,
+    letterSpacing: 0.6,
+  },
+  ledgerCard: {
+    flexDirection: 'row',
+    marginHorizontal: 16,
+    marginBottom: 12,
+    paddingVertical: 11,
+    borderWidth: 1,
+    borderBottomWidth: 2,
+  },
+  ledgerCell: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+  },
+  ledgerNum: {
+    fontSize: 18,
+  },
+  ledgerLabel: {
+    fontSize: 11,
   },
   segmentWrap: {
     flexDirection: 'row',
@@ -655,7 +811,29 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 13,
     borderWidth: 1,
+    borderBottomWidth: 2,
     gap: 12,
+  },
+  rowCenterCol: {
+    flex: 1,
+    gap: 5,
+  },
+  rowTitleLine: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    justifyContent: 'space-between',
+    gap: 8,
+  },
+  rowCountBadge: {
+    fontSize: 12,
+  },
+  shareBarTrack: {
+    height: 3.5,
+    width: '100%',
+    overflow: 'hidden',
+  },
+  shareBarFill: {
+    height: '100%',
   },
   swatchBadge: {
     width: 36,

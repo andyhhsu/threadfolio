@@ -105,7 +105,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
     if (!canDraw || isDrawing) return;
     setIsDrawing(true);
     triggerMediumHaptic();
-    await new Promise((resolve) => setTimeout(resolve, 260));
+    await new Promise((resolve) => setTimeout(resolve, 360));
     const outcome = await onDraw();
     setIsDrawing(false);
     if (outcome) {
@@ -153,7 +153,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 { color: colors.textMuted, fontFamily: fonts.sansRegular },
               ]}
             >
-              已收集 {ownedCount} / {totalCount} · 收藏與整理可累積紙箋
+              已收編 {ownedCount} / {totalCount} · 收納與寫眉批皆可集箋
             </Text>
           </View>
           <Pressable
@@ -214,7 +214,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                       { color: colors.textMuted, fontFamily: fonts.sansRegular },
                     ]}
                   >
-                    / {COMPANION_DRAW_COST} 張可折一隻
+                    / {COMPANION_DRAW_COST} 張可摺一隻
                   </Text>
                 </View>
               </View>
@@ -267,23 +267,23 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 ]}
               >
                 {isDrawing
-                  ? '摺紙中…'
+                  ? '細摺和紙中…'
                   : canDraw
                     ? companionState.drawsCount === 0
-                      ? '折出第一隻小夥伴'
-                      : `折一隻新夥伴（${COMPANION_DRAW_COST} 張紙箋）`
-                    : `尚缺 ${COMPANION_DRAW_COST - companionState.points} 張紙箋`}
+                      ? '摺出第一隻小夥伴'
+                      : `摺一隻新夥伴（${COMPANION_DRAW_COST} 張紙箋）`
+                    : `再集 ${COMPANION_DRAW_COST - companionState.points} 張紙箋即可開摺`}
               </Text>
             </Pressable>
 
             {/* Earning Legend */}
             <View style={styles.earnLegend}>
               {[
-                { label: '收藏文章', pts: REWARD_POINTS.save_post },
-                { label: '標籤歸檔', pts: REWARD_POINTS.tag_archive },
-                { label: '寫下筆記', pts: REWARD_POINTS.write_note },
-                { label: '回顧3天前舊藏', pts: REWARD_POINTS.revisit_old },
-                { label: '每日清空待整理', pts: REWARD_POINTS.clear_inbox },
+                { label: '收藏好文', pts: REWARD_POINTS.save_post },
+                { label: '貼標歸檔', pts: REWARD_POINTS.tag_archive },
+                { label: '寫下眉批', pts: REWARD_POINTS.write_note },
+                { label: '翻閱舊藏', pts: REWARD_POINTS.revisit_old },
+                { label: '理淨待整理', pts: REWARD_POINTS.clear_inbox },
               ].map((item) => (
                 <View
                   key={item.label}
@@ -324,7 +324,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 { color: colors.textMuted, fontFamily: fonts.sansRegular },
               ]}
             >
-              點擊查看小語或切換散步
+              輕點夥伴聽箋語或切換散步
             </Text>
           </View>
 
@@ -713,22 +713,24 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   },
                 ]}
               >
-                <Text
-                  style={[
-                    styles.quoteText,
-                    { color: colors.textPrimary, fontFamily: fonts.serifRegular },
-                  ]}
-                >
-                  「{detailQuotes[quoteIdx % Math.max(1, detailQuotes.length)]}」
-                </Text>
+                <Animated.View key={quoteIdx} entering={FadeIn.duration(170)}>
+                  <Text
+                    style={[
+                      styles.quoteText,
+                      { color: colors.textPrimary, fontFamily: fonts.serifRegular },
+                    ]}
+                  >
+                    「{detailQuotes[quoteIdx % Math.max(1, detailQuotes.length)]}」
+                  </Text>
+                </Animated.View>
                 <Text
                   style={[
                     styles.quoteFooter,
                     { color: colors.textMuted, fontFamily: fonts.sansRegular },
                   ]}
                 >
-                  已解鎖小語 {detailQuotes.length} / 4
-                  {detailQuotes.length > 1 ? ' · 點擊切換' : ''}
+                  已解鎖箋語 {detailQuotes.length} / 4
+                  {detailQuotes.length > 1 ? ' · 輕點換一句' : ''}
                 </Text>
               </Pressable>
 
@@ -822,15 +824,24 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
             <Animated.View
               entering={ZoomIn.springify().damping(14).stiffness(160)}
               style={[
-                styles.revealCard,
+                styles.revealOuterShell,
                 cardShadow,
                 {
                   backgroundColor: colors.bgCard,
                   borderColor: RARITY_META[revealOutcome.companion.rarity].ringColor,
-                  borderRadius: radii.xl,
+                  borderRadius: radii.xl + 4,
                 },
               ]}
             >
+              <View
+                style={[
+                  styles.revealCard,
+                  {
+                    borderColor: colors.borderSubtle,
+                    borderRadius: radii.xl,
+                  },
+                ]}
+              >
               {revealOutcome.companion.limitedTag ? (
                 <View
                   style={[
@@ -881,10 +892,10 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 >
                   {RARITY_META[revealOutcome.companion.rarity].label}・
                   {revealOutcome.isNew
-                    ? '首次遇見！'
+                    ? '初次相遇'
                     : revealOutcome.leveledUp
-                      ? '親密度升級・解鎖新小語！'
-                      : `再度相逢（第 ${revealOutcome.newCount} 次）`}
+                      ? '親密度升星 · 解鎖新箋語'
+                      : `再度重逢（第 ${revealOutcome.newCount} 次）`}
                 </Text>
               </View>
 
@@ -997,6 +1008,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   </Text>
                 </Pressable>
               ) : null}
+              </View>
             </Animated.View>
           </Animated.View>
         ) : null}
@@ -1372,11 +1384,16 @@ const styles = StyleSheet.create({
   revealShareLinkText: {
     fontSize: 12.5,
   },
+  revealOuterShell: {
+    width: '100%',
+    maxWidth: 364,
+    borderWidth: 2,
+    padding: 5,
+  },
   revealCard: {
     width: '100%',
-    maxWidth: 360,
-    borderWidth: 2,
-    padding: 24,
+    borderWidth: 1,
+    padding: 20,
     alignItems: 'center',
   },
   revealRarityPill: {

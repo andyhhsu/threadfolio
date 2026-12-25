@@ -189,7 +189,7 @@ export default function FeedScreen() {
     async (excludeId?: string | null) => {
       const picked = await pickRandomRevisitPost(excludeId);
       if (!picked) {
-        showToast({ message: '尚無收藏，加入貼文即可使用翻舊藏' });
+        showToast({ message: '書庫尚無藏文，收入第一篇好文即可翻舊藏' });
         return;
       }
       triggerSelectionHaptic();
@@ -374,16 +374,21 @@ export default function FeedScreen() {
       notesOnly
   );
 
+  const todayStamp = (() => {
+    const d = new Date();
+    return `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
+  })();
+
   const listHeader = (
     <View style={styles.listHeader}>
-      {/* Clean Editorial Brand Masthead (no uppercase English kicker) */}
+      {/* Editorial Journal Masthead with Literary Dateline */}
       <View style={styles.masthead}>
         <View style={styles.brandCluster}>
           <Pressable
             onPress={handleTapBrandLogo}
             hitSlop={8}
             style={({ pressed }) => [pressed && { transform: [{ scale: 0.92 }] }]}
-            accessibilityLabel="脆箋圖示"
+            accessibilityLabel="脆箋印章"
           >
             <Image
               source={APP_ICON}
@@ -394,24 +399,26 @@ export default function FeedScreen() {
               contentFit="cover"
             />
           </Pressable>
-          <Text
-            style={[
-              styles.brandTitle,
-              { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
-            ]}
-          >
-            脆箋
-          </Text>
-          {counts.all > 0 ? (
-            <Text
-              style={[
-                styles.brandCount,
-                { color: colors.textMuted, fontFamily: fonts.sansRegular },
-              ]}
-            >
-              {counts.all} 篇
-            </Text>
-          ) : null}
+          <View style={styles.brandTitleStack}>
+            <View style={styles.brandBaselineRow}>
+              <Text
+                style={[
+                  styles.brandTitle,
+                  { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
+                ]}
+              >
+                脆箋
+              </Text>
+              <Text
+                style={[
+                  styles.brandLedger,
+                  { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                ]}
+              >
+                {counts.all > 0 ? `${todayStamp} · 藏書 ${counts.all} 篇` : `${todayStamp} · 私人和紙書庫`}
+              </Text>
+            </View>
+          </View>
         </View>
 
         <View style={styles.mastheadActions}>
@@ -429,24 +436,25 @@ export default function FeedScreen() {
             }}
             hitSlop={10}
             accessibilityRole="button"
-            accessibilityLabel="新增 Threads 連結"
+            accessibilityLabel="新增 Threads 貼文連結"
             style={({ pressed }) => [
               styles.addPillBtn,
               {
                 backgroundColor: colors.accent,
                 borderRadius: radii.pill,
                 opacity: pressed ? 0.85 : 1,
+                transform: [{ scale: pressed ? 0.97 : 1 }],
               },
             ]}
           >
-            <Plus size={13} color={colors.textOnAccent} strokeWidth={2.5} />
+            <Plus size={13} color={colors.textOnAccent} strokeWidth={2.6} />
             <Text
               style={[
                 styles.addPillText,
                 { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
               ]}
             >
-              收連結
+              收好文
             </Text>
           </Pressable>
         </View>
@@ -480,8 +488,8 @@ export default function FeedScreen() {
           onChangeText={(text) => void setSearchQuery(text)}
           placeholder={
             Platform.OS === 'web'
-              ? '搜尋內文、筆記、@作者或 #標籤…（按 / 搜尋）'
-              : '搜尋內文、筆記、@作者或 #標籤…'
+              ? '搜尋字句、眉批、@作者或 #標籤（按 /）'
+              : '搜尋字句、眉批、@作者或 #標籤'
           }
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="搜尋收藏內文、筆記、作者或標籤"
@@ -604,7 +612,7 @@ export default function FeedScreen() {
                 },
               ]}
             >
-              只看有筆記
+              附眉批筆記
             </Text>
           </Pressable>
         </ScrollView>
@@ -770,8 +778,8 @@ export default function FeedScreen() {
             ]}
           >
             {Platform.OS === 'web'
-              ? '點卡片開原文 · 右上精選／歸檔 · 快捷鍵 / 搜尋、N 新增、R 翻舊藏'
-              : '點卡片回原文 · 右滑精選 · 左滑歸檔 · 長按整理筆記'}
+              ? '輕點讀原文 · 右上精選／歸檔 · 快捷鍵 / 搜尋、N 新增、R 翻舊藏'
+              : '輕點讀原文 · 右滑別上精選書籤 · 左滑歸入書庫 · 長按寫眉批'}
           </Text>
           <Pressable
             onPress={() => void updatePreferences({ hasDismissedGestureHint: true })}
@@ -787,7 +795,7 @@ export default function FeedScreen() {
                 { color: colors.textSecondary, fontFamily: fonts.sansMedium },
               ]}
             >
-              了解
+              收起
             </Text>
           </Pressable>
         </View>
@@ -831,110 +839,120 @@ export default function FeedScreen() {
         ]}
       >
         {hasActiveFilters
-          ? '無符合結果'
+          ? '未尋獲相符的紙箋'
           : activeTab === 'inbox' && counts.all > 0
-            ? '待整理已清空'
+            ? '書桌已理淨'
             : activeTab === 'starred'
-              ? '尚無精選'
+              ? '尚無精選藏文'
               : activeTab === 'archived'
-                ? '尚無歸檔'
-                : '開始收藏 Threads 貼文'}
+                ? '書庫尚無歸檔'
+                : '留住滑過的第一篇好文'}
       </Text>
 
       {!hasActiveFilters && counts.all === 0 ? (
         <View
           style={[
-            styles.onboardingCard,
+            styles.onboardingOuterFrame,
             cardShadow,
             {
               backgroundColor: colors.bgCard,
-              borderColor: colors.borderSubtle,
-              borderRadius: radii.lg,
+              borderColor: colors.borderStrong,
+              borderRadius: radii.xl,
             },
           ]}
         >
-          {(Platform.OS === 'web'
-            ? [
-                {
-                  step: '1',
-                  title: '貼上 Threads 貼文連結',
-                  desc: '點右上「＋ 收連結」，或拖曳書籤工具列一鍵收文',
-                },
-                {
-                  step: '2',
-                  title: '加標籤分類與寫筆記',
-                  desc: '支援內文、筆記、作者與標籤全文檢索',
-                },
-                {
-                  step: '3',
-                  title: '集紙箋折紙藝小夥伴',
-                  desc: '收藏與整理皆可累積紙箋，解鎖 15 隻和紙夥伴',
-                },
-              ]
-            : [
-                {
-                  step: '1',
-                  title: '從 Threads 分享至脆箋',
-                  desc: '免登入帳號，直接存進本機書庫',
-                },
-                {
-                  step: '2',
-                  title: '加標籤自動歸檔整理',
-                  desc: '點卡片回原文，右滑精選、左滑歸檔、長按寫筆記',
-                },
-                {
-                  step: '3',
-                  title: '集紙箋折紙藝小夥伴',
-                  desc: '收藏與整理皆可累積紙箋，解鎖 15 隻和紙夥伴',
-                },
-              ]
-          ).map((item, idx) => (
-            <View
-              key={item.step}
-              style={[
-                styles.onboardingRow,
-                idx > 0 && {
-                  borderTopWidth: StyleSheet.hairlineWidth,
-                  borderTopColor: colors.borderSubtle,
-                  paddingTop: 10,
-                },
-              ]}
-            >
+          <View
+            style={[
+              styles.onboardingCard,
+              {
+                borderColor: colors.borderSubtle,
+                borderRadius: radii.lg,
+              },
+            ]}
+          >
+            {(Platform.OS === 'web'
+              ? [
+                  {
+                    step: '壹',
+                    title: '貼上 Threads 貼文連結',
+                    desc: '點右上「＋ 收好文」自動讀入公開圖文，或使用書籤工具列秒收',
+                  },
+                  {
+                    step: '貳',
+                    title: '貼標歸檔與寫下眉批',
+                    desc: '支援內文、個人筆記、@創作者與 #標籤即打即搜',
+                  },
+                  {
+                    step: '叁',
+                    title: '集紙箋，摺出書桌夥伴',
+                    desc: '收納與寫筆記皆可集箋，解鎖 15 款手工和紙小動物',
+                  },
+                ]
+              : [
+                  {
+                    step: '壹',
+                    title: '在 Threads 點分享選「脆箋」',
+                    desc: '免登入帳號，好文直接安靜收進本機書庫',
+                  },
+                  {
+                    step: '貳',
+                    title: '五秒貼標，自動歸入書庫',
+                    desc: '右滑別上陶土紅精選書籤，長按卡片寫下個人眉批',
+                  },
+                  {
+                    step: '叁',
+                    title: '集紙箋，摺出書桌夥伴',
+                    desc: '收納與寫筆記皆可集箋，解鎖 15 款手工和紙小動物',
+                  },
+                ]
+            ).map((item, idx) => (
               <View
+                key={item.step}
                 style={[
-                  styles.onboardingBadge,
-                  { backgroundColor: colors.accentSoft },
+                  styles.onboardingRow,
+                  idx > 0 && {
+                    borderTopWidth: StyleSheet.hairlineWidth,
+                    borderTopColor: colors.borderSubtle,
+                    paddingTop: 11,
+                  },
                 ]}
               >
-                <Text
+                <View
                   style={[
-                    styles.onboardingBadgeText,
-                    { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                    styles.onboardingBadge,
+                    { backgroundColor: colors.accentSoft },
                   ]}
                 >
-                  {item.step}
-                </Text>
+                  <Text
+                    style={[
+                      styles.onboardingBadgeText,
+                      { color: colors.accent, fontFamily: fonts.serifBold, fontWeight: '700' },
+                    ]}
+                  >
+                    {item.step}
+                  </Text>
+                </View>
+                <View style={styles.onboardingTextWrap}>
+                  <Text
+                    style={[
+                      styles.onboardingStepTitle,
+                      { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
+                    ]}
+                  >
+                    {item.title}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.onboardingStepDesc,
+                      { color: colors.textSecondary, fontFamily: fonts.sansRegular },
+                    ]}
+                  >
+                    {item.desc}
+                  </Text>
+                </View>
               </View>
-              <View style={styles.onboardingTextWrap}>
-                <Text
-                  style={[
-                    styles.onboardingStepTitle,
-                    { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
-                  ]}
-                >
-                  {item.title}
-                </Text>
-                <Text
-                  style={[
-                    styles.onboardingStepDesc,
-                    { color: colors.textSecondary, fontFamily: fonts.sansRegular },
-                  ]}
-                >
-                  {item.desc}
-                </Text>
-              </View>
-            </View>
-          ))}
+            ))}
+          </View>
         </View>
       ) : (
         <Text
@@ -944,8 +962,12 @@ export default function FeedScreen() {
           ]}
         >
           {hasActiveFilters
-            ? '請更換關鍵字或清除篩選條件。'
-            : '切換至「全部」瀏覽既有收藏。'}
+            ? '換個關鍵字，或清除目前的篩選條件。'
+            : activeTab === 'starred'
+              ? '在喜歡的卡片向右滑或輕點星號，即可別上陶土紅書籤。'
+              : activeTab === 'archived'
+                ? '為待整理貼文加上任一標籤，或向左滑動卡片即可歸入書庫。'
+                : '待整理信匣已清空，切換至「全部」翻閱既有藏文。'}
         </Text>
       )}
 
@@ -964,7 +986,7 @@ export default function FeedScreen() {
                 { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
               ]}
             >
-              清除全部篩選
+              清除篩選條件
             </Text>
           </Pressable>
         ) : counts.all === 0 ? (
@@ -983,7 +1005,7 @@ export default function FeedScreen() {
                   { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
                 ]}
               >
-                新增第一篇連結
+                貼上第一篇連結
               </Text>
             </Pressable>
 
@@ -991,7 +1013,7 @@ export default function FeedScreen() {
               onPress={async () => {
                 const added = await seedSamplePosts();
                 if (added > 0) {
-                  showToast({ message: `已載入 ${added} 篇範例文章` });
+                  showToast({ message: `已放入 ${added} 篇示範藏文` });
                 }
               }}
               style={[
@@ -1010,10 +1032,31 @@ export default function FeedScreen() {
                   { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                 ]}
               >
-                載入範例文章
+                先逛逛示範書庫
               </Text>
             </Pressable>
           </>
+        ) : activeTab === 'starred' || activeTab === 'archived' ? (
+          <Pressable
+            onPress={() => void setActiveTab('all')}
+            style={[
+              styles.secondaryEmptyBtn,
+              {
+                backgroundColor: colors.bgCard,
+                borderColor: colors.borderStrong,
+                borderRadius: radii.pill,
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.secondaryEmptyText,
+                { color: colors.textPrimary, fontFamily: fonts.sansMedium },
+              ]}
+            >
+              瀏覽全部藏文
+            </Text>
+          </Pressable>
         ) : null}
       </View>
     </View>
@@ -1195,25 +1238,32 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   brandMark: {
-    width: 30,
-    height: 30,
-    borderRadius: 8,
+    width: 32,
+    height: 32,
+    borderRadius: 9,
     borderWidth: StyleSheet.hairlineWidth,
+  },
+  brandTitleStack: {
+    justifyContent: 'center',
+  },
+  brandBaselineRow: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    gap: 9,
   },
   brandTitle: {
     fontSize: 25,
-    letterSpacing: 0.6,
+    letterSpacing: 1.2,
   },
-  brandCount: {
-    fontSize: 12.5,
-    marginTop: 5,
+  brandLedger: {
+    fontSize: 12,
   },
   addPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 5.5,
-    gap: 3,
+    paddingHorizontal: 12,
+    paddingVertical: 6.5,
+    gap: 3.5,
   },
   addPillText: {
     fontSize: 12,
@@ -1337,14 +1387,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
   },
-  onboardingCard: {
+  onboardingOuterFrame: {
     width: '100%',
     maxWidth: 420,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 13,
-    gap: 10,
+    borderWidth: 1.5,
+    padding: 5,
     marginTop: 4,
+  },
+  onboardingCard: {
+    width: '100%',
+    borderWidth: 1,
+    paddingHorizontal: 15,
+    paddingVertical: 14,
+    gap: 11,
   },
   onboardingRow: {
     flexDirection: 'row',
@@ -1352,9 +1407,9 @@ const styles = StyleSheet.create({
     gap: 11,
   },
   onboardingBadge: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 24,
+    height: 24,
+    borderRadius: 7,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: 1,

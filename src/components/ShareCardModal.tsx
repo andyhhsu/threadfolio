@@ -229,7 +229,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             border: '#3B342D',
             ink: '#F5EFE6',
             sub: '#B5ACA0',
-            muted: '#867E73',
+            muted: '#9B9286',
             accent: '#E07A5F',
             accentSoft: '#3A2620',
           }
@@ -240,7 +240,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             border: '#E2D8C8',
             ink: '#1F1D1A',
             sub: '#645D54',
-            muted: '#938A7E',
+            muted: '#72695E',
             accent: '#C45D3E',
             accentSoft: '#F8E9E3',
           },
@@ -686,7 +686,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                 fontSize="30"
                 fontWeight="700"
               >
-                {idx === 0 ? `✎ ${ln}` : ln}
+                {idx === 0 ? `眉批 · ${ln}` : ln}
               </SvgText>
             ))}
           </G>

@@ -180,7 +180,7 @@ export default function SettingsScreen() {
     const added = await seedSamplePosts();
     triggerSuccessHaptic();
     showToast({
-      message: added > 0 ? `已載入 ${added} 篇範例文章` : '範例文章已在書庫中',
+      message: added > 0 ? `已放入 ${added} 篇示範藏文` : '示範藏文已在書庫中',
     });
     if (added > 0) {
       router.navigate('/(tabs)');
@@ -230,7 +230,7 @@ export default function SettingsScreen() {
     triggerMediumHaptic();
     await clearAllData();
     setConfirmClearData(false);
-    showToast({ message: '已清除本機所有收藏與標籤' });
+    showToast({ message: '已清空本機書庫所有藏文與標籤' });
   };
 
   return (
@@ -251,7 +251,7 @@ export default function SettingsScreen() {
                 { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
               ]}
             >
-              設定與備份
+              書庫設定
             </Text>
             <Text
               style={[
@@ -259,12 +259,12 @@ export default function SettingsScreen() {
                 { color: colors.textSecondary, fontFamily: fonts.sansRegular },
               ]}
             >
-              純本機儲存 · {counts.all} 篇收藏 · {tags.length} 個標籤
+              純本機私密保存 · 共收錄 {counts.all} 篇好文、{tags.length} 組標籤
             </Text>
           </View>
 
           {/* Appearance */}
-          <SectionLabel title="閱讀紙色主題" />
+          <SectionLabel title="紙色與外觀" />
           <View
             style={[
               styles.card,
@@ -272,25 +272,26 @@ export default function SettingsScreen() {
               {
                 backgroundColor: colors.bgCard,
                 borderColor: colors.borderSubtle,
+                borderBottomColor: colors.borderStrong,
                 borderRadius: radii.lg,
               },
             ]}
           >
             <View style={styles.themeRow}>
               <ThemeOption
-                label="跟隨系統"
+                label="隨系統切換"
                 icon={<Smartphone size={16} color={colors.textSecondary} />}
                 active={preferences.themePreference === 'system'}
                 onPress={() => void handleThemeSelect('system')}
               />
               <ThemeOption
-                label="米白紙感"
+                label="日讀暖和紙"
                 icon={<Sun size={16} color={colors.star} />}
                 active={preferences.themePreference === 'light'}
                 onPress={() => void handleThemeSelect('light')}
               />
               <ThemeOption
-                label="暖炭黑夜讀"
+                label="夜讀暖炭墨"
                 icon={<Moon size={16} color={colors.accent} />}
                 active={preferences.themePreference === 'dark'}
                 onPress={() => void handleThemeSelect('dark')}
@@ -299,7 +300,7 @@ export default function SettingsScreen() {
           </View>
 
           {/* Capture & Open Behavior */}
-          <SectionLabel title="收藏與開啟體驗" />
+          <SectionLabel title="收納偏好" />
           <View
             style={[
               styles.card,
@@ -307,6 +308,7 @@ export default function SettingsScreen() {
               {
                 backgroundColor: colors.bgCard,
                 borderColor: colors.borderSubtle,
+                borderBottomColor: colors.borderStrong,
                 borderRadius: radii.lg,
               },
             ]}
@@ -370,7 +372,7 @@ export default function SettingsScreen() {
                     { color: colors.textMuted, fontFamily: fonts.sansRegular },
                   ]}
                 >
-                  收藏與整理可集紙箋；關閉即為純淨書籤模式
+                  收納與寫眉批可集紙箋；關閉即為極簡純文字書庫
                 </Text>
               </View>
               <Switch
@@ -488,7 +490,7 @@ export default function SettingsScreen() {
           </View>
 
           {/* Local Backup & Export */}
-          <SectionLabel title="備份與匯出" />
+          <SectionLabel title="資料備份與攜出" />
           <View
             style={[
               styles.card,
@@ -496,14 +498,15 @@ export default function SettingsScreen() {
               {
                 backgroundColor: colors.bgCard,
                 borderColor: colors.borderSubtle,
+                borderBottomColor: colors.borderStrong,
                 borderRadius: radii.lg,
               },
             ]}
           >
             <ActionRow
               icon={<FileJson size={17} color={colors.accent} />}
-              title="匯出 JSON 備份"
-              subtitle="完整保存貼文、標籤、筆記與夥伴進度"
+              title="匯出 JSON 完整備份"
+              subtitle="保存所有藏文、標籤、眉批筆記與紙藝夥伴進度"
               trailing={<Download size={16} color={colors.textMuted} />}
               disabled={busyAction !== null}
               onPress={() => void handleExportJson()}
@@ -511,8 +514,8 @@ export default function SettingsScreen() {
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
             <ActionRow
               icon={<FileText size={17} color={colors.sage} />}
-              title="匯出 Markdown 筆記"
-              subtitle="適合匯入 Obsidian、Notion 等筆記軟體"
+              title="匯出 Markdown 讀書文稿"
+              subtitle="適合攜入 Obsidian、Notion 等個人知識庫"
               trailing={<Download size={16} color={colors.textMuted} />}
               disabled={busyAction !== null}
               onPress={() => void handleExportMarkdown()}
@@ -520,8 +523,8 @@ export default function SettingsScreen() {
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
             <ActionRow
               icon={<Upload size={17} color={colors.star} />}
-              title="匯入 JSON 備份"
-              subtitle="依原文網址去重合併，不覆蓋現有收藏"
+              title="匯入 JSON 備份還原"
+              subtitle="自動略過重複貼文，安心合併不覆蓋現有書庫"
               trailing={<Upload size={16} color={colors.textMuted} />}
               disabled={busyAction !== null}
               onPress={() => void handleImportJson()}
@@ -548,6 +551,7 @@ export default function SettingsScreen() {
               {
                 backgroundColor: colors.bgCard,
                 borderColor: colors.borderSubtle,
+                borderBottomColor: colors.borderStrong,
                 borderRadius: radii.lg,
               },
             ]}
@@ -609,8 +613,8 @@ export default function SettingsScreen() {
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
             <ActionRow
               icon={<Sparkles size={17} color={colors.star} />}
-              title="載入範例文章"
-              subtitle="加入 4 篇示範貼文以體驗分類與搜尋"
+              title="載入示範書庫"
+              subtitle="放入 4 篇精選範例，立即體驗滑動收納與全文搜尋"
               onPress={() => void handleSeedSamples()}
             />
             {__DEV__ ? (
@@ -632,11 +636,11 @@ export default function SettingsScreen() {
                   color={confirmClearData ? colors.danger : colors.textMuted}
                 />
               }
-              title={confirmClearData ? '再次點擊確認清除' : '清除全部本機資料'}
+              title={confirmClearData ? '再次點擊確認清空' : '清空本機書庫'}
               subtitle={
                 confirmClearData
-                  ? '此動作無法復原，建議先匯出備份'
-                  : '移除所有收藏、標籤與筆記'
+                  ? '此操作無法復原，建議先匯出 JSON 備份'
+                  : '移除裝置上所有藏文、標籤與眉批筆記'
               }
               danger={confirmClearData}
               onPress={() => void handleClearAll()}
@@ -662,8 +666,8 @@ export default function SettingsScreen() {
               ]}
             >
               {isWeb
-                ? '複製 Threads 連結後，點右上「＋ 收連結」即可收藏整理。'
-                : '在 Threads 點「分享 → 脆箋」即可直接收藏。'}
+                ? '複製 Threads 連結後，點主頁右上「＋ 收好文」即可收入書庫。'
+                : '在 Threads 點「分享 → 脆箋」，免切畫面即可收入書庫。'}
             </Text>
           </View>
 
@@ -900,6 +904,7 @@ const styles = StyleSheet.create({
   },
   card: {
     borderWidth: 1,
+    borderBottomWidth: 2,
     overflow: 'hidden',
   },
   themeRow: {

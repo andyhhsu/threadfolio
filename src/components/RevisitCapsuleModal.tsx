@@ -17,6 +17,7 @@ import {
   View,
 } from 'react-native';
 import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Svg, { Polygon } from 'react-native-svg';
 import { TagPill } from '@/src/components/TagPill';
 import { COMPANION_SPRITES } from '@/src/services/companionAssets';
 import { COMPANION_BY_ID } from '@/src/services/companions';
@@ -109,8 +110,8 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
                     ]}
                   >
                     {companion
-                      ? `${companion.nickname} 替你叼出了一篇舊收藏`
-                      : '隨機重溫書庫靈感'}
+                      ? `${companion.nickname} 從書庫深處銜來一頁舊箋`
+                      : '書庫拾遺 · 重溫舊藏'}
                   </Text>
                   {pointsAwarded > 0 ? (
                     <View
@@ -161,10 +162,16 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
                 {
                   backgroundColor: colors.bgCard,
                   borderColor: colors.borderSubtle,
+                  borderBottomColor: colors.borderStrong,
                   borderRadius: radii.lg,
                 },
               ]}
             >
+              <View style={styles.paperRibbon} pointerEvents="none">
+                <Svg width={13} height={20} viewBox="0 0 13 20">
+                  <Polygon points="0,0 13,0 13,20 6.5,15.2 0,20" fill={colors.accent} />
+                </Svg>
+              </View>
               <Text
                 style={[
                   styles.postText,
@@ -173,7 +180,7 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
               >
                 {post.contentText.trim()
                   ? post.contentText
-                  : '未擷取預覽，可開啟原文或補寫筆記。'}
+                  : '暫未讀到貼文字句，可回到原文或補寫一句眉批。'}
               </Text>
 
               {post.note.trim() ? (
@@ -188,11 +195,19 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
                 >
                   <Text
                     style={[
-                      styles.noteText,
-                      { color: colors.textPrimary, fontFamily: fonts.sansMedium },
+                      styles.noteLabel,
+                      { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
                     ]}
                   >
-                    ✎ {post.note}
+                    眉批
+                  </Text>
+                  <Text
+                    style={[
+                      styles.noteText,
+                      { color: colors.textPrimary, fontFamily: fonts.serifRegular },
+                    ]}
+                  >
+                    {post.note}
                   </Text>
                 </View>
               ) : null}
@@ -231,7 +246,7 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
                     { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  再翻一篇
+                  換一頁
                 </Text>
               </Pressable>
 
@@ -257,7 +272,7 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
                     { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  寫筆記
+                  寫眉批
                 </Text>
               </Pressable>
 
@@ -309,7 +324,7 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
                   { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
                 ]}
               >
-                前往 Threads 閱讀原文
+                回到 Threads 讀原文
               </Text>
             </Pressable>
           </View>
@@ -397,18 +412,32 @@ const styles = StyleSheet.create({
   },
   postPaper: {
     borderWidth: 1,
-    padding: 16,
+    borderBottomWidth: 2,
+    padding: 18,
+    paddingTop: 20,
     gap: 12,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  paperRibbon: {
+    position: 'absolute',
+    top: -1,
+    right: 22,
   },
   postText: {
     fontSize: 15,
-    lineHeight: 24,
+    lineHeight: 24.5,
   },
   noteBox: {
     borderLeftWidth: 3,
     borderRadius: 8,
     paddingHorizontal: 12,
     paddingVertical: 9,
+    gap: 3,
+  },
+  noteLabel: {
+    fontSize: 10.5,
+    letterSpacing: 0.8,
   },
   noteText: {
     fontSize: 13.5,
