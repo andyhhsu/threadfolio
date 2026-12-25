@@ -164,6 +164,9 @@ export const PostCard = React.memo(function PostCard({
         onPress={() => onPressCard(post)}
         onLongPress={() => onLongPressCard(post)}
         delayLongPress={280}
+        accessibilityRole="button"
+        accessibilityLabel={`開啟 @${post.authorHandle} 的 Threads 貼文`}
+        accessibilityHint="長按可編輯標籤與筆記"
         style={({ pressed }) => [
           styles.card,
           cardShadow,
@@ -189,7 +192,9 @@ export const PostCard = React.memo(function PostCard({
         <View style={styles.headerRow}>
           <Pressable
             onPress={() => onPressAuthor(post.authorHandle)}
-            hitSlop={6}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={`篩選作者 @${post.authorHandle}`}
             style={styles.authorCluster}
           >
             {post.authorAvatarUrl ? (
@@ -250,8 +255,10 @@ export const PostCard = React.memo(function PostCard({
           <View style={styles.headerActions}>
             <Pressable
               onPress={() => onToggleStar(post)}
-              hitSlop={8}
+              hitSlop={10}
               style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
+              accessibilityRole="button"
+              accessibilityState={{ selected: post.isStarred }}
               accessibilityLabel={post.isStarred ? '取消精選' : '加入精選'}
             >
               <Star
@@ -265,7 +272,7 @@ export const PostCard = React.memo(function PostCard({
             {Platform.OS === 'web' ? (
               <Pressable
                 onPress={() => onToggleArchive(post)}
-                hitSlop={8}
+                hitSlop={10}
                 style={({ pressed }) => [
                   styles.iconBtn,
                   isArchived && {
@@ -274,6 +281,8 @@ export const PostCard = React.memo(function PostCard({
                   },
                   pressed && { opacity: 0.6 },
                 ]}
+                accessibilityRole="button"
+                accessibilityState={{ selected: isArchived }}
                 accessibilityLabel={isArchived ? '放回待整理' : '一鍵歸檔'}
               >
                 {isArchived ? (
@@ -286,7 +295,7 @@ export const PostCard = React.memo(function PostCard({
 
             <Pressable
               onPress={() => onLongPressCard(post)}
-              hitSlop={8}
+              hitSlop={10}
               style={({ pressed }) => [
                 styles.iconBtn,
                 {
@@ -295,6 +304,7 @@ export const PostCard = React.memo(function PostCard({
                 },
                 pressed && { opacity: 0.6 },
               ]}
+              accessibilityRole="button"
               accessibilityLabel="編輯標籤與筆記"
             >
               <MoreHorizontal size={16} color={colors.textSecondary} />
@@ -356,35 +366,35 @@ export const PostCard = React.memo(function PostCard({
             >
               {post.parseStatus === 'pending'
                 ? '正在擷取預覽…'
-                : Platform.OS === 'web'
-                  ? '未擷取預覽，點擊可開原文或補記摘錄。'
-                  : '無法取得預覽，點擊可開原文，或重試／補記摘錄。'}
+                : '無法取得預覽，點擊可開原文，或重試／補記摘錄。'}
             </Text>
             {post.parseStatus !== 'pending' ? (
               <View style={styles.fallbackActions}>
-                {Platform.OS !== 'web' ? (
-                  <Pressable
-                    onPress={() => onRetryParse(post.id)}
-                    hitSlop={8}
+                <Pressable
+                  onPress={() => onRetryParse(post.id)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="重新擷取貼文預覽"
+                  style={[
+                    styles.retryBtn,
+                    { backgroundColor: colors.bgCard, borderRadius: radii.pill },
+                  ]}
+                >
+                  <RefreshCw size={12} color={colors.accent} />
+                  <Text
                     style={[
-                      styles.retryBtn,
-                      { backgroundColor: colors.bgCard, borderRadius: radii.pill },
+                      styles.retryText,
+                      { color: colors.accent, fontFamily: fonts.sansMedium },
                     ]}
                   >
-                    <RefreshCw size={12} color={colors.accent} />
-                    <Text
-                      style={[
-                        styles.retryText,
-                        { color: colors.accent, fontFamily: fonts.sansMedium },
-                      ]}
-                    >
-                      重新擷取
-                    </Text>
-                  </Pressable>
-                ) : null}
+                    重新擷取
+                  </Text>
+                </Pressable>
                 <Pressable
                   onPress={() => onLongPressCard(post)}
                   hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel="手動補記貼文摘錄"
                   style={[
                     styles.retryBtn,
                     { backgroundColor: colors.bgCard, borderRadius: radii.pill },

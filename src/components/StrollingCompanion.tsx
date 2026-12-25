@@ -2,7 +2,9 @@ import { Image } from 'expo-image';
 import { ChevronRight } from 'lucide-react-native';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  AccessibilityInfo,
   type LayoutChangeEvent,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -100,6 +102,34 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
   const [whisperText, setWhisperText] = useState<string | null>(null);
   const [badgeGlyph, setBadgeGlyph] = useState<string>('♥');
   const [isNapping, setIsNapping] = useState(false);
+  const [reduceMotion, setReduceMotion] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (mounted) setReduceMotion(Boolean(enabled));
+      })
+      .catch(() => {});
+
+    const sub = AccessibilityInfo.addEventListener('reduceMotionChanged', (enabled) => {
+      setReduceMotion(Boolean(enabled));
+    });
+
+    let mediaQuery: MediaQueryList | null = null;
+    const onMediaChange = (e: MediaQueryListEvent) => setReduceMotion(e.matches);
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && window.matchMedia) {
+      mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+      setReduceMotion(mediaQuery.matches);
+      mediaQuery.addEventListener?.('change', onMediaChange);
+    }
+
+    return () => {
+      mounted = false;
+      sub.remove();
+      mediaQuery?.removeEventListener?.('change', onMediaChange);
+    };
+  }, []);
 
   const quoteCursorRef = useRef(0);
   const whisperTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -159,9 +189,28 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
     prevPostsCountRef.current = totalPostsCount;
   }, [totalPostsCount, activeId, breathScaleY, tapJumpY, zzzOpacity]);
 
-  // 7-Behavior Personality State Machine
+  // 7-Behavior Personality State Machine (respects OS Reduce Motion)
   useEffect(() => {
     if (!activeId || trackWidth <= SPRITE_SIZE + EDGE_PADDING * 2) return;
+
+    if (reduceMotion) {
+      setIsNapping(false);
+      cancelAnimation(posX);
+      cancelAnimation(hopY);
+      cancelAnimation(tiltDeg);
+      cancelAnimation(spinDeg);
+      cancelAnimation(breathScaleY);
+      cancelAnimation(zzzOpacity);
+      cancelAnimation(zzzY);
+      hopY.value = 0;
+      tiltDeg.value = 0;
+      spinDeg.value = 0;
+      breathScaleY.value = 1;
+      zzzOpacity.value = 0;
+      posX.value = EDGE_PADDING + 8;
+      currentXRef.current = EDGE_PADDING + 8;
+      return;
+    }
 
     let cancelled = false;
     const minX = EDGE_PADDING;
@@ -388,7 +437,7 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
       cancelAnimation(zzzOpacity);
       cancelAnimation(zzzY);
     };
-  }, [activeId, trackWidth, posX, facing, hopY, tiltDeg, spinDeg, breathScaleY, zzzOpacity, zzzY]);
+  }, [activeId, trackWidth, reduceMotion, posX, facing, hopY, tiltDeg, spinDeg, breathScaleY, zzzOpacity, zzzY]);
 
   useEffect(() => {
     return () => {
@@ -567,7 +616,7 @@ export const StrollingCompanion: React.FC<StrollingCompanionProps> = ({
           pointerEvents="none"
           style={[
             styles.contactShadow,
-            { backgroundColor: isDark ? '#000000' : '#4A3B2C' },
+            { backgroundColor: isDark ? '#0B0A09' : '#4A3B2C' },
             shadowStyle,
           ]}
         />

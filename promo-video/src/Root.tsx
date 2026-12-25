@@ -10,6 +10,7 @@ import { CuijianV4BProductFlow, V4B_DURATION_FRAMES } from './v4/V4B_ProductFlow
 import { CuijianV5ALaunchCinema, V5A_DURATION_FRAMES } from './v5/V5A_LaunchCinema';
 import { CuijianV5BLaunchBeat, V5B_DURATION_FRAMES } from './v5/V5B_LaunchBeat';
 import { CuijianPlayStore16x9, V5_PLAY_16X9_FRAMES } from './v5/V5_PlayStore16x9';
+import { CuijianV6WashiDesk25D, V6_WASHI_25D_FRAMES } from './v6/V6_WashiDesk25D';
 
 const ShotQuickSave: React.FC = () => <StoreScreenshot1080x1920 variant="quicksave" />;
 const ShotEditorial: React.FC = () => <StoreScreenshot1080x1920 variant="editorial" />;
@@ -83,6 +84,14 @@ export const RemotionRoot: React.FC = () => {
         fps={60}
         width={1920}
         height={1080}
+      />
+      <Composition
+        id="CuijianV6WashiDesk25D"
+        component={CuijianV6WashiDesk25D}
+        durationInFrames={V6_WASHI_25D_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
       />
       <Still
         id="PlayFeatureGraphic"

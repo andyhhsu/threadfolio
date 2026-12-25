@@ -2,175 +2,1348 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>脆箋 — Threads 專屬文章收藏 App</title>
-  <meta name="description" content="脆箋是一款專為 Threads 打造的極簡文章收藏工具：小飛機一鍵秒存、3 秒快選標籤自動歸檔、中英文全文秒搜、免註冊純本機隱私儲存。" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>脆箋（ㄐㄧㄢ） · Threads 專屬私人文章收藏與紙藝書桌</title>
+  <meta name="description" content="脆箋是一款專為 Threads 讀者打造的私人文章收藏工具：分享五秒貼標歸檔、中英文全文秒搜、15 款手工摺紙小夥伴陪伴，免登入帳號、零廣告、純本機隱私儲存。" />
+  <meta name="theme-color" content="#FAF7F2" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#161412" media="(prefers-color-scheme: dark)" />
+  <meta property="og:title" content="脆箋（ㄐㄧㄢ） · Threads 專屬私人文章收藏" />
+  <meta property="og:description" content="把在 Threads 滑過的好文，安靜收進你的私人和紙書庫。免登入、零廣告、純本機儲存，支援 Android、iPhone 與電腦網頁版。" />
+  <meta property="og:image" content="https://andyhhsu.github.io/threadfolio/icon.png" />
+  <meta property="og:type" content="website" />
   <link rel="icon" type="image/png" href="./icon.png" />
+  <link rel="apple-touch-icon" href="./icon.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg: #FAF7F2;
-      --card: #FFFFFF;
-      --surface: #F2ECE1;
-      --border: #E5DCCD;
-      --text: #1F1D1A;
-      --sub: #665F56;
+      --bg-canvas: #FAF7F2;
+      --bg-sheet: #FFFFFF;
+      --bg-surface: #F2ECE1;
+      --bg-elevated: #FFFDF9;
+      --border-subtle: #E5DCCD;
+      --border-strong: #D4C6B2;
+      --ink-primary: #1F1D1A;
+      --ink-secondary: #5F584F;
+      --ink-muted: #72695E;
       --accent: #C45D3E;
       --accent-soft: #F8E9E3;
+      --sage: #456648;
+      --sage-soft: #E6EFE7;
+      --gold: #8E6212;
+      --gold-soft: #FBF1D6;
+      --nav-glass: rgba(250, 247, 242, 0.86);
+      --shadow-ambient: 0 24px 60px rgba(42, 33, 24, 0.11);
+      --shadow-card: 0 14px 34px rgba(42, 33, 24, 0.08);
+
+      --font-serif: "Noto Serif TC", serif;
+      --font-sans: "Noto Sans TC", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+
+      /* Strict 3-size body scale below hero */
+      --text-heading: clamp(1.6rem, 2.7vw, 2.2rem);
+      --text-body: 1.0625rem;
+      --text-sm: 0.875rem;
     }
+
     @media (prefers-color-scheme: dark) {
       :root {
-        --bg: #161412;
-        --card: #211E1B;
-        --surface: #2B2723;
-        --border: #35302B;
-        --text: #F4EFE6;
-        --sub: #ABA397;
+        --bg-canvas: #161412;
+        --bg-sheet: #211E1B;
+        --bg-surface: #2B2723;
+        --bg-elevated: #282420;
+        --border-subtle: #35302B;
+        --border-strong: #4A433B;
+        --ink-primary: #F4EFE6;
+        --ink-secondary: #C4BCB0;
+        --ink-muted: #9B9286;
         --accent: #E07A5F;
         --accent-soft: #3A2620;
+        --sage: #8BB58F;
+        --sage-soft: #223124;
+        --gold: #F0CB75;
+        --gold-soft: #3A301A;
+        --nav-glass: rgba(22, 20, 18, 0.86);
+        --shadow-ambient: 0 26px 64px rgba(11, 10, 9, 0.48);
+        --shadow-card: 0 16px 38px rgba(11, 10, 9, 0.36);
       }
     }
-    * { box-sizing: border-box; }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-text-size-adjust: 100%;
+    }
+
     body {
       margin: 0;
-      background: var(--bg);
-      color: var(--text);
-      font-family: "Noto Sans TC", -apple-system, BlinkMacSystemFont, sans-serif;
-      line-height: 1.7;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      line-height: 1.72;
+      font-variant-numeric: tabular-nums;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
     }
-    .wrap {
-      max-width: 720px;
+
+    /* Subtle fixed handmade paper grain */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 40;
+      opacity: 0.028;
+      background-image: radial-gradient(var(--ink-primary) 0.65px, transparent 0.65px);
+      background-size: 18px 18px;
+    }
+
+    a {
+      color: inherit;
+    }
+
+    /* Single-line Editorial Header */
+    .site-header {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 50;
+      padding: 14px 24px;
+      transition: background-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                  backdrop-filter 180ms cubic-bezier(0.22, 1, 0.36, 1);
+      border-bottom: 1px solid transparent;
+    }
+
+    .site-header.is-scrolled {
+      background-color: var(--nav-glass);
+      border-bottom-color: var(--border-subtle);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    .header-inner {
+      max-width: 1160px;
       margin: 0 auto;
-      padding: 56px 24px 72px;
-    }
-    .hero {
-      text-align: center;
-      margin-bottom: 44px;
-    }
-    .icon {
-      width: 96px;
-      height: 96px;
-      border-radius: 24px;
-      border: 1px solid var(--border);
-      box-shadow: 0 14px 32px rgba(42,33,24,0.14);
-      margin-bottom: 18px;
-    }
-    h1 {
-      font-family: "Noto Serif TC", Georgia, serif;
-      font-size: 38px;
-      margin: 0 0 10px;
-      letter-spacing: 4px;
-    }
-    .tagline {
-      font-family: "Noto Serif TC", Georgia, serif;
-      font-size: 19px;
-      color: var(--sub);
-      margin: 0 0 24px;
-    }
-    .pills {
       display: flex;
-      gap: 10px;
-      justify-content: center;
-      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
     }
-    .pill {
-      padding: 6px 15px;
-      border-radius: 999px;
-      background: var(--accent-soft);
-      color: var(--accent);
-      font-size: 13.5px;
+
+    .brand-lockup {
+      display: inline-flex;
+      align-items: center;
+      gap: 11px;
+      background: none;
+      border: 0;
+      padding: 4px 0;
+      cursor: pointer;
+      color: var(--ink-primary);
+      text-align: left;
+      min-height: 44px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 6px 16px rgba(42, 33, 24, 0.1);
+      transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .brand-lockup:active .brand-icon {
+      transform: scale(0.91);
+    }
+
+    .brand-word {
+      font-family: var(--font-serif);
       font-weight: 700;
+      font-size: 1.35rem;
+      letter-spacing: 0.06em;
     }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 20px;
-      padding: 26px 28px;
-      margin-bottom: 20px;
-    }
-    .card h2 {
-      font-family: "Noto Serif TC", Georgia, serif;
-      font-size: 20px;
-      margin: 0 0 12px;
-    }
-    ul {
-      margin: 0;
-      padding-left: 20px;
-      color: var(--sub);
-    }
-    li { margin-bottom: 8px; }
-    .links {
+
+    .header-nav {
       display: flex;
-      gap: 14px;
-      justify-content: center;
-      flex-wrap: wrap;
-      margin-top: 32px;
+      align-items: center;
+      gap: 20px;
     }
-    .btn {
-      display: inline-block;
-      padding: 12px 26px;
-      border-radius: 999px;
+
+    .nav-link {
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--ink-secondary);
       text-decoration: none;
-      font-weight: 700;
-      font-size: 15px;
+      padding: 8px 4px;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+      transition: color 160ms cubic-bezier(0.22, 1, 0.36, 1);
     }
+
+    .nav-link:hover {
+      color: var(--ink-primary);
+    }
+
     .btn-primary {
-      background: var(--accent);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 46px;
+      padding: 11px 24px;
+      border-radius: 999px;
+      background-color: var(--accent);
+      color: #FFFDF9;
+      font-family: var(--font-sans);
+      font-size: var(--text-body);
+      font-weight: 700;
+      text-decoration: none;
+      border: 0;
+      cursor: pointer;
+      box-shadow: 0 12px 28px rgba(196, 93, 62, 0.24);
+      transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                  opacity 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .btn-primary:hover {
+      opacity: 0.94;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary:active {
+      transform: translateY(1px) scale(0.985);
+    }
+
+    .btn-header {
+      min-height: 40px;
+      padding: 8px 18px;
+      font-size: var(--text-sm);
+      box-shadow: none;
+    }
+
+    /* Hero Section: Monumental Title + 2.5D Multi-Plane Washi Desk Stage */
+    .hero {
+      padding: clamp(96px, 12vh, 128px) 24px clamp(56px, 8vw, 88px);
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    .hero-head {
+      max-width: 780px;
+      margin: 0 auto 36px;
+      text-align: center;
+    }
+
+    .hero-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: clamp(3.1rem, 7vw, 5.4rem);
+      line-height: 1.08;
+      letter-spacing: -0.02em;
+      margin: 0 0 16px;
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hero-zhuyin {
+      font-family: var(--font-sans);
+      font-weight: 500;
+      font-size: clamp(1.15rem, 2.1vw, 1.65rem);
+      color: var(--ink-muted);
+      letter-spacing: 0.04em;
+    }
+
+    .hero-sub {
+      margin: 0 auto 28px;
+      max-width: 54ch;
+      color: var(--ink-secondary);
+      font-size: var(--text-body);
+    }
+
+    .hero-cta-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 14px;
+      flex-wrap: wrap;
+    }
+
+    .platform-trigger {
+      background: none;
+      border: 0;
+      padding: 10px 14px;
+      min-height: 44px;
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
+      border-radius: 999px;
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                  color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .platform-trigger:hover {
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+    }
+
+    /* 2.5D Multi-Plane Sunlit Washi Desk Stage */
+    .desk-stage {
+      position: relative;
+      width: 100%;
+      max-width: 1080px;
+      margin: 0 auto;
+      min-height: clamp(410px, 52vw, 540px);
+      border-radius: 32px;
+      overflow: hidden;
+      border: 1px solid var(--border-subtle);
+      box-shadow: var(--shadow-ambient);
+      background-color: #E8DEC9;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(24px, 4vw, 48px);
+      isolation: isolate;
+    }
+
+    /* Plane 1 (z-scene): Sunlit Oak & Handmade Deckle-Edge Washi Notebook */
+    .layer-scene {
+      position: absolute;
+      inset: -7%;
+      z-index: 1;
+      pointer-events: none;
+      will-change: transform;
+      transform: translate3d(var(--scene-x, 0px), var(--scene-y, 0px), 0) scale(1.06);
+    }
+
+    .layer-scene img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 54%;
+      filter: brightness(0.98) contrast(1.01);
+    }
+
+    .layer-scene::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        circle at 50% 50%,
+        rgba(250, 247, 242, 0.16) 0%,
+        rgba(31, 29, 26, 0.22) 100%
+      );
+    }
+
+    /* Plane 2 (z-mid): Real Interactive ThreadFolio Reading Card */
+    .layer-mid {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      max-width: 530px;
+      will-change: transform;
+      transform: translate3d(var(--mid-x, 0px), var(--mid-y, 0px), 0);
+    }
+
+    .live-card {
+      position: relative;
+      background-color: var(--bg-sheet);
+      border: 1px solid var(--border-subtle);
+      border-radius: 22px;
+      padding: 22px 22px 18px;
+      box-shadow: 0 24px 56px rgba(31, 29, 26, 0.18);
+    }
+
+    .ribbon-svg {
+      position: absolute;
+      top: -1px;
+      right: 26px;
+      width: 15px;
+      height: 24px;
+    }
+
+    .strolling-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      gap: 10px;
+    }
+
+    .author-cluster {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .author-mono {
+      width: 38px;
+      height: 38px;
+      border-radius: 999px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      color: var(--accent);
+      font-size: var(--text-body);
+    }
+
+    .author-meta strong {
+      display: block;
+      font-size: var(--text-sm);
+      line-height: 1.3;
+    }
+
+    .author-meta span {
+      display: block;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+      line-height: 1.3;
+    }
+
+    .reward-toast {
+      font-size: var(--text-sm);
+      font-weight: 700;
+      color: var(--sage);
+      background-color: var(--sage-soft);
+      padding: 4px 12px;
+      border-radius: 999px;
+      opacity: 0;
+      transform: translateY(4px);
+      transition: opacity 180ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .reward-toast.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .live-excerpt {
+      margin: 0 0 14px;
+      color: var(--ink-primary);
+      font-size: var(--text-body);
+      line-height: 1.65;
+    }
+
+    .live-note {
+      margin: 0 0 16px;
+      padding: 10px 14px;
+      background-color: var(--bg-surface);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      font-family: var(--font-serif);
+      font-size: var(--text-sm);
+      color: var(--ink-secondary);
+    }
+
+    .quicksave-strip {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-strong);
+    }
+
+    .quicksave-label {
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .tag-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .tag-chip {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background-color: var(--bg-surface);
+      color: var(--ink-secondary);
+      font-family: var(--font-sans);
+      font-size: var(--text-sm);
+      font-weight: 500;
+      padding: 6px 13px;
+      min-height: 36px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                  color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                  border-color 150ms cubic-bezier(0.22, 1, 0.36, 1),
+                  transform 140ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .tag-chip[aria-pressed="true"] {
+      background-color: var(--accent);
+      border-color: var(--accent);
       color: #FFFDF9;
     }
-    .btn-secondary {
-      background: var(--surface);
-      color: var(--text);
-      border: 1px solid var(--border);
+
+    .tag-chip:active {
+      transform: scale(0.96);
     }
-    footer {
+
+    /* Plane 3 (z-near): Foreground Transparent RGBA Origami Cutouts */
+    .layer-near {
+      position: absolute;
+      z-index: 4;
+      pointer-events: none;
+      will-change: transform;
+      transform: translate3d(var(--near-x, 0px), var(--near-y, 0px), 0);
+    }
+
+    .near-left {
+      left: clamp(10px, 3.5vw, 44px);
+      bottom: clamp(10px, 2.5vw, 26px);
+      width: clamp(92px, 13vw, 152px);
+    }
+
+    .near-right {
+      right: clamp(12px, 3.5vw, 46px);
+      top: clamp(14px, 3vw, 34px);
+      width: clamp(86px, 11.5vw, 138px);
+    }
+
+    .origami-fig {
+      width: 100%;
+      height: auto;
+      display: block;
+      filter: drop-shadow(0 16px 20px rgba(31, 24, 17, 0.28));
+      transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .origami-fig.is-hopping {
+      transform: translateY(-14px) rotate(-5deg);
+    }
+
+    /* Editorial Workflow Ledger (Asymmetric 2-Column Rows, Zero 3-Card Grid) */
+    .section-wrap {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: clamp(48px, 7vw, 84px) 24px;
+    }
+
+    .section-title {
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: var(--text-heading);
+      line-height: 1.28;
+      letter-spacing: -0.01em;
+      margin: 0 0 14px;
+    }
+
+    .section-intro {
+      margin: 0 0 40px;
+      max-width: 58ch;
+      color: var(--ink-secondary);
+      font-size: var(--text-body);
+    }
+
+    .ledger {
+      border-top: 1px solid var(--border-strong);
+    }
+
+    .ledger-row {
+      display: grid;
+      grid-template-columns: minmax(240px, 0.9fr) minmax(0, 1.35fr);
+      gap: clamp(16px, 4vw, 48px);
+      padding: clamp(24px, 3.6vw, 36px) 0;
+      border-bottom: 1px solid var(--border-subtle);
+      align-items: baseline;
+    }
+
+    .ledger-row h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: var(--text-body);
+      color: var(--ink-primary);
+    }
+
+    .ledger-row p {
+      margin: 0;
+      max-width: 62ch;
+      color: var(--ink-secondary);
+      font-size: var(--text-body);
+    }
+
+    /* Interactive Paper-Craft Companion Desk Showcase */
+    .companion-workbench {
+      display: grid;
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+      gap: clamp(24px, 4vw, 48px);
+      align-items: center;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 28px;
+      padding: clamp(24px, 4vw, 44px);
+    }
+
+    .companion-stage-box {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      aspect-ratio: 4 / 3;
+      border: 1px solid var(--border-subtle);
+      background-color: #E7DCC8;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+
+    .companion-stage-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 62%;
+    }
+
+    .companion-spotlight {
+      position: relative;
+      z-index: 2;
+      width: clamp(148px, 22vw, 208px);
+      height: clamp(148px, 22vw, 208px);
+      object-fit: contain;
+      filter: drop-shadow(0 20px 24px rgba(31, 24, 17, 0.32));
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .companion-stage-box:hover .companion-spotlight {
+      transform: translateY(-6px) scale(1.03);
+    }
+
+    .companion-stage-box.is-bouncing .companion-spotlight {
+      transform: translateY(-18px) rotate(4deg) scale(1.05);
+    }
+
+    .companion-tap-hint {
+      position: absolute;
+      bottom: 12px;
+      right: 14px;
+      z-index: 3;
+      background-color: var(--nav-glass);
+      color: var(--ink-secondary);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: var(--text-sm);
+      border: 1px solid var(--border-subtle);
+    }
+
+    /* Non-button segmented radio tabs for choosing companions */
+    .companion-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 4px;
+      background-color: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      margin-bottom: 22px;
+      gap: 4px;
+    }
+
+    .companion-tab {
+      position: relative;
+      flex: 1 1 auto;
+    }
+
+    .companion-tab input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .companion-tab span {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 6px 12px;
+      border-radius: 12px;
+      font-size: var(--text-sm);
+      font-weight: 500;
+      color: var(--ink-secondary);
+      cursor: pointer;
       text-align: center;
-      font-size: 12.5px;
-      color: var(--sub);
-      margin-top: 44px;
+      transition: background-color 160ms cubic-bezier(0.22, 1, 0.36, 1),
+                  color 160ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .companion-tab input:checked + span {
+      background-color: var(--bg-sheet);
+      color: var(--ink-primary);
+      font-weight: 700;
+      box-shadow: 0 2px 8px rgba(31, 29, 26, 0.08);
+    }
+
+    .companion-tab input:focus-visible + span {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .companion-name-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .companion-name {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 700;
+      font-size: var(--text-heading);
+    }
+
+    .companion-tier {
+      font-size: var(--text-sm);
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .companion-bio {
+      margin: 0 0 16px;
+      color: var(--ink-secondary);
+      font-size: var(--text-body);
+    }
+
+    .companion-quote {
+      margin: 0;
+      padding: 14px 18px;
+      background-color: var(--bg-sheet);
+      border-left: 3px solid var(--accent);
+      border-radius: 10px;
+      font-family: var(--font-serif);
+      color: var(--ink-primary);
+      font-size: var(--text-body);
+    }
+
+    /* Closing Editorial Finale */
+    .finale {
+      max-width: 1080px;
+      margin: 0 auto 64px;
+      padding: 0 24px;
+    }
+
+    .finale-band {
+      background-color: var(--bg-sheet);
+      border: 1px solid var(--border-subtle);
+      border-radius: 28px;
+      padding: clamp(32px, 5vw, 56px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-card);
+    }
+
+    .finale-copy h2 {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-size: var(--text-heading);
+      line-height: 1.28;
+    }
+
+    .finale-copy p {
+      margin: 0;
+      color: var(--ink-secondary);
+      max-width: 50ch;
+      font-size: var(--text-body);
+    }
+
+    /* Footer */
+    .site-footer {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 24px 24px 56px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 16px;
+      font-size: var(--text-sm);
+      color: var(--ink-muted);
+    }
+
+    .footer-links {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+
+    .footer-links a {
+      color: var(--ink-secondary);
+      text-decoration: none;
+      min-height: 44px;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .footer-links a:hover {
+      color: var(--accent);
+    }
+
+    /* Native Dialog Modal */
+    dialog.sheet-dialog {
+      border: 1px solid var(--border-subtle);
+      border-radius: 24px;
+      background-color: var(--bg-canvas);
+      color: var(--ink-primary);
+      padding: 28px;
+      max-width: 480px;
+      width: calc(100% - 32px);
+      box-shadow: var(--shadow-ambient);
+    }
+
+    dialog.sheet-dialog::backdrop {
+      background: rgba(18, 16, 14, 0.56);
+      backdrop-filter: blur(4px);
+    }
+
+    .dialog-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .dialog-head h3 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: var(--text-heading);
+    }
+
+    .dialog-close {
+      width: 44px;
+      height: 44px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background-color: var(--bg-surface);
+      color: var(--ink-primary);
+      font-size: var(--text-body);
+      cursor: pointer;
+    }
+
+    .dialog-list {
+      margin: 0 0 22px;
+      padding-left: 20px;
+      color: var(--ink-secondary);
+      font-size: var(--text-body);
+    }
+
+    .dialog-list li {
+      margin-bottom: 10px;
+    }
+
+    @media (max-width: 820px) {
+      .nav-link {
+        display: none;
+      }
+
+      .desk-stage {
+        padding: 28px 16px 86px;
+        min-height: 440px;
+      }
+
+      .near-right {
+        top: 10px;
+        right: 12px;
+        width: 76px;
+      }
+
+      .near-left {
+        left: 14px;
+        bottom: 8px;
+        width: 86px;
+      }
+
+      .ledger-row,
+      .companion-workbench {
+        grid-template-columns: 1fr;
+      }
+
+      .finale-band {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+      .layer-scene,
+      .layer-mid,
+      .layer-near,
+      .origami-fig,
+      .companion-spotlight,
+      .btn-primary {
+        transition: none !important;
+        transform: none !important;
+      }
     }
   </style>
 </head>
 <body>
-  <main class="wrap">
-    <section class="hero">
-      <img src="./icon.png" alt="脆箋 App Icon" class="icon" />
-      <h1>脆箋</h1>
-      <p class="tagline">把滑過的好文，好好留住。</p>
-      <div class="pills">
-        <span class="pill">免註冊登入</span>
-        <span class="pill">100% 純本機隱私</span>
-        <span class="pill">零廣告干擾</span>
-        <span class="pill">支援電腦・iPhone・Android</span>
-      </div>
-      <div class="links" style="margin-top: 26px;">
-        <a class="btn btn-primary" href="./app/">立即開啟網頁版（電腦 / iPhone 體驗）</a>
-      </div>
-    </section>
+  <header class="site-header" id="site-header">
+    <div class="header-inner">
+      <button type="button" class="brand-lockup" id="brand-stamp" aria-label="脆箋首頁印章">
+        <img src="./icon.png" alt="脆箋圖示" class="brand-icon" />
+        <span class="brand-word">脆箋</span>
+      </button>
 
-    <section class="card">
-      <h2>核心特色</h2>
-      <ul>
-        <li><strong>小飛機一鍵秒存</strong>：在 Threads 點選分享至「脆箋」，3 秒底部輕量快選列可一鍵套用自動擷取的 #Hashtag，加標籤即自動歸檔。</li>
-        <li><strong>電腦書籤列一鍵抓文</strong>：網頁版內建免安裝「收藏至脆箋」書籤列按鈕，電腦逛 Threads 點一下即連同貼文內文秒收，並支援鍵盤快捷鍵（<code>/</code> 搜尋、<code>N</code> 新增、<code>R</code> 隨機重溫）。</li>
-        <li><strong>單手流暢整理與書摘分享卡</strong>：右滑精選（專屬紅書籤緞帶）、左滑歸檔、寫下個人筆記，還可一鍵匯出和紙質感「書摘筆記卡」與「曬小夥伴圖鑑卡」。</li>
-        <li><strong>紙藝小夥伴陪伴與舊藏重溫</strong>：收藏與整理可集紙箋解鎖 15 款手工摺紙小夥伴（含 3 款 🎄 聖誕限定），在搜尋列陪你散步打盹，還能隨機替你叼出舊收藏重溫靈感！</li>
-        <li><strong>跨裝置免費使用與完整備份</strong>：Android App 與電腦／iPhone 網頁版 PWA 均可透過 JSON 一鍵備份互通還原，亦支援匯出 Markdown 雜誌筆記。</li>
-      </ul>
-    </section>
-
-    <div class="links">
-      <a class="btn btn-primary" href="./app/">開啟《脆箋》網頁版 App</a>
-      <a class="btn btn-secondary" href="./privacy.html">隱私權政策 / Privacy Policy</a>
-      <a class="btn btn-secondary" href="mailto:forgeminipro4159@gmail.com">問題回報與聯絡開發者</a>
+      <nav class="header-nav" aria-label="主要導覽">
+        <a class="nav-link" href="#workflow">收納設計</a>
+        <a class="nav-link" href="#companions">紙藝夥伴</a>
+        <a class="btn-primary btn-header" href="./app/">開啟網頁版</a>
+      </nav>
     </div>
+  </header>
 
-    <footer>
-      <p>脆箋為獨立開發之第三方個人文章整理工具，與 Meta Platforms, Inc. 或 Threads 官方無關。</p>
-      <p>© 2026 ThreadFolio / 脆箋</p>
-    </footer>
+  <main>
+    <!-- Opening Hero: Monumental Title + 2.5D Sunlit Washi Desk Parallax Stage -->
+    <section class="hero">
+      <div class="hero-head">
+        <h1 class="hero-title">
+          <span>脆箋</span>
+          <span class="hero-zhuyin">（ㄐㄧㄢ）</span>
+        </h1>
+        <p class="hero-sub">把在 Threads 滑過的好文，安靜收進你的私人和紙書庫。免登入帳號、零廣告，收藏與筆記只留在你的裝置裡。</p>
+        <div class="hero-cta-wrap">
+          <a class="btn-primary" href="./app/">立即開啟網頁版（電腦／iPhone）</a>
+          <button type="button" class="platform-trigger" id="open-install-guide">Android 與主畫面安裝說明</button>
+        </div>
+      </div>
+
+      <div class="desk-stage" id="desk-stage">
+        <!-- Plane 1 (z-scene): Sunlit Oak & Handmade Washi Notebook -->
+        <div class="layer-scene" aria-hidden="true">
+          <img src="./assets/washi-desk-stage.jpg" alt="" />
+        </div>
+
+        <!-- Plane 3a (z-near): Foreground Origami Penguin -->
+        <div class="layer-near near-left" aria-hidden="true">
+          <img src="./assets/companions/christmas-penguin.png" alt="" class="origami-fig" id="hero-fig-left" />
+        </div>
+
+        <!-- Plane 2 (z-mid): Live Tactile Reading Card -->
+        <div class="layer-mid">
+          <article class="live-card" aria-label="脆箋收藏卡片互動預覽">
+            <svg class="ribbon-svg" viewBox="0 0 15 24" aria-hidden="true">
+              <polygon points="0,0 15,0 15,24 7.5,18.2 0,24" fill="var(--accent)" />
+            </svg>
+
+            <div class="strolling-bar">
+              <div class="author-cluster">
+                <div class="author-mono" aria-hidden="true">林</div>
+                <div class="author-meta">
+                  <strong>林森設計筆記</strong>
+                  <span>@ui.craft.studio · 剛收藏至書庫</span>
+                </div>
+              </div>
+              <span class="reward-toast" id="reward-toast" role="status" aria-live="polite">已歸檔 · 紙箋 +2</span>
+            </div>
+
+            <p class="live-excerpt">真正值得留下的貼文，不是滑過當下按了愛心，而是三個月後想找那間小店或那句話時，打兩個字就翻得出來。</p>
+            <blockquote class="live-note">週末去大稻埕散步前先翻這篇書單，順便試試街角的淺焙手沖。</blockquote>
+
+            <div class="quicksave-strip">
+              <span class="quicksave-label" id="quicksave-status">點選下方標籤體驗一鍵歸檔：</span>
+              <div class="tag-group" role="group" aria-label="快選標籤示範">
+                <button type="button" class="tag-chip" aria-pressed="true" data-demo-tag="閱讀靈感">#閱讀靈感</button>
+                <button type="button" class="tag-chip" aria-pressed="false" data-demo-tag="台北咖啡">#台北咖啡</button>
+                <button type="button" class="tag-chip" aria-pressed="false" data-demo-tag="設計筆記">#設計筆記</button>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Plane 3b (z-near): Foreground Origami Crane -->
+        <div class="layer-near near-right" aria-hidden="true">
+          <img src="./assets/companions/paper-crane.png" alt="" class="origami-fig" id="hero-fig-right" />
+        </div>
+      </div>
+    </section>
+
+    <!-- Editorial Workflow Ledger -->
+    <section class="section-wrap" id="workflow">
+      <h2 class="section-title">為重度 Threads 讀者留一張乾淨的書桌</h2>
+      <p class="section-intro">官方珍藏沒有分類也無法搜關鍵字。脆箋把收納動作縮到最短，讓你滑完繼續逛，回頭隨時找得到。</p>
+
+      <div class="ledger">
+        <div class="ledger-row">
+          <h3>分享五秒貼標，自動歸入書庫</h3>
+          <p>在 Android 點 Threads 分享選單的「脆箋」即刻秒存，底部浮出五秒快選列，點一下標籤就自動歸檔收起；在 iPhone 與電腦網頁版貼上連結，也能透過無狀態零紀錄邊緣節點自動抓出公開貼文摘要與封面圖。</p>
+        </div>
+        <div class="ledger-row">
+          <h3>中英文全文秒搜與隨機翻舊藏</h3>
+          <p>輸入店名、關鍵字、@創作者或 #標籤，內文與你的個人筆記同步高亮定位。想不到讀什麼時，按一下「翻舊藏」抽出三天前的舊收藏，還能一鍵匯出和紙質感書摘分享卡。</p>
+        </div>
+        <div class="ledger-row">
+          <h3>免登入帳號，資料只留本機</h3>
+          <p>完全不索取你的 Threads 或 Instagram 帳號密碼，沒有廣告與第三方追蹤器。所有書籤與筆記儲存在你的手機與瀏覽器本機資料庫，隨時可匯出 JSON 跨裝置還原或轉成 Markdown 筆記。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Paper-Craft Companions Workbench -->
+    <section class="section-wrap" id="companions">
+      <h2 class="section-title">收藏與整理，摺出陪伴閱讀的紙藝小夥伴</h2>
+      <p class="section-intro">每次存文、貼標籤歸檔或寫下筆記都能累積紙箋，解鎖 15 款手工和紙小夥伴（含 3 款聖誕限定與隱藏印章彩蛋），在搜尋列上方陪你散步打盹。</p>
+
+      <div class="companion-workbench">
+        <div class="companion-stage-box" id="companion-stage-box" role="button" tabindex="0" aria-label="輕點紙藝小夥伴切換小語">
+          <img src="./assets/washi-desk-stage.jpg" alt="" class="companion-stage-bg" aria-hidden="true" />
+          <img src="./assets/companions/paper-crane.png" alt="和紙千鶴" class="companion-spotlight" id="companion-img" />
+          <span class="companion-tap-hint">輕點小夥伴聽牠說話</span>
+        </div>
+
+        <div>
+          <div class="companion-tabs" role="radiogroup" aria-label="選擇預覽的紙藝小夥伴" id="companion-radios">
+            <label class="companion-tab">
+              <input type="radio" name="companion" value="paper-crane" checked />
+              <span>和紙千鶴</span>
+            </label>
+            <label class="companion-tab">
+              <input type="radio" name="companion" value="coffee-shiba" />
+              <span>咖啡柴犬</span>
+            </label>
+            <label class="companion-tab">
+              <input type="radio" name="companion" value="glasses-fox" />
+              <span>閱讀狐狸</span>
+            </label>
+            <label class="companion-tab">
+              <input type="radio" name="companion" value="gold-owl" />
+              <span>金箔貓頭鷹</span>
+            </label>
+            <label class="companion-tab">
+              <input type="radio" name="companion" value="christmas-penguin" />
+              <span>聖誕小企鵝</span>
+            </label>
+            <label class="companion-tab">
+              <input type="radio" name="companion" value="christmas-reindeer" />
+              <span>雪鈴小馴鹿</span>
+            </label>
+          </div>
+
+          <div class="companion-name-row">
+            <h3 class="companion-name" id="companion-name">和紙千鶴 · 雲箋</h3>
+            <span class="companion-tier" id="companion-tier">原紙 · 銜來靈感的摺紙使者</span>
+          </div>
+          <p class="companion-bio" id="companion-bio">翅尖微染一抹朱紅印泥的宣紙千鶴，每次你從 Threads 分享好文時，牠都輕巧地替你接住。</p>
+          <blockquote class="companion-quote" id="companion-quote">「好靈感總是飛得很快，還好你一鍵就接住了。」</blockquote>
+        </div>
+      </div>
+    </section>
+
+    <!-- Closing CTA Band -->
+    <section class="finale">
+      <div class="finale-band">
+        <div class="finale-copy">
+          <h2>現在就打開你的私人書庫</h2>
+          <p>免註冊、免費使用。電腦與 iPhone 點開即用並可加入主畫面，Android 支援系統分享列一鍵秒存。</p>
+        </div>
+        <a class="btn-primary" href="./app/">開啟《脆箋》網頁版</a>
+      </div>
+    </section>
   </main>
+
+  <footer class="site-footer">
+    <div>脆箋為獨立開發之第三方個人文章整理工具，與 Meta Platforms, Inc. 或 Threads 官方無隸屬關係。 © 2026 脆箋 ThreadFolio</div>
+    <div class="footer-links">
+      <a href="./app/">網頁版 App</a>
+      <a href="./privacy.html">隱私權政策</a>
+      <a href="mailto:forgeminipro4159@gmail.com">聯絡開發者</a>
+    </div>
+  </footer>
+
+  <!-- Platform & Install Guide Native Dialog -->
+  <dialog class="sheet-dialog" id="install-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-head">
+      <h3 id="dialog-title">跨裝置使用與安裝方式</h3>
+      <button type="button" class="dialog-close" id="close-install-dialog" aria-label="關閉視窗">✕</button>
+    </div>
+    <ul class="dialog-list">
+      <li><strong>Android 手機／平板</strong>：目前正於 Google Play 進行封測並即將正式開放下載（套件 <code>com.threadfolio.app</code>），支援在 Threads 直接點小飛機分享秒存。</li>
+      <li><strong>iPhone／iPad（iOS）</strong>：用 Safari 開啟網頁版後，點擊下方分享按鈕並選「加入主畫面」，即可像原生 App 一樣全螢幕離線瀏覽，貼上連結自動擷取圖文。</li>
+      <li><strong>電腦瀏覽器</strong>：開啟網頁版後可將內建的「收藏至脆箋」按鈕拖曳至書籤列，逛 Threads 網頁時點一下就連同內文收進書庫。</li>
+    </ul>
+    <a class="btn-primary" href="./app/" style="width: 100%;">前往開啟網頁版</a>
+  </dialog>
+
+  <script>
+    (function () {
+      var header = document.getElementById('site-header');
+      var stage = document.getElementById('desk-stage');
+      var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var coarsePointer = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+
+      function onScroll() {
+        var y = window.scrollY || window.pageYOffset || 0;
+        if (y > 16) {
+          header.classList.add('is-scrolled');
+        } else {
+          header.classList.remove('is-scrolled');
+        }
+
+        if (!reducedMotion && stage) {
+          var rect = stage.getBoundingClientRect();
+          var vh = window.innerHeight || 800;
+          if (rect.bottom > 0 && rect.top < vh) {
+            var progress = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+            stage.style.setProperty('--scene-y', (progress * -22).toFixed(1) + 'px');
+            stage.style.setProperty('--mid-y', (progress * 8).toFixed(1) + 'px');
+            stage.style.setProperty('--near-y', (progress * 26).toFixed(1) + 'px');
+          }
+        }
+      }
+
+      window.addEventListener('scroll', onScroll, { passive: true });
+      onScroll();
+
+      // Subtle opposing 2.5D pointer parallax on desktop fine pointer
+      if (!reducedMotion && !coarsePointer && stage) {
+        stage.addEventListener('pointermove', function (e) {
+          var r = stage.getBoundingClientRect();
+          var nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+          var ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+          stage.style.setProperty('--scene-x', (nx * -9).toFixed(1) + 'px');
+          stage.style.setProperty('--mid-x', (nx * 5).toFixed(1) + 'px');
+          stage.style.setProperty('--near-x', (nx * 16).toFixed(1) + 'px');
+          stage.style.setProperty('--near-y', (ny * 10).toFixed(1) + 'px');
+        });
+      }
+
+      // Live Hero Card Quick-Save Tag Demo
+      var tagButtons = document.querySelectorAll('[data-demo-tag]');
+      var toast = document.getElementById('reward-toast');
+      var statusLabel = document.getElementById('quicksave-status');
+      var figLeft = document.getElementById('hero-fig-left');
+      var figRight = document.getElementById('hero-fig-right');
+      var toastTimer = null;
+
+      tagButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var pressed = btn.getAttribute('aria-pressed') === 'true';
+          btn.setAttribute('aria-pressed', pressed ? 'false' : 'true');
+          statusLabel.textContent = '已套用標籤並自動歸入書庫';
+          toast.classList.add('is-visible');
+          if (!reducedMotion) {
+            figLeft.classList.add('is-hopping');
+            figRight.classList.add('is-hopping');
+            setTimeout(function () {
+              figLeft.classList.remove('is-hopping');
+              figRight.classList.remove('is-hopping');
+            }, 260);
+          }
+          if (toastTimer) clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () {
+            toast.classList.remove('is-visible');
+          }, 2200);
+        });
+      });
+
+      // Interactive Paper-Craft Companions Data
+      var COMPANIONS = {
+        'paper-crane': {
+          name: '和紙千鶴 · 雲箋',
+          tier: '原紙 · 銜來靈感的摺紙使者',
+          img: './assets/companions/paper-crane.png',
+          bio: '翅尖微染一抹朱紅印泥的宣紙千鶴，每次你從 Threads 分享好文時，牠都輕巧地替你接住。',
+          quotes: [
+            '好靈感總是飛得很快，還好你一鍵就接住了。',
+            '偶爾回頭翻翻上週存的紙箋，常會有意外收穫。',
+            '標籤就像信封上的郵戳，讓回憶隨時有跡可循。'
+          ]
+        },
+        'coffee-shiba': {
+          name: '手沖咖啡柴犬 · 淺焙',
+          tier: '彩箋 · 咖啡杯裡的探店領航員',
+          img: './assets/companions/coffee-shiba.png',
+          bio: '從陶土紅摺紙咖啡杯裡探出頭的和紙柴犬，耳邊別著手沖咖啡葉，專治忘記上次存的那家店叫什麼。',
+          quotes: [
+            '汪，今天這篇的文字像淺焙耶加雪菲一樣明亮順口。',
+            '口袋裡的咖啡與美食清單越來越豐富了，週末衝一間？',
+            '點卡片就能直接跳回 Threads 原文看最新公休公告。'
+          ]
+        },
+        'glasses-fox': {
+          name: '閱讀狐狸 · 赤茶',
+          tier: '彩箋 · 戴圓眼鏡的編輯室評論家',
+          img: './assets/companions/glasses-fox.png',
+          bio: '赤陶與象牙白雙色和紙折成的聰明小狐狸，架著古銅圓框眼鏡，總在你寫個人筆記時悄悄點頭。',
+          quotes: [
+            '把別人的觀點轉成自己的一行筆記，知識才真正屬於你。',
+            '好眼光，這篇很值得右滑別上陶土紅精選書籤。',
+            '資訊很吵雜，但你的這座私人編輯室總是清澈有序。'
+          ]
+        },
+        'gold-owl': {
+          name: '金箔夜讀貓頭鷹 · 星箋',
+          tier: '金箔 · 典藏書庫的燙金館長',
+          img: './assets/companions/gold-owl.png',
+          bio: '傳說級手工細宣紙貓頭鷹，羽翼邊緣手工鑲嵌細緻拉絲金箔，佇立在夾著陶土紅書籤的精裝書冊上。',
+          quotes: [
+            '唯有真正用心整理思考的人，才會遇見燙金的星光。',
+            '你收藏的不是零碎貼文，而是屬於自己的人生註腳。',
+            '每一篇被重新翻開的舊箋，都在替未來的你點亮座標。'
+          ]
+        },
+        'christmas-penguin': {
+          name: '聖誕樹小企鵝 · 松果',
+          tier: '聖誕限定 · 抱著迷你松樹的節慶小使者',
+          img: './assets/companions/christmas-penguin.png',
+          bio: '圓滾滾的炭灰與米白和紙小企鵝，斜戴陶土紅聖誕帽，雙翅緊緊懷抱頂著金箔星星的迷你摺紙聖誕樹。',
+          quotes: [
+            '聖誕快樂，我把今年最棒的 Threads 好文都掛上小聖誕樹了。',
+            '外面冷颼颼的，窩在被窩裡逛逛收藏清單最舒服了。',
+            '願你的冬天跟剛泡好的熱可可一樣暖呼呼的。'
+          ]
+        },
+        'christmas-reindeer': {
+          name: '雪鈴金箔小馴鹿 · 雪鈴',
+          tier: '聖誕限定 · 踏雪送來靈感的燙金鹿使',
+          img: './assets/companions/christmas-reindeer.png',
+          bio: '聖誕典藏級手工棉紙小馴鹿，頭頂閃耀溫潤拉絲金箔鹿角，頸上陶土紅圍巾繫著一顆霧金小雪鈴。',
+          quotes: [
+            '把今年滑過最珍貴的靈感，都裝進你的聖誕禮物袋吧。',
+            '跨越一整年的文字星光，今晚都在你的私人書庫裡輕聲迴響。',
+            '致懂得珍惜思考的你：願來年每個靈感都閃閃發亮。'
+          ]
+        },
+        'secret-dragon': {
+          name: '金箔小書龍 · 墨麟',
+          tier: '隱藏彩蛋 · 藏在印章深處的傳說守書龍',
+          img: './assets/companions/secret-dragon.png',
+          bio: '唯有連續輕敲七下《脆箋》印章才會甦醒的神話紙藝小龍，懷裡抱著一卷繫著陶土紅繩的秘密手札。',
+          quotes: [
+            '連敲七下才把我叫醒，進到 App 裡也試試連點左上角印章七下吧。',
+            '這卷紅繩書箋裡，收著我替你守護的每一份靈感星光。',
+            '別告訴別人左上角印章的秘密，這是屬於我們的小暗號。'
+          ]
+        }
+      };
+
+      var currentId = 'paper-crane';
+      var quoteIdx = 0;
+      var elImg = document.getElementById('companion-img');
+      var elName = document.getElementById('companion-name');
+      var elTier = document.getElementById('companion-tier');
+      var elBio = document.getElementById('companion-bio');
+      var elQuote = document.getElementById('companion-quote');
+      var stageBox = document.getElementById('companion-stage-box');
+
+      function renderCompanion(id, bounce) {
+        var c = COMPANIONS[id];
+        if (!c) return;
+        currentId = id;
+        elImg.src = c.img;
+        elImg.alt = c.name;
+        elName.textContent = c.name;
+        elTier.textContent = c.tier;
+        elBio.textContent = c.bio;
+        elQuote.textContent = '「' + c.quotes[quoteIdx % c.quotes.length] + '」';
+        if (bounce && !reducedMotion) {
+          stageBox.classList.add('is-bouncing');
+          setTimeout(function () {
+            stageBox.classList.remove('is-bouncing');
+          }, 240);
+        }
+      }
+
+      document.querySelectorAll('input[name="companion"]').forEach(function (radio) {
+        radio.addEventListener('change', function (e) {
+          quoteIdx = 0;
+          renderCompanion(e.target.value, true);
+        });
+      });
+
+      function cycleQuote() {
+        quoteIdx += 1;
+        renderCompanion(currentId, true);
+      }
+
+      stageBox.addEventListener('click', cycleQuote);
+      stageBox.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          cycleQuote();
+        }
+      });
+
+      // 7-Tap Top-Left Brand Stamp Secret Easter Egg (mirrors the in-app secret!)
+      var stamp = document.getElementById('brand-stamp');
+      var tapCount = 0;
+      var tapTimer = null;
+      stamp.addEventListener('click', function () {
+        if (tapTimer) clearTimeout(tapTimer);
+        tapCount += 1;
+        if (tapCount >= 7) {
+          tapCount = 0;
+          quoteIdx = 0;
+          renderCompanion('secret-dragon', true);
+          document.getElementById('companions').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
+          return;
+        }
+        if (tapCount === 1 && (window.scrollY || 0) > 120) {
+          window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+        }
+        tapTimer = setTimeout(function () {
+          tapCount = 0;
+        }, 2000);
+      });
+
+      // Native <dialog> modal for cross-platform install guide
+      var dialog = document.getElementById('install-dialog');
+      var openBtn = document.getElementById('open-install-guide');
+      var closeBtn = document.getElementById('close-install-dialog');
+      if (dialog && openBtn && closeBtn) {
+        openBtn.addEventListener('click', function () {
+          if (typeof dialog.showModal === 'function') {
+            dialog.showModal();
+          } else {
+            window.location.href = './app/';
+          }
+        });
+        closeBtn.addEventListener('click', function () {
+          dialog.close();
+        });
+        dialog.addEventListener('click', function (e) {
+          var r = dialog.getBoundingClientRect();
+          if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) {
+            dialog.close();
+          }
+        });
+      }
+    })();
+  </script>
 </body>
 </html>

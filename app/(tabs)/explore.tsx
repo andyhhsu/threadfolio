@@ -210,6 +210,7 @@ export default function ExploreScreen() {
                     onChangeText={setNewTagName}
                     placeholder="新增標籤（如：設計、咖啡）"
                     placeholderTextColor={colors.textMuted}
+                    accessibilityLabel="新增標籤名稱"
                     returnKeyType="done"
                     onSubmitEditing={() => void handleCreateTag()}
                     style={[
@@ -220,6 +221,10 @@ export default function ExploreScreen() {
                   <Pressable
                     onPress={() => void handleCreateTag()}
                     disabled={!newTagName.trim()}
+                    hitSlop={8}
+                    accessibilityRole="button"
+                    accessibilityState={{ disabled: !newTagName.trim() }}
+                    accessibilityLabel="建立標籤"
                     style={[
                       styles.createBtn,
                       {
@@ -244,6 +249,10 @@ export default function ExploreScreen() {
                       <Pressable
                         key={swatch.key}
                         onPress={() => setNewTagColor(swatch.key)}
+                        hitSlop={8}
+                        accessibilityRole="radio"
+                        accessibilityState={{ selected }}
+                        accessibilityLabel={`標籤顏色：${swatch.label}`}
                         style={[
                           styles.dotRing,
                           selected && {
@@ -329,6 +338,8 @@ export default function ExploreScreen() {
                         <Pressable
                           onPress={() => openTagEditor(tag)}
                           hitSlop={10}
+                          accessibilityRole="button"
+                          accessibilityLabel={`編輯標籤 #${tag.name}`}
                           style={[
                             styles.editIconBtn,
                             { backgroundColor: colors.bgSurface, borderRadius: radii.pill },
@@ -489,6 +500,10 @@ export default function ExploreScreen() {
                   <Pressable
                     key={swatch.key}
                     onPress={() => setEditTagColor(swatch.key)}
+                    hitSlop={8}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`標籤顏色：${swatch.label}`}
                     style={[
                       styles.dotRing,
                       selected && {

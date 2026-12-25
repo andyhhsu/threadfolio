@@ -164,6 +164,9 @@ export function QuickSaveBar({
                 onDismiss();
                 onOpenNoteEditor(post);
               }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="為剛收藏的貼文新增筆記"
               style={({ pressed }) => [
                 styles.noteBtn,
                 {
@@ -186,7 +189,9 @@ export function QuickSaveBar({
 
             <Pressable
               onPress={onDismiss}
-              hitSlop={10}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="關閉快選列"
               style={({ pressed }) => [styles.closeBtn, pressed && { opacity: 0.6 }]}
             >
               <X size={16} color={colors.textMuted} />

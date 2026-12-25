@@ -35,7 +35,7 @@ export const LIGHT_COLORS: EditorialColors = {
   borderStrong: '#D6C9B6',
   textPrimary: '#1F1D1A',
   textSecondary: '#665F56',
-  textMuted: '#938A7E',
+  textMuted: '#72695E',
   textOnAccent: '#FFFDF9',
   accent: '#C45D3E',
   accentSoft: '#F8E9E3',
@@ -59,7 +59,7 @@ export const DARK_COLORS: EditorialColors = {
   borderStrong: '#4A433B',
   textPrimary: '#F4EFE6',
   textSecondary: '#ABA397',
-  textMuted: '#787167',
+  textMuted: '#9B9286',
   textOnAccent: '#161412',
   accent: '#E07A5F',
   accentSoft: '#3A2620',
@@ -69,8 +69,8 @@ export const DARK_COLORS: EditorialColors = {
   sageSoft: '#223124',
   danger: '#E06B64',
   dangerSoft: '#3A2220',
-  overlay: 'rgba(0, 0, 0, 0.64)',
-  shadowColor: '#000000',
+  overlay: 'rgba(11, 10, 9, 0.66)',
+  shadowColor: '#0B0A09',
 };
 
 export interface TagColorSwatch {

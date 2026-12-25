@@ -3,6 +3,7 @@ import {
   decodeHtmlEntities,
   extractThreadsMetadataFromHtml,
   fetchThreadsMetadata,
+  rewriteWebThumbnailUrl,
 } from '@/src/services/threadsParser';
 
 describe('threadsParser', () => {
@@ -78,5 +79,44 @@ describe('threadsParser', () => {
     expect(result.succeeded).toBe(false);
     expect(result.authorHandle).toBe('offline.user');
     expect(result.contentText).toBe('');
+  });
+
+  it('fetches via stateless Cloudflare Worker proxy on Web and rewrites Instagram CDN thumbnails', async () => {
+    const calledEndpoints: string[] = [];
+    const mockFetch = async (url: string): Promise<Response> => {
+      calledEndpoints.push(url);
+      return new Response(
+        JSON.stringify({
+          ok: true,
+          finalUrl: 'https://www.threads.net/@web.reader/post/Web777',
+          html: '<html><head><meta property="og:title" content="Threads 上的 阿哲（@web.reader）" /><meta property="og:description" content="網頁版貼上連結也能秒抓內文 #PWA" /><meta property="og:image" content="https://scontent-tpe1-1.cdninstagram.com/v/t51.2885-15/cover.jpg" /></head></html>',
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } }
+      );
+    };
+
+    const result = await fetchThreadsMetadata(
+      'https://www.threads.com/@web.reader/post/Web777',
+      {
+        fetchFn: mockFetch,
+        useWebProxy: true,
+        webProxyBase: 'https://proxy.example.workers.dev',
+      }
+    );
+
+    expect(calledEndpoints[0]).toContain('https://proxy.example.workers.dev/og?url=');
+    expect(result.succeeded).toBe(true);
+    expect(result.authorName).toBe('阿哲');
+    expect(result.authorHandle).toBe('web.reader');
+    expect(result.contentText).toBe('網頁版貼上連結也能秒抓內文 #PWA');
+    expect(result.suggestedHashtags).toEqual(['PWA']);
+    expect(result.thumbnailUrl).toBe(
+      `https://proxy.example.workers.dev/img?url=${encodeURIComponent(
+        'https://scontent-tpe1-1.cdninstagram.com/v/t51.2885-15/cover.jpg'
+      )}`
+    );
+    expect(
+      rewriteWebThumbnailUrl('https://other-cdn.example.com/pic.jpg', 'https://proxy.example.workers.dev')
+    ).toBe('https://other-cdn.example.com/pic.jpg');
   });
 });

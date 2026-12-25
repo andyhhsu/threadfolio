@@ -120,7 +120,7 @@
 
     <article id="zh">
       <h1>隱私權政策</h1>
-      <div class="date">生效與最後更新日期：2026 年 12 月 13 日｜適用套件：com.threadfolio.app</div>
+      <div class="date">生效日期：2026 年 12 月 13 日｜最後更新：2026 年 12 月 25 日｜適用套件：com.threadfolio.app</div>
 
       <p>感謝你使用「脆箋」（以下簡稱「本應用」）。本應用以<strong>純本機優先（Local-First）與隱私最小化</strong>為設計原則，以下清楚說明本應用如何處理你的資料。</p>
 
@@ -129,7 +129,7 @@
 
       <h2>2. 網路連線用途</h2>
       <ul>
-        <li><strong>公開網頁預覽擷取</strong>：當你主動透過系統分享、剪貼簿或手動貼上儲存一則 Threads 連結時，你的裝置會直接向該公開網址請求頁面標題、摘要與封面縮圖，過程不經過開發者伺服器。</li>
+        <li><strong>公開網頁預覽擷取</strong>：在 Android 原生應用中，當你主動儲存一則 Threads 連結時，你的裝置會直接向該公開網址請求頁面標題、摘要與封面縮圖，不經過開發者伺服器；在瀏覽器網頁版（PWA）中，因瀏覽器跨網域（CORS）安全限制，系統會透過無狀態（Stateless）、零資料庫、不記錄網址與個人資訊之 Cloudflare Workers 邊緣節點即時轉發該公開頁面之 OpenGraph 預覽資訊，轉發完成後不留存任何紀錄。</li>
         <li><strong>應用程式更新</strong>：本應用使用 Expo Updates 服務檢查並下載最新介面與錯誤修正更新，僅傳送必要的應用程式版本識別資訊，不包含任何使用者收藏內容。</li>
       </ul>
 
@@ -155,7 +155,7 @@
 
     <article id="english">
       <h1>Privacy Policy</h1>
-      <div class="date">Effective &amp; Last Updated: December 13, 2026 | Package: com.threadfolio.app</div>
+      <div class="date">Effective: December 13, 2026 | Last Updated: December 25, 2026 | Package: com.threadfolio.app</div>
 
       <p>Thank you for using <strong>Cuijian / ThreadFolio</strong> ("the App"). The App is built with a strict <strong>local-first, privacy-first</strong> architecture.</p>
 
@@ -164,7 +164,7 @@
 
       <h2>2. Network Requests</h2>
       <ul>
-        <li><strong>Public Link Preview</strong>: When you explicitly save a Threads URL, your device fetches public OpenGraph metadata (title, snippet, thumbnail) directly from that URL without routing through any developer backend.</li>
+        <li><strong>Public Link Preview</strong>: On native Android, your device fetches public OpenGraph metadata (title, snippet, thumbnail) directly from the Threads URL without routing through any developer backend. On the Web PWA, due to browser CORS restrictions, public OpenGraph metadata is fetched on-the-fly through a stateless, zero-database, zero-log Cloudflare Worker edge forwarder that retains no URLs or user data.</li>
         <li><strong>Over-the-Air Updates</strong>: The App uses Expo Updates to deliver stability and UI improvements, transmitting only standard app runtime version metadata without any personal or saved content.</li>
       </ul>
 

@@ -427,6 +427,9 @@ export default function FeedScreen() {
               triggerLightHaptic();
               setAddModalOpen(true);
             }}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="新增 Threads 連結"
             style={({ pressed }) => [
               styles.addPillBtn,
               {
@@ -481,6 +484,7 @@ export default function FeedScreen() {
               : '搜尋內文、筆記、@作者或 #標籤…'
           }
           placeholderTextColor={colors.textMuted}
+          accessibilityLabel="搜尋收藏內文、筆記、作者或標籤"
           returnKeyType="search"
           style={[
             styles.searchInput,
@@ -490,7 +494,9 @@ export default function FeedScreen() {
         {searchQuery.length > 0 ? (
           <Pressable
             onPress={() => void setSearchQuery('')}
-            hitSlop={10}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="清除搜尋關鍵字"
             style={({ pressed }) => [pressed && { opacity: 0.6 }]}
           >
             <X size={15} color={colors.textMuted} />
@@ -504,7 +510,7 @@ export default function FeedScreen() {
             triggerSelectionHaptic();
             setShowFilterTray((prev) => !prev);
           }}
-          hitSlop={8}
+          hitSlop={10}
           style={({ pressed }) => [
             styles.sortIconBtn,
             (showFilterTray || hasSortOrNoteFilter) && {
@@ -513,6 +519,8 @@ export default function FeedScreen() {
             },
             pressed && { opacity: 0.7 },
           ]}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: showFilterTray || hasSortOrNoteFilter }}
           accessibilityLabel="排序與筆記篩選"
         >
           <ArrowDownUp
@@ -618,6 +626,10 @@ export default function FeedScreen() {
                 triggerSelectionHaptic();
                 void setActiveTab(tab.key);
               }}
+              hitSlop={6}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: active }}
+              accessibilityLabel={`${tab.label}，共 ${count} 篇`}
               style={[
                 styles.statusTab,
                 {
@@ -657,6 +669,9 @@ export default function FeedScreen() {
         {counts.all > 0 ? (
           <Pressable
             onPress={() => void handleTriggerRandomRevisit(null)}
+            hitSlop={6}
+            accessibilityRole="button"
+            accessibilityLabel="隨機翻舊藏"
             style={({ pressed }) => [
               styles.statusTab,
               {
@@ -727,7 +742,9 @@ export default function FeedScreen() {
           </Text>
           <Pressable
             onPress={() => void setSelectedAuthorHandle(null)}
-            hitSlop={10}
+            hitSlop={12}
+            accessibilityRole="button"
+            accessibilityLabel="取消作者篩選"
           >
             <X size={15} color={colors.accent} />
           </Pressable>

@@ -1,0 +1,16 @@
+{
+  "name": "threadfolio-og-proxy",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "cf dev",
+    "build": "cf build",
+    "deploy": "cf deploy"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20261201.0",
+    "cf": "latest",
+    "typescript": "^6.0.3"
+  }
+}

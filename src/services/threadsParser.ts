@@ -13,6 +13,32 @@ export interface ParsedThreadsMetadata {
 
 type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
 
+export const DEFAULT_WEB_OG_PROXY_BASE =
+  (typeof process !== 'undefined' && process.env?.EXPO_PUBLIC_THREADS_PROXY_URL
+    ? process.env.EXPO_PUBLIC_THREADS_PROXY_URL
+    : 'https://threadfolio-og-proxy.aa3764159.workers.dev'
+  ).replace(/\/+$/, '');
+
+export function rewriteWebThumbnailUrl(
+  thumbnailUrl: string | null,
+  proxyBase: string = DEFAULT_WEB_OG_PROXY_BASE
+): string | null {
+  if (!thumbnailUrl || !proxyBase) return thumbnailUrl;
+  try {
+    const u = new URL(thumbnailUrl);
+    const host = u.hostname.toLowerCase();
+    if (
+      u.protocol === 'https:' &&
+      (host.endsWith('.cdninstagram.com') || host.endsWith('.fbcdn.net'))
+    ) {
+      return `${proxyBase.replace(/\/+$/, '')}/img?url=${encodeURIComponent(thumbnailUrl)}`;
+    }
+  } catch {
+    // Keep original URL if malformed
+  }
+  return thumbnailUrl;
+}
+
 const NAMED_ENTITIES: Record<string, string> = {
   amp: '&',
   lt: '<',
@@ -205,18 +231,62 @@ async function fetchHtmlWithTimeout(
   }
 }
 
+async function fetchViaStatelessProxy(
+  targetUrl: string,
+  proxyBase: string,
+  fetchFn: FetchLike,
+  timeoutMs = 6500
+): Promise<{ html: string; finalUrl: string } | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const endpoint = `${proxyBase.replace(/\/+$/, '')}/og?url=${encodeURIComponent(targetUrl)}`;
+    const response = await fetchFn(endpoint, {
+      method: 'GET',
+      signal: controller.signal,
+      headers: { Accept: 'application/json' },
+    });
+    if (!response.ok) return null;
+    const payload = (await response.json()) as {
+      ok?: boolean;
+      html?: string;
+      finalUrl?: string;
+    };
+    if (!payload?.ok || typeof payload.html !== 'string') return null;
+    return {
+      html: payload.html,
+      finalUrl: typeof payload.finalUrl === 'string' && payload.finalUrl ? payload.finalUrl : targetUrl,
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 /**
- * Fetches lightweight Threads metadata on-device without a backend proxy.
- * Tries canonical URL first, then alternate domain (threads.net <-> threads.com).
+ * Fetches lightweight Threads metadata:
+ * - On Android / iOS native: fetches directly on-device without a backend proxy.
+ * - On Web PWA (where browser CORS blocks threads.net/threads.com): routes through
+ *   ThreadFolio's stateless zero-storage Cloudflare Worker.
  */
 export async function fetchThreadsMetadata(
   rawUrl: string,
-  options?: { fetchFn?: FetchLike; timeoutMs?: number }
+  options?: {
+    fetchFn?: FetchLike;
+    timeoutMs?: number;
+    useWebProxy?: boolean;
+    webProxyBase?: string;
+  }
 ): Promise<ParsedThreadsMetadata> {
   const parsed = parseThreadsUrl(rawUrl);
   const fallbackHandle = parsed?.authorHandle ?? 'threads';
   const fetchFn: FetchLike = options?.fetchFn ?? fetch;
   const timeoutMs = options?.timeoutMs ?? 6500;
+  const isBrowserWeb =
+    typeof window !== 'undefined' && typeof window.document !== 'undefined';
+  const useWebProxy = options?.useWebProxy ?? isBrowserWeb;
+  const proxyBase = options?.webProxyBase ?? DEFAULT_WEB_OG_PROXY_BASE;
 
   if (!parsed) {
     return {
@@ -232,7 +302,9 @@ export async function fetchThreadsMetadata(
 
   const candidates = [parsed.canonicalUrl, parsed.alternateUrl];
   for (const targetUrl of candidates) {
-    const fetched = await fetchHtmlWithTimeout(targetUrl, fetchFn, timeoutMs);
+    const fetched = useWebProxy
+      ? await fetchViaStatelessProxy(targetUrl, proxyBase, fetchFn, timeoutMs)
+      : await fetchHtmlWithTimeout(targetUrl, fetchFn, timeoutMs);
     if (!fetched) continue;
 
     // If a /share/... or /t/... URL redirected to /@real_author/post/..., recover the real handle
@@ -244,7 +316,12 @@ export async function fetchThreadsMetadata(
 
     const metadata = extractThreadsMetadataFromHtml(fetched.html, resolvedFallbackHandle);
     if (metadata.succeeded) {
-      return metadata;
+      return useWebProxy
+        ? {
+            ...metadata,
+            thumbnailUrl: rewriteWebThumbnailUrl(metadata.thumbnailUrl, proxyBase),
+          }
+        : metadata;
     }
   }
 

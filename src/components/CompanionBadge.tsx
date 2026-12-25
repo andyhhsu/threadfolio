@@ -37,8 +37,13 @@ export const CompanionBadge: React.FC<CompanionBadgeProps> = ({
         triggerLightHaptic();
         onPress();
       }}
+      hitSlop={8}
       accessibilityRole="button"
-      accessibilityLabel="開啟紙藝小夥伴"
+      accessibilityLabel={
+        canDraw
+          ? '開啟紙藝小夥伴，已可折新夥伴'
+          : `開啟紙藝小夥伴，目前紙箋 ${companionState.points} 張`
+      }
       style={({ pressed }) => [
         styles.wrapper,
         { opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] },

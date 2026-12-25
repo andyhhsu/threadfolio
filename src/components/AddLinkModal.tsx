@@ -121,7 +121,12 @@ export function AddLinkModal({
                 新增 Threads 連結
               </Text>
             </View>
-            <Pressable onPress={onClose} hitSlop={10}>
+            <Pressable
+              onPress={onClose}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="關閉新增連結視窗"
+            >
               <X size={18} color={colors.textMuted} />
             </Pressable>
           </View>
@@ -132,7 +137,9 @@ export function AddLinkModal({
               { color: colors.textSecondary, fontFamily: fonts.sansRegular },
             ]}
           >
-            貼上 threads.net 或 threads.com 連結。
+            {isWeb
+              ? '貼上 threads.net 或 threads.com 連結，將自動擷取公開貼文預覽。'
+              : '貼上 threads.net 或 threads.com 連結。'}
           </Text>
 
           <TextInput
@@ -143,6 +150,7 @@ export function AddLinkModal({
             }}
             placeholder="https://www.threads.com/@username/post/..."
             placeholderTextColor={colors.textMuted}
+            accessibilityLabel="Threads 貼文連結輸入框"
             autoCapitalize="none"
             autoCorrect={false}
             autoFocus
@@ -164,8 +172,9 @@ export function AddLinkModal({
             <TextInput
               value={excerptInput}
               onChangeText={setExcerptInput}
-              placeholder="貼文摘錄或重點（選填，支援全文搜尋）"
+              placeholder="貼文摘錄或重點（選填，留空將自動擷取）"
               placeholderTextColor={colors.textMuted}
+              accessibilityLabel="貼文摘錄輸入框"
               multiline
               numberOfLines={3}
               textAlignVertical="top"

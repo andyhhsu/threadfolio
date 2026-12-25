@@ -97,6 +97,10 @@ export function TagPill({
     <Pressable
       onPress={onPress}
       onLongPress={onLongPress}
+      hitSlop={6}
+      accessibilityRole="button"
+      accessibilityState={{ selected }}
+      accessibilityLabel={`${prefix}${label}${count !== undefined ? `，${count} 篇` : ''}`}
       style={({ pressed }) => [pressed && styles.pressed]}
     >
       {content}
