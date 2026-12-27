@@ -1,9 +1,24 @@
 import { Image } from 'expo-image';
 import { ExternalLink, X } from 'lucide-react-native';
-import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import React, { useEffect, useMemo } from 'react';
+import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import {
+  Gesture,
+  GestureDetector,
+  GestureHandlerRootView,
+} from 'react-native-gesture-handler';
+import Animated, {
+  Extrapolation,
+  FadeIn,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  ZoomIn,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 import type { SavedPost } from '@/src/types/models';
 import { cleanAuthorDisplayName } from '@/src/utils/authorDisplay';
@@ -16,6 +31,9 @@ interface ImageLightboxModalProps {
   onOpenOriginal: (post: SavedPost) => void;
 }
 
+const DISMISS_DISTANCE = 108;
+const DISMISS_VELOCITY = 760;
+
 export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
   post,
   onClose,
@@ -23,6 +41,72 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
 }) => {
   const { colors, fonts, radii } = useEditorialTheme();
   const insets = useSafeAreaInsets();
+  const dragY = useSharedValue(0);
+
+  useEffect(() => {
+    dragY.value = 0;
+  }, [post?.id, dragY]);
+
+  const handleDismissFromGesture = () => {
+    triggerLightHaptic();
+    onClose();
+  };
+
+  const panGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(Platform.OS !== 'web')
+        .activeOffsetY([-10, 10])
+        .onUpdate((e) => {
+          dragY.value = e.translationY;
+        })
+        .onEnd((e) => {
+          if (
+            Math.abs(e.translationY) >= DISMISS_DISTANCE ||
+            Math.abs(e.velocityY) >= DISMISS_VELOCITY
+          ) {
+            const target = e.translationY >= 0 ? 320 : -320;
+            dragY.value = withTiming(target, { duration: 150 });
+            scheduleOnRN(handleDismissFromGesture);
+          } else {
+            dragY.value = withSpring(0, { damping: 18, stiffness: 240 });
+          }
+        }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [onClose]
+  );
+
+  const backdropAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      Math.abs(dragY.value),
+      [0, 220],
+      [1, 0.25],
+      Extrapolation.CLAMP
+    ),
+  }));
+
+  const chromeAnimatedStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      Math.abs(dragY.value),
+      [0, 90],
+      [1, 0],
+      Extrapolation.CLAMP
+    ),
+  }));
+
+  const imageAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: dragY.value },
+      {
+        scale: interpolate(
+          Math.abs(dragY.value),
+          [0, 240],
+          [1, 0.84],
+          Extrapolation.CLAMP
+        ),
+      },
+    ],
+  }));
 
   if (!post || !post.thumbnailUrl) return null;
 
@@ -38,131 +122,142 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
       statusBarTranslucent
       onRequestClose={onClose}
     >
-      <Animated.View entering={FadeIn.duration(160)} style={styles.root}>
-        {/* Backdrop */}
-        <Pressable
-          style={styles.backdrop}
-          onPress={onClose}
-          accessibilityRole="button"
-          accessibilityLabel="關閉原圖檢視"
-        />
-
-        {/* Top Bar */}
-        <View
-          style={[
-            styles.topBar,
-            { paddingTop: Math.max(insets.top, 16) + 8 },
-          ]}
-          pointerEvents="box-none"
-        >
-          <View style={styles.authorMeta}>
-            <Text
-              numberOfLines={1}
-              style={[
-                styles.authorName,
-                { fontFamily: fonts.sansBold, fontWeight: '700' },
-              ]}
-            >
-              {cleanAuthor}
-            </Text>
-            <Text
-              numberOfLines={1}
-              style={[styles.authorHandle, { fontFamily: fonts.sansRegular }]}
-            >
-              @{post.authorHandle}
-            </Text>
-          </View>
-
-          <Pressable
-            onPress={() => {
-              triggerLightHaptic();
-              onClose();
-            }}
-            hitSlop={12}
-            accessibilityRole="button"
-            accessibilityLabel="關閉原圖"
-            style={({ pressed }) => [
-              styles.closeBtn,
-              { opacity: pressed ? 0.72 : 1 },
-            ]}
-          >
-            <X size={20} color="#FAF7F2" />
-          </Pressable>
-        </View>
-
-        {/* Full Uncropped Image Stage */}
-        <Pressable style={styles.imageStage} onPress={onClose}>
-          <Animated.View
-            entering={ZoomIn.duration(180)}
-            style={styles.imageFrame}
-          >
-            <Image
-              source={{ uri: post.thumbnailUrl }}
-              style={styles.fullImage}
-              contentFit="contain"
-              transition={150}
+      <GestureHandlerRootView style={styles.flexOne}>
+        <Animated.View entering={FadeIn.duration(160)} style={styles.root}>
+          {/* Animated dark backdrop */}
+          <Animated.View style={[styles.backdrop, backdropAnimatedStyle]}>
+            <Pressable
+              style={styles.flexOne}
+              onPress={onClose}
+              accessibilityRole="button"
+              accessibilityLabel="關閉原圖檢視"
             />
           </Animated.View>
-        </Pressable>
 
-        {/* Bottom Caption + Open Original */}
-        <View
-          style={[
-            styles.bottomBar,
-            { paddingBottom: Math.max(insets.bottom, 16) + 12 },
-          ]}
-        >
-          {cleanCaption ? (
-            <Text
-              numberOfLines={2}
-              style={[styles.caption, { fontFamily: fonts.sansRegular }]}
+          {/* Top Bar */}
+          <Animated.View
+            style={[
+              styles.topBar,
+              chromeAnimatedStyle,
+              { paddingTop: Math.max(insets.top, 16) + 8 },
+            ]}
+            pointerEvents="box-none"
+          >
+            <View style={styles.authorMeta}>
+              <Text
+                numberOfLines={1}
+                style={[
+                  styles.authorName,
+                  { fontFamily: fonts.sansBold, fontWeight: '700' },
+                ]}
+              >
+                {cleanAuthor}
+              </Text>
+              <Text
+                numberOfLines={1}
+                style={[styles.authorHandle, { fontFamily: fonts.sansRegular }]}
+              >
+                @{post.authorHandle}
+                {Platform.OS !== 'web' ? ' · 上下滑動可關閉' : ''}
+              </Text>
+            </View>
+
+            <Pressable
+              onPress={() => {
+                triggerLightHaptic();
+                onClose();
+              }}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="關閉原圖"
+              style={({ pressed }) => [
+                styles.closeBtn,
+                { opacity: pressed ? 0.72 : 1 },
+              ]}
             >
-              {cleanCaption}
-            </Text>
-          ) : null}
+              <X size={20} color="#FAF7F2" />
+            </Pressable>
+          </Animated.View>
 
-          <Pressable
-            onPress={() => {
-              triggerLightHaptic();
-              onClose();
-              onOpenOriginal(post);
-            }}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel="前往 Threads 原文"
-            style={({ pressed }) => [
-              styles.openBtn,
-              {
-                backgroundColor: colors.accent,
-                borderRadius: radii.pill,
-                opacity: pressed ? 0.85 : 1,
-              },
+          {/* Full Uncropped Image Stage with Pull-Down-to-Dismiss */}
+          <GestureDetector gesture={panGesture}>
+            <Pressable style={styles.imageStage} onPress={onClose}>
+              <Animated.View
+                entering={ZoomIn.duration(180)}
+                style={[styles.imageFrame, imageAnimatedStyle]}
+              >
+                <Image
+                  source={{ uri: post.thumbnailUrl }}
+                  style={styles.fullImage}
+                  contentFit="contain"
+                  transition={150}
+                />
+              </Animated.View>
+            </Pressable>
+          </GestureDetector>
+
+          {/* Bottom Caption + Open Original */}
+          <Animated.View
+            style={[
+              styles.bottomBar,
+              chromeAnimatedStyle,
+              { paddingBottom: Math.max(insets.bottom, 16) + 12 },
             ]}
           >
-            <ExternalLink size={14} color={colors.textOnAccent} />
-            <Text
-              style={[
-                styles.openBtnText,
+            {cleanCaption ? (
+              <Text
+                numberOfLines={2}
+                style={[styles.caption, { fontFamily: fonts.sansRegular }]}
+              >
+                {cleanCaption}
+              </Text>
+            ) : null}
+
+            <Pressable
+              onPress={() => {
+                triggerLightHaptic();
+                onClose();
+                onOpenOriginal(post);
+              }}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel="前往 Threads 原文"
+              style={({ pressed }) => [
+                styles.openBtn,
                 {
-                  color: colors.textOnAccent,
-                  fontFamily: fonts.sansBold,
-                  fontWeight: '700',
+                  backgroundColor: colors.accent,
+                  borderRadius: radii.pill,
+                  opacity: pressed ? 0.85 : 1,
                 },
               ]}
             >
-              前往 Threads 原文
-            </Text>
-          </Pressable>
-        </View>
-      </Animated.View>
+              <ExternalLink size={14} color={colors.textOnAccent} />
+              <Text
+                style={[
+                  styles.openBtnText,
+                  {
+                    color: colors.textOnAccent,
+                    fontFamily: fonts.sansBold,
+                    fontWeight: '700',
+                  },
+                ]}
+              >
+                前往 Threads 原文
+              </Text>
+            </Pressable>
+          </Animated.View>
+        </Animated.View>
+      </GestureHandlerRootView>
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
+  flexOne: {
+    flex: 1,
+  },
   root: {
     flex: 1,
-    backgroundColor: 'rgba(15, 13, 11, 0.94)',
     justifyContent: 'space-between',
   },
   backdrop: {
@@ -171,6 +266,7 @@ const styles = StyleSheet.create({
     right: 0,
     bottom: 0,
     left: 0,
+    backgroundColor: 'rgba(15, 13, 11, 0.94)',
   },
   topBar: {
     flexDirection: 'row',

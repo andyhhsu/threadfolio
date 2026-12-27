@@ -176,6 +176,39 @@ export const PostCard = React.memo(function PostCard({
   const [expanded, setExpanded] = useState(false);
 
   const translateX = useSharedValue(0);
+  const starScale = useSharedValue(1);
+  const ribbonDrop = useSharedValue(post.isStarred ? 0 : -22);
+  const prevStarredRef = React.useRef(post.isStarred);
+
+  useEffect(() => {
+    if (post.isStarred !== prevStarredRef.current) {
+      prevStarredRef.current = post.isStarred;
+      if (post.isStarred) {
+        ribbonDrop.value = -22;
+        ribbonDrop.value = withSpring(0, { damping: 14, stiffness: 240 });
+        starScale.value = withSequence(
+          withSpring(1.32, { damping: 10, stiffness: 360 }),
+          withSpring(1, { damping: 14, stiffness: 260 })
+        );
+      } else {
+        ribbonDrop.value = withTiming(-22, { duration: 140 });
+        starScale.value = withSequence(
+          withTiming(0.84, { duration: 80 }),
+          withSpring(1, { damping: 14, stiffness: 260 })
+        );
+      }
+    } else {
+      ribbonDrop.value = post.isStarred ? 0 : -22;
+    }
+  }, [post.isStarred, ribbonDrop, starScale]);
+
+  const starAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: starScale.value }],
+  }));
+
+  const ribbonAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: ribbonDrop.value }],
+  }));
 
   const handleRightTrigger = () => {
     onToggleStar(post);
@@ -278,13 +311,16 @@ export const PostCard = React.memo(function PostCard({
           },
         ]}
       >
-        {/* Signature brand miniature bookmark ribbon for starred posts */}
+        {/* Signature brand miniature bookmark ribbon for starred posts (spring drop-in) */}
         {post.isStarred ? (
-          <View style={styles.ribbonBadge} pointerEvents="none">
+          <Animated.View
+            style={[styles.ribbonBadge, ribbonAnimatedStyle]}
+            pointerEvents="none"
+          >
             <Svg width={13} height={20} viewBox="0 0 13 20">
               <Polygon points="0,0 13,0 13,20 6.5,15.2 0,20" fill={colors.accent} />
             </Svg>
-          </View>
+          </Animated.View>
         ) : null}
 
         {/* Top editorial hairline header */}
@@ -376,12 +412,14 @@ export const PostCard = React.memo(function PostCard({
                   accessibilityState={{ selected: post.isStarred }}
                   accessibilityLabel={post.isStarred ? '取消精選' : '加入精選'}
                 >
-                  <Star
-                    size={16}
-                    color={post.isStarred ? colors.star : colors.textMuted}
-                    fill={post.isStarred ? colors.star : 'transparent'}
-                    strokeWidth={1.8}
-                  />
+                  <Animated.View style={starAnimatedStyle}>
+                    <Star
+                      size={16}
+                      color={post.isStarred ? colors.star : colors.textMuted}
+                      fill={post.isStarred ? colors.star : 'transparent'}
+                      strokeWidth={1.8}
+                    />
+                  </Animated.View>
                 </Pressable>
 
                 {Platform.OS === 'web' ? (

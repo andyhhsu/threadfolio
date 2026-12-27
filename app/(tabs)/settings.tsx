@@ -1,5 +1,6 @@
 import * as Clipboard from 'expo-clipboard';
 import Constants from 'expo-constants';
+import { Image } from 'expo-image';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
 import {
@@ -7,6 +8,7 @@ import {
   ClipboardCheck,
   CloudDownload,
   Download,
+  Eraser,
   ExternalLink,
   FileJson,
   FileText,
@@ -70,6 +72,7 @@ export default function SettingsScreen() {
   const refreshAll = useAppStore((s) => s.refreshAll);
   const seedSamplePosts = useAppStore((s) => s.seedSamplePosts);
   const captureThreadsUrl = useAppStore((s) => s.captureThreadsUrl);
+  const checkpointDatabase = useAppStore((s) => s.checkpointDatabase);
   const clearAllData = useAppStore((s) => s.clearAllData);
   const showToast = useAppStore((s) => s.showToast);
 
@@ -217,6 +220,24 @@ export default function SettingsScreen() {
     const result = await openStoreRatingPage();
     if (result === 'failed') {
       showToast({ message: '暫時無法開啟商店頁面' });
+    }
+  };
+
+  const handleClearImageCache = async () => {
+    if (busyAction) return;
+    setBusyAction('cache');
+    try {
+      await Promise.allSettled([
+        Image.clearDiskCache(),
+        Image.clearMemoryCache(),
+        checkpointDatabase(),
+      ]);
+      triggerSuccessHaptic();
+      showToast({
+        message: '已清理圖片快取並整理資料庫，收藏與小夥伴皆不受影響',
+      });
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -528,6 +549,14 @@ export default function SettingsScreen() {
               trailing={<Upload size={16} color={colors.textMuted} />}
               disabled={busyAction !== null}
               onPress={() => void handleImportJson()}
+            />
+            <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
+            <ActionRow
+              icon={<Eraser size={17} color={colors.textSecondary} />}
+              title={busyAction === 'cache' ? '清理快取中…' : '清理圖片快取'}
+              subtitle="釋放已瀏覽貼文縮圖佔用的暫存空間，不影響任何藏文"
+              disabled={busyAction !== null}
+              onPress={() => void handleClearImageCache()}
             />
           </View>
 

@@ -1,4 +1,4 @@
-import { FlashList } from '@shopify/flash-list';
+import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import {
   Archive,
@@ -14,6 +14,9 @@ import {
 } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  type LayoutChangeEvent,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
   Platform,
   Pressable,
   RefreshControl,
@@ -23,6 +26,15 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AddLinkModal } from '@/src/components/AddLinkModal';
 import { ClipboardBanner } from '@/src/components/ClipboardBanner';
@@ -49,7 +61,7 @@ import {
   triggerSuccessHaptic,
 } from '@/src/utils/haptics';
 
-const APP_ICON = require('@/assets/images/icon.png');
+const APP_ICON = require('@/assets/images/brand-stamp.png');
 
 const STATUS_TABS: Array<{ key: FeedTab; label: string }> = [
   { key: 'inbox', label: '待整理' },
@@ -78,9 +90,18 @@ export default function FeedScreen() {
   const [shareCardTarget, setShareCardTarget] = useState<ShareCardTarget | null>(null);
   const [secretUnlocked, setSecretUnlocked] = useState<CompanionDefinition | null>(null);
   const searchInputRef = useRef<React.ComponentRef<typeof TextInput> | null>(null);
+  const flashListRef = useRef<FlashListRef<SavedPost> | null>(null);
   const handledWebQueryRef = useRef(false);
   const logoTapCountRef = useRef(0);
   const logoTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [headerCollapsed, setHeaderCollapsed] = useState(false);
+  const headerCollapsedRef = useRef(false);
+  const scrollY = useSharedValue(0);
+  const stampTapScale = useSharedValue(1);
+  const tabLayoutsRef = useRef<Partial<Record<FeedTab, { x: number; width: number }>>>({});
+  const [hasMeasuredActiveTab, setHasMeasuredActiveTab] = useState(false);
+  const inkLineX = useSharedValue(0);
+  const inkLineWidth = useSharedValue(0);
 
   const posts = useAppStore((s) => s.posts);
   const counts = useAppStore((s) => s.counts);
@@ -145,6 +166,21 @@ export default function FeedScreen() {
   const seedSamplePosts = useAppStore((s) => s.seedSamplePosts);
 
   const handleTapBrandLogo = useCallback(() => {
+    stampTapScale.value = withSequence(
+      withTiming(0.86, { duration: 75 }),
+      withSpring(1, { damping: 14, stiffness: 280 })
+    );
+
+    // Threads-style single tap to smooth-scroll back to the top when scrolled down
+    if (scrollY.value > 14) {
+      if (logoTapTimerRef.current) clearTimeout(logoTapTimerRef.current);
+      logoTapCountRef.current = 0;
+      triggerLightHaptic();
+      flashListRef.current?.scrollToOffset({ offset: 0, animated: true });
+      return;
+    }
+
+    // Already at top: preserve the 7-tap Secret Gold Dragon Easter egg
     if (logoTapTimerRef.current) clearTimeout(logoTapTimerRef.current);
     const nextCount = logoTapCountRef.current + 1;
     logoTapCountRef.current = nextCount;
@@ -176,7 +212,99 @@ export default function FeedScreen() {
     logoTapTimerRef.current = setTimeout(() => {
       logoTapCountRef.current = 0;
     }, 2200);
-  }, [companionsEnabled, showToast, unlockEasterEggCompanion, updatePreferences]);
+  }, [
+    companionsEnabled,
+    scrollY,
+    showToast,
+    stampTapScale,
+    unlockEasterEggCompanion,
+    updatePreferences,
+  ]);
+
+  const handleFeedScroll = useCallback(
+    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const y = Math.max(0, e.nativeEvent.contentOffset.y);
+      scrollY.value = y;
+      const collapsed = y > 52;
+      if (collapsed !== headerCollapsedRef.current) {
+        headerCollapsedRef.current = collapsed;
+        setHeaderCollapsed(collapsed);
+      }
+    },
+    [scrollY]
+  );
+
+  // Sync sliding ink underline position whenever activeTab or tab counts change
+  useEffect(() => {
+    const layout = tabLayoutsRef.current[activeTab];
+    if (!layout) return;
+    if (!hasMeasuredActiveTab) {
+      inkLineX.value = layout.x;
+      inkLineWidth.value = layout.width;
+      setHasMeasuredActiveTab(true);
+    } else {
+      inkLineX.value = withSpring(layout.x, { damping: 22, stiffness: 280, mass: 0.8 });
+      inkLineWidth.value = withSpring(layout.width, { damping: 22, stiffness: 280, mass: 0.8 });
+    }
+  }, [activeTab, counts, hasMeasuredActiveTab, inkLineWidth, inkLineX]);
+
+  const handleTabLayout = useCallback(
+    (tabKey: FeedTab, event: LayoutChangeEvent) => {
+      const { x, width } = event.nativeEvent.layout;
+      tabLayoutsRef.current[tabKey] = { x, width };
+      if (tabKey === activeTab) {
+        if (!hasMeasuredActiveTab) {
+          inkLineX.value = x;
+          inkLineWidth.value = width;
+          setHasMeasuredActiveTab(true);
+        } else {
+          inkLineX.value = withSpring(x, { damping: 22, stiffness: 280, mass: 0.8 });
+          inkLineWidth.value = withSpring(width, { damping: 22, stiffness: 280, mass: 0.8 });
+        }
+      }
+    },
+    [activeTab, hasMeasuredActiveTab, inkLineWidth, inkLineX]
+  );
+
+  const headerBarAnimatedStyle = useAnimatedStyle(() => {
+    const collapseT = interpolate(scrollY.value, [12, 74], [0, 1], Extrapolation.CLAMP);
+    return {
+      height: interpolate(collapseT, [0, 1], [48, 40], Extrapolation.CLAMP),
+    };
+  });
+
+  const headerHairlineStyle = useAnimatedStyle(() => ({
+    opacity: interpolate(scrollY.value, [6, 24], [0, 1], Extrapolation.CLAMP),
+  }));
+
+  const headerLeftAnimatedStyle = useAnimatedStyle(() => {
+    const collapseT = interpolate(scrollY.value, [12, 74], [0, 1], Extrapolation.CLAMP);
+    return {
+      opacity: 1 - collapseT,
+      transform: [{ translateX: -collapseT * 10 }],
+    };
+  });
+
+  const headerRightAnimatedStyle = useAnimatedStyle(() => {
+    const collapseT = interpolate(scrollY.value, [12, 74], [0, 1], Extrapolation.CLAMP);
+    return {
+      opacity: 1 - collapseT,
+      transform: [{ translateX: collapseT * 10 }],
+    };
+  });
+
+  const centerStampAnimatedStyle = useAnimatedStyle(() => {
+    const collapseT = interpolate(scrollY.value, [12, 74], [0, 1], Extrapolation.CLAMP);
+    const scrollScale = interpolate(collapseT, [0, 1], [1, 0.86], Extrapolation.CLAMP);
+    return {
+      transform: [{ scale: scrollScale * stampTapScale.value }],
+    };
+  });
+
+  const inkUnderlineStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: inkLineX.value }],
+    width: inkLineWidth.value,
+  }));
 
   useEffect(() => {
     return () => {
@@ -456,64 +584,6 @@ export default function FeedScreen() {
 
   const listHeader = (
     <View style={styles.listHeader}>
-      {/* Pure Stamp Icon-Only Masthead (7-tap Easter egg preserved on stamp) */}
-      <View style={styles.masthead}>
-        <Pressable
-          onPress={handleTapBrandLogo}
-          hitSlop={10}
-          style={({ pressed }) => [pressed && { transform: [{ scale: 0.92 }] }]}
-          accessibilityRole="button"
-          accessibilityLabel="脆箋印章"
-        >
-          <Image
-            source={APP_ICON}
-            style={[
-              styles.brandMark,
-              { borderColor: colors.borderSubtle },
-            ]}
-            contentFit="cover"
-          />
-        </Pressable>
-
-        <View style={styles.mastheadActions}>
-          {companionsEnabled ? (
-            <CompanionBadge
-              companionState={companionState}
-              onPress={() => setCompanionModalOpen(true)}
-            />
-          ) : null}
-
-          <Pressable
-            onPress={() => {
-              triggerLightHaptic();
-              setAddModalOpen(true);
-            }}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel="新增 Threads 貼文連結"
-            style={({ pressed }) => [
-              styles.addPillBtn,
-              {
-                backgroundColor: colors.accent,
-                borderRadius: radii.pill,
-                opacity: pressed ? 0.85 : 1,
-                transform: [{ scale: pressed ? 0.97 : 1 }],
-              },
-            ]}
-          >
-            <Plus size={13} color={colors.textOnAccent} strokeWidth={2.6} />
-            <Text
-              style={[
-                styles.addPillText,
-                { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
-              ]}
-            >
-              收連結
-            </Text>
-          </Pressable>
-        </View>
-      </View>
-
       {/* 60fps Paper-Craft Companion strolling along the top edge of the search bar */}
       {companionsEnabled ? (
         <StrollingCompanion
@@ -691,6 +761,7 @@ export default function FeedScreen() {
             return (
               <Pressable
                 key={tab.key}
+                onLayout={(e) => handleTabLayout(tab.key, e)}
                 onPress={() => {
                   triggerSelectionHaptic();
                   void setActiveTab(tab.key);
@@ -701,7 +772,7 @@ export default function FeedScreen() {
                 accessibilityLabel={`${tab.label}，共 ${count} 篇`}
                 style={[
                   styles.statusTab,
-                  {
+                  !hasMeasuredActiveTab && {
                     borderBottomColor: active ? colors.textPrimary : 'transparent',
                   },
                 ]}
@@ -732,6 +803,17 @@ export default function FeedScreen() {
               </Pressable>
             );
           })}
+
+          {hasMeasuredActiveTab ? (
+            <Animated.View
+              pointerEvents="none"
+              style={[
+                styles.slidingInkUnderline,
+                { backgroundColor: colors.textPrimary },
+                inkUnderlineStyle,
+              ]}
+            />
+          ) : null}
         </ScrollView>
 
         {counts.all > 0 ? (
@@ -1224,7 +1306,96 @@ export default function FeedScreen() {
       style={[styles.safe, { backgroundColor: colors.bgCanvas }]}
     >
       <View style={styles.innerContainer}>
+        {/* Option 2: Threads-style Fixed Dynamic Collapsing Centered Stamp Header */}
+        <Animated.View
+          style={[
+            styles.stickyHeader,
+            { backgroundColor: colors.bgCanvas },
+            headerBarAnimatedStyle,
+          ]}
+        >
+          {/* Left: Companion Badge (fades out cleanly on scroll) */}
+          <Animated.View
+            style={[styles.stickyHeaderSide, headerLeftAnimatedStyle]}
+            pointerEvents={headerCollapsed ? 'none' : 'auto'}
+          >
+            {companionsEnabled ? (
+              <CompanionBadge
+                companionState={companionState}
+                onPress={() => setCompanionModalOpen(true)}
+              />
+            ) : null}
+          </Animated.View>
+
+          {/* Center: Always-Centered Stamp Icon (tap to scroll top / 7-tap at top = secret dragon) */}
+          <View style={styles.stickyCenterSlot} pointerEvents="box-none">
+            <Pressable
+              onPress={handleTapBrandLogo}
+              hitSlop={12}
+              accessibilityRole="button"
+              accessibilityLabel="脆箋印章，輕點回到最頂端"
+            >
+              <Animated.View style={centerStampAnimatedStyle}>
+                <Image
+                  source={APP_ICON}
+                  style={[
+                    styles.brandMark,
+                    { borderColor: colors.borderSubtle },
+                  ]}
+                  contentFit="cover"
+                />
+              </Animated.View>
+            </Pressable>
+          </View>
+
+          {/* Right: + 收連結 Pill (fades out cleanly on scroll) */}
+          <Animated.View
+            style={[styles.stickyHeaderSideRight, headerRightAnimatedStyle]}
+            pointerEvents={headerCollapsed ? 'none' : 'auto'}
+          >
+            <Pressable
+              onPress={() => {
+                triggerLightHaptic();
+                setAddModalOpen(true);
+              }}
+              hitSlop={10}
+              accessibilityRole="button"
+              accessibilityLabel="新增 Threads 貼文連結"
+              style={({ pressed }) => [
+                styles.addPillBtn,
+                {
+                  backgroundColor: colors.accent,
+                  borderRadius: radii.pill,
+                  opacity: pressed ? 0.85 : 1,
+                  transform: [{ scale: pressed ? 0.97 : 1 }],
+                },
+              ]}
+            >
+              <Plus size={13} color={colors.textOnAccent} strokeWidth={2.6} />
+              <Text
+                style={[
+                  styles.addPillText,
+                  { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                ]}
+              >
+                收連結
+              </Text>
+            </Pressable>
+          </Animated.View>
+
+          {/* Subtle warm hairline divider that fades in once scrolled */}
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.stickyHeaderHairline,
+              { backgroundColor: colors.borderSubtle },
+              headerHairlineStyle,
+            ]}
+          />
+        </Animated.View>
+
         <FlashList
+          ref={flashListRef}
           data={posts}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
@@ -1232,6 +1403,8 @@ export default function FeedScreen() {
           ListEmptyComponent={emptyState}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          onScroll={handleFeedScroll}
+          scrollEventThrottle={16}
           refreshControl={
             <RefreshControl
               refreshing={isLoading && posts.length > 0}
@@ -1505,20 +1678,44 @@ const styles = StyleSheet.create({
     paddingBottom: 96,
   },
   listHeader: {
-    paddingTop: 6,
+    paddingTop: 4,
     paddingBottom: 2,
   },
-  masthead: {
+  stickyHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 18,
-    paddingBottom: 4,
+    paddingHorizontal: 16,
+    position: 'relative',
+    zIndex: 30,
   },
-  mastheadActions: {
+  stickyHeaderSide: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    zIndex: 2,
+  },
+  stickyHeaderSideRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    zIndex: 2,
+  },
+  stickyCenterSlot: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    zIndex: 1,
+  },
+  stickyHeaderHairline: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: StyleSheet.hairlineWidth,
   },
   brandMark: {
     width: 34,
@@ -1602,13 +1799,22 @@ const styles = StyleSheet.create({
     gap: 18,
     paddingRight: 10,
     alignItems: 'center',
+    position: 'relative',
   },
   statusTab: {
     flexDirection: 'row',
     alignItems: 'center',
     paddingVertical: 8,
     borderBottomWidth: 2.2,
+    borderBottomColor: 'transparent',
     gap: 4.5,
+  },
+  slidingInkUnderline: {
+    position: 'absolute',
+    left: 0,
+    bottom: 0,
+    height: 2.2,
+    borderRadius: 2,
   },
   statusTabLabel: {
     fontSize: 13.5,
