@@ -15,11 +15,11 @@ export const FeatureGraphic1024x500: React.FC = () => {
         flexDirection: 'row',
         alignItems: 'center',
         justifyContent: 'space-between',
-        padding: '0 62px',
+        padding: '0 60px',
         boxSizing: 'border-box',
       }}
     >
-      {/* Soft sunlit morning studio radial glow */}
+      {/* Soft sunlit studio radial glow */}
       <div
         style={{
           position: 'absolute',
@@ -61,10 +61,10 @@ export const FeatureGraphic1024x500: React.FC = () => {
           display: 'flex',
           flexDirection: 'column',
           zIndex: 5,
-          maxWidth: 530,
+          maxWidth: 540,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 20 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 18 }}>
           <div
             style={{
               width: 88,
@@ -82,17 +82,33 @@ export const FeatureGraphic1024x500: React.FC = () => {
             />
           </div>
           <div>
-            <div
-              style={{
-                fontFamily: FONT_SERIF,
-                fontWeight: 700,
-                fontSize: 66,
-                lineHeight: 1.05,
-                letterSpacing: 6,
-                color: PALETTE.inkPrimary,
-              }}
-            >
-              脆箋
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+              <div
+                style={{
+                  fontFamily: FONT_SERIF,
+                  fontWeight: 700,
+                  fontSize: 66,
+                  lineHeight: 1.05,
+                  letterSpacing: 6,
+                  color: PALETTE.inkPrimary,
+                }}
+              >
+                脆箋
+              </div>
+              <span
+                style={{
+                  fontFamily: FONT_SANS,
+                  fontWeight: 700,
+                  fontSize: 18,
+                  color: PALETTE.terracotta,
+                  backgroundColor: PALETTE.terracottaSoft,
+                  padding: '4px 12px',
+                  borderRadius: 999,
+                  letterSpacing: 1,
+                }}
+              >
+                ㄐㄧㄢ
+              </span>
             </div>
             <div
               style={{
@@ -100,11 +116,11 @@ export const FeatureGraphic1024x500: React.FC = () => {
                 fontWeight: 700,
                 fontSize: 19,
                 color: PALETTE.terracotta,
-                letterSpacing: 1.4,
+                letterSpacing: 1.2,
                 marginTop: 5,
               }}
             >
-              Threads 好文，一鍵留住
+              Threads 專屬私人文章書庫
             </div>
           </div>
         </div>
@@ -112,13 +128,13 @@ export const FeatureGraphic1024x500: React.FC = () => {
         <div
           style={{
             fontFamily: FONT_SERIF,
-            fontSize: 27,
+            fontSize: 26,
             color: PALETTE.inkSecondary,
             lineHeight: 1.45,
             marginBottom: 24,
           }}
         >
-          把滑過的靈感與好店，收進你的私人書庫。
+          分享 5 秒貼標歸檔，打字秒找好文與筆記。
         </div>
 
         {/* 3 crisp trust chips */}
@@ -195,11 +211,11 @@ export const FeatureGraphic1024x500: React.FC = () => {
                 borderRadius: 99,
               }}
             >
-              夜讀模式
+              夜讀暖炭墨
             </span>
           </div>
           <div style={{ fontFamily: FONT_SANS, fontSize: 13.5, lineHeight: 1.5, color: PALETTE.darkSub }}>
-            讓使用者覺得順手的關鍵，從來不是炫技動畫，而是減少一次不必要的跳轉…
+            好工具從來不是炫技動畫，而是減少一次不必要的跳轉與找文章的焦慮…
           </div>
         </div>
 
@@ -214,6 +230,7 @@ export const FeatureGraphic1024x500: React.FC = () => {
             borderRadius: 22,
             backgroundColor: '#FFFFFF',
             border: '1.5px solid #E5DCCD',
+            borderBottom: '3px solid #D6C9B6',
             boxShadow: '0 24px 48px rgba(42, 33, 24, 0.14), 0 4px 12px rgba(42, 33, 24, 0.05)',
             transform: 'rotateY(-13deg) rotateX(5deg) rotateZ(-2deg)',
             overflow: 'hidden',
@@ -255,7 +272,7 @@ export const FeatureGraphic1024x500: React.FC = () => {
           </div>
 
           <div style={{ fontFamily: FONT_SANS, fontSize: 14, lineHeight: 1.55, color: PALETTE.inkPrimary, marginBottom: 12 }}>
-            大安區靜巷裡八席手沖吧台，下午三點陽光斜射超療癒，微苦焦糖布丁收尾非常平衡。
+            大安區靜巷裡八席手沖吧台，下午三點陽光斜射超療癒，焦糖布丁收尾非常平衡。
           </div>
 
           <div
@@ -270,40 +287,41 @@ export const FeatureGraphic1024x500: React.FC = () => {
               marginBottom: 12,
             }}
           >
-            週末約朋友去，記得先看公告當日公休時間。
+            週末約朋友去，記得先看公告公休時間。
           </div>
 
+          {/* Calm uniform paper-ink tags (matching v1.0.2 UI!) */}
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div style={{ display: 'flex', gap: 7 }}>
               <span
                 style={{
-                  padding: '4px 10px',
+                  padding: '4px 11px',
                   borderRadius: 999,
-                  backgroundColor: PALETTE.terracottaSoft,
-                  color: '#9E4226',
+                  backgroundColor: '#F2ECE1',
+                  color: '#665F56',
                   fontFamily: FONT_SANS,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   fontSize: 12,
                 }}
               >
-                ● #台北咖啡
+                #台北咖啡
               </span>
               <span
                 style={{
-                  padding: '4px 10px',
+                  padding: '4px 11px',
                   borderRadius: 999,
-                  backgroundColor: PALETTE.sageSoft,
-                  color: '#38573B',
+                  backgroundColor: '#F2ECE1',
+                  color: '#665F56',
                   fontFamily: FONT_SANS,
-                  fontWeight: 700,
+                  fontWeight: 600,
                   fontSize: 12,
                 }}
               >
-                ● #周末散步
+                #周末散步
               </span>
             </div>
             <span style={{ fontFamily: FONT_SANS, fontSize: 11.5, color: PALETTE.inkMuted }}>
-              Threads ↗
+              Threads 原文 ↗
             </span>
           </div>
         </div>

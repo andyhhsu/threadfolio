@@ -11,11 +11,14 @@ import { CuijianV5ALaunchCinema, V5A_DURATION_FRAMES } from './v5/V5A_LaunchCine
 import { CuijianV5BLaunchBeat, V5B_DURATION_FRAMES } from './v5/V5B_LaunchBeat';
 import { CuijianPlayStore16x9, V5_PLAY_16X9_FRAMES } from './v5/V5_PlayStore16x9';
 import { CuijianV6WashiDesk25D, V6_WASHI_25D_FRAMES } from './v6/V6_WashiDesk25D';
+import { CuijianV7Social9x16, V7_SOCIAL_9X16_FRAMES } from './v7/V7_LaunchSocial9x16';
+import { CuijianV7PlayStore16x9, V7_PLAY_16X9_FRAMES } from './v7/V7_PlayStore16x9';
 
 const ShotQuickSave: React.FC = () => <StoreScreenshot1080x1920 variant="quicksave" />;
-const ShotEditorial: React.FC = () => <StoreScreenshot1080x1920 variant="editorial" />;
+const ShotDesk: React.FC = () => <StoreScreenshot1080x1920 variant="desk" />;
 const ShotSearch: React.FC = () => <StoreScreenshot1080x1920 variant="search" />;
 const ShotIndex: React.FC = () => <StoreScreenshot1080x1920 variant="index" />;
+const ShotRevisit: React.FC = () => <StoreScreenshot1080x1920 variant="revisit" />;
 const ShotPrivacy: React.FC = () => <StoreScreenshot1080x1920 variant="privacy" />;
 
 export const RemotionRoot: React.FC = () => {
@@ -93,6 +96,22 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1920}
       />
+      <Composition
+        id="CuijianV7PlayStore16x9"
+        component={CuijianV7PlayStore16x9}
+        durationInFrames={V7_PLAY_16X9_FRAMES}
+        fps={60}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="CuijianV7Social9x16"
+        component={CuijianV7Social9x16}
+        durationInFrames={V7_SOCIAL_9X16_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
       <Still
         id="PlayFeatureGraphic"
         component={FeatureGraphic1024x500}
@@ -106,8 +125,8 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
       />
       <Still
-        id="PlayShot2Editorial"
-        component={ShotEditorial}
+        id="PlayShot2Desk"
+        component={ShotDesk}
         width={1080}
         height={1920}
       />
@@ -124,7 +143,13 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
       />
       <Still
-        id="PlayShot5Privacy"
+        id="PlayShot5Revisit"
+        component={ShotRevisit}
+        width={1080}
+        height={1920}
+      />
+      <Still
+        id="PlayShot6Privacy"
         component={ShotPrivacy}
         width={1080}
         height={1920}

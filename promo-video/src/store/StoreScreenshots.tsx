@@ -6,9 +6,10 @@ import { PALETTE } from '../theme';
 
 export type StoreScreenshotVariant =
   | 'quicksave'
-  | 'editorial'
+  | 'desk'
   | 'search'
   | 'index'
+  | 'revisit'
   | 'privacy';
 
 interface StoreScreenshotProps {
@@ -29,7 +30,79 @@ const HighlightWord: React.FC<{ children: React.ReactNode }> = ({ children }) =>
   </span>
 );
 
-const BottomTabBar: React.FC<{ active: 'feed' | 'index' | 'settings' }> = ({ active }) => (
+/** v1.0.2 Authentic Centered Stamp Top Header (Left Companion | Center Stamp | Right +收連結) */
+const V2CenteredHeader: React.FC<{ collapsed?: boolean }> = ({ collapsed = false }) => (
+  <div
+    style={{
+      height: collapsed ? 54 : 62,
+      padding: '0 20px',
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      position: 'relative',
+      borderBottom: collapsed ? `1px solid ${PALETTE.paperBorder}` : '1px solid transparent',
+      backgroundColor: '#FAF7F2',
+    }}
+  >
+    <div style={{ opacity: collapsed ? 0 : 1 }}>
+      <div
+        style={{
+          width: 42,
+          height: 42,
+          borderRadius: 99,
+          border: `2.5px solid ${PALETTE.terracotta}`,
+          backgroundColor: '#FFFDF9',
+          overflow: 'hidden',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        <Img
+          src={staticFile('companions/sprites/paper-duck.png')}
+          style={{ width: 32, height: 32, objectFit: 'contain' }}
+        />
+      </div>
+    </div>
+
+    <div
+      style={{
+        position: 'absolute',
+        left: '50%',
+        top: '50%',
+        transform: `translate(-50%, -50%) scale(${collapsed ? 0.88 : 1})`,
+      }}
+    >
+      <Img
+        src={staticFile('icon.png')}
+        style={{
+          width: 42,
+          height: 42,
+          borderRadius: 12,
+          border: `1px solid ${PALETTE.paperBorder}`,
+        }}
+      />
+    </div>
+
+    <div
+      style={{
+        opacity: collapsed ? 0 : 1,
+        backgroundColor: PALETTE.terracotta,
+        color: '#FFFDF9',
+        borderRadius: 999,
+        padding: '7px 15px',
+        fontFamily: FONT_SANS,
+        fontWeight: 700,
+        fontSize: 15,
+      }}
+    >
+      ＋ 收連結
+    </div>
+  </div>
+);
+
+/** v1.0.2 Authentic Bottom Tab Bar with top bookmark tick ("書桌 / 索引 / 設定") */
+const V2BottomTabBar: React.FC<{ active: 'desk' | 'index' | 'settings' }> = ({ active }) => (
   <div
     style={{
       position: 'absolute',
@@ -46,9 +119,9 @@ const BottomTabBar: React.FC<{ active: 'feed' | 'index' | 'settings' }> = ({ act
     }}
   >
     {[
-      { id: 'feed', label: '收藏', icon: '▤' },
-      { id: 'index', label: '索引', icon: '#' },
-      { id: 'settings', label: '設定', icon: '⚙' },
+      { id: 'desk', label: '書桌', icon: '🔖' },
+      { id: 'index', label: '索引', icon: '🏷️' },
+      { id: 'settings', label: '設定', icon: '⚙️' },
     ].map((tab) => {
       const isActive = tab.id === active;
       return (
@@ -59,17 +132,29 @@ const BottomTabBar: React.FC<{ active: 'feed' | 'index' | 'settings' }> = ({ act
             flexDirection: 'column',
             alignItems: 'center',
             gap: 3,
+            position: 'relative',
+            paddingTop: 6,
+            width: 110,
           }}
         >
+          {isActive ? (
+            <div
+              style={{
+                position: 'absolute',
+                top: -6,
+                width: 28,
+                height: 3.5,
+                borderRadius: 99,
+                backgroundColor: PALETTE.terracotta,
+              }}
+            />
+          ) : null}
           <div
             style={{
-              padding: '4px 20px',
+              padding: '4px 18px',
               borderRadius: 999,
               backgroundColor: isActive ? PALETTE.terracottaSoft : 'transparent',
-              color: isActive ? PALETTE.terracotta : PALETTE.inkMuted,
-              fontFamily: FONT_SANS,
-              fontWeight: 700,
-              fontSize: 20,
+              fontSize: 17,
             }}
           >
             {tab.icon}
@@ -78,7 +163,7 @@ const BottomTabBar: React.FC<{ active: 'feed' | 'index' | 'settings' }> = ({ act
             style={{
               fontFamily: FONT_SANS,
               fontWeight: isActive ? 700 : 500,
-              fontSize: 16,
+              fontSize: 15,
               color: isActive ? PALETTE.terracotta : PALETTE.inkMuted,
             }}
           >
@@ -90,1041 +175,1160 @@ const BottomTabBar: React.FC<{ active: 'feed' | 'index' | 'settings' }> = ({ act
   </div>
 );
 
+/** v1.0.2 Editorial Underline Status Tabs + Separated ✦ 翻舊藏 */
+const V2UnderlineTabs: React.FC<{ activeIndex: number }> = ({ activeIndex }) => (
+  <div
+    style={{
+      margin: '0 20px 12px',
+      borderBottom: `1px solid ${PALETTE.paperBorder}`,
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+    }}
+  >
+    <div style={{ display: 'flex', gap: 22 }}>
+      {[
+        { label: '待整理', count: activeIndex === 0 ? '3' : '0' },
+        { label: '全部', count: '12' },
+        { label: '精選', count: '3' },
+        { label: '歸檔', count: '12' },
+      ].map((t, idx) => {
+        const active = idx === activeIndex;
+        return (
+          <div
+            key={t.label}
+            style={{
+              paddingBottom: 10,
+              borderBottom: active ? `3px solid ${PALETTE.inkPrimary}` : '3px solid transparent',
+              fontFamily: FONT_SANS,
+              fontSize: 16.5,
+              fontWeight: active ? 700 : 500,
+              color: active ? PALETTE.inkPrimary : PALETTE.inkMuted,
+              display: 'flex',
+              alignItems: 'baseline',
+              gap: 5,
+            }}
+          >
+            <span>{t.label}</span>
+            <span style={{ fontSize: 14, opacity: active ? 1 : 0.8 }}>{t.count}</span>
+          </div>
+        );
+      })}
+    </div>
+    <div
+      style={{
+        paddingBottom: 10,
+        fontFamily: FONT_SANS,
+        fontWeight: 700,
+        fontSize: 16,
+        color: PALETTE.terracotta,
+      }}
+    >
+      ✦ 翻舊藏
+    </div>
+  </div>
+);
+
+/** Calm uniform warm-paper tag chip (no colored dot!) */
+const CalmTagChip: React.FC<{ label: string; count?: number; selected?: boolean; dashed?: boolean }> = ({
+  label,
+  count,
+  selected = false,
+  dashed = false,
+}) => (
+  <span
+    style={{
+      padding: '6px 14px',
+      borderRadius: 999,
+      backgroundColor: selected ? PALETTE.terracotta : dashed ? 'transparent' : '#F2ECE1',
+      border: dashed ? `1.5px dashed ${PALETTE.paperBorderStrong}` : '1px solid transparent',
+      color: selected ? '#FFFDF9' : '#665F56',
+      fontFamily: FONT_SANS,
+      fontWeight: selected ? 700 : 600,
+      fontSize: 15,
+      whiteSpace: 'nowrap',
+    }}
+  >
+    {label}
+    {count !== undefined ? (
+      <span style={{ marginLeft: 5, opacity: selected ? 0.9 : 0.72, fontSize: 13.5 }}>{count}</span>
+    ) : null}
+  </span>
+);
+
 export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ variant }) => {
   ensureFontsLoaded();
 
-  const meta = {
+  const meta: Record<
+    StoreScreenshotVariant,
+    { badge: string; title: string; subtitle: string }
+  > = {
     quicksave: {
       badge: '一鍵秒存・免登入',
-      title: 'Threads 好文，按分享就收',
-      subtitle: '免登入帳號・自動抓 #標籤 3 秒歸檔',
+      title: 'Threads 好文，按分享 5 秒歸檔',
+      subtitle: '免登入帳號・底部快選列點標籤即自動歸入書庫',
     },
-    editorial: {
-      badge: '溫暖紙感・好整理',
-      title: '寫下筆記，點卡直回原文',
-      subtitle: '右滑加入精選書籤・左滑瞬間歸檔',
+    desk: {
+      badge: '極簡和紙書桌・全螢幕原圖',
+      title: '居中印章回頂，點圖放大看原圖',
+      subtitle: '乾淨底線分頁與紙墨標籤・縮圖輕點無裁切檢視',
     },
     search: {
-      badge: '關鍵字秒搜',
-      title: '忘記誰發的？打字一秒找到',
-      subtitle: '貼文內容、個人筆記、作者與標籤全都能搜',
+      badge: '全文秒搜・批次整理',
+      title: '打字一秒搜出，多篇一次歸檔',
+      subtitle: '內文、個人筆記與作者同步高亮・待整理支援批次貼標',
     },
     index: {
-      badge: '自動分類索引',
-      title: '標籤與作者，自動幫你分類',
-      subtitle: '探店名單、乾貨攻略、最愛創作者一眼看盡',
+      badge: '彩色藏書索引',
+      title: '標籤與創作者，自動幫你歸類',
+      subtitle: '四欄藏書帳冊・支援重複標籤一鍵合併與作者抽屜',
+    },
+    revisit: {
+      badge: '翻舊藏書摘・紙藝陪讀',
+      title: '一鍵翻舊藏，遇見紙藝小夥伴',
+      subtitle: '匯出和紙質感書摘卡・順手解鎖 15 款手工摺紙夥伴',
     },
     privacy: {
-      badge: '安心隱私・雙主題',
+      badge: '安心隱私・雙主題備份',
       title: '免註冊零廣告，資料只留你手機',
-      subtitle: '支援米白／深色夜讀，換機也能一鍵備份帶走',
+      subtitle: '日讀和紙／夜讀炭墨・支援 JSON 備份與清理快取',
     },
-  }[variant];
+  };
+
+  const info = meta[variant];
 
   return (
     <AbsoluteFill
       style={{
-        background: 'linear-gradient(180deg, #FCF9F4 0%, #F5EFE4 58%, #EFE6D8 100%)',
+        background: 'linear-gradient(180deg, #FCF9F4 0%, #F5EFE4 62%, #ECE2D2 100%)',
+        display: 'flex',
+        flexDirection: 'column',
         alignItems: 'center',
-        paddingTop: 102,
+        paddingTop: 84,
+        boxSizing: 'border-box',
         overflow: 'hidden',
       }}
     >
-      {/* Unified warm morning radial light */}
+      {/* Top sunlit soft glow */}
       <div
         style={{
           position: 'absolute',
-          top: -180,
-          width: 1020,
-          height: 1020,
+          top: -220,
+          width: 960,
+          height: 680,
           borderRadius: 999,
           background:
-            'radial-gradient(circle, rgba(255,253,249,0.95) 0%, rgba(196,93,62,0.07) 48%, rgba(250,247,242,0) 72%)',
+            'radial-gradient(circle, rgba(255,253,249,0.98) 0%, rgba(196,93,62,0.06) 45%, rgba(250,247,242,0) 74%)',
         }}
       />
 
-      {/* Top Store Headline */}
+      {/* Marketing Header Copy */}
       <div
         style={{
+          zIndex: 5,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
           textAlign: 'center',
+          padding: '0 64px',
           marginBottom: 42,
-          padding: '0 54px',
-          zIndex: 5,
         }}
       >
         <div
           style={{
-            display: 'flex',
+            display: 'inline-flex',
             alignItems: 'center',
-            gap: 10,
-            padding: '9px 26px',
+            gap: 8,
+            padding: '9px 22px',
             borderRadius: 999,
-            backgroundColor: '#FFFFFF',
-            border: '1.5px solid #E5DBCB',
-            boxShadow: '0 6px 18px rgba(42, 33, 24, 0.06)',
-            marginBottom: 20,
+            backgroundColor: PALETTE.terracottaSoft,
+            color: PALETTE.terracotta,
+            fontFamily: FONT_SANS,
+            fontWeight: 700,
+            fontSize: 22,
+            letterSpacing: 1,
+            marginBottom: 22,
           }}
         >
           <span
             style={{
-              width: 9,
-              height: 9,
+              width: 8,
+              height: 8,
               borderRadius: 99,
               backgroundColor: PALETTE.terracotta,
             }}
           />
-          <span
-            style={{
-              fontFamily: FONT_SANS,
-              fontWeight: 700,
-              fontSize: 24,
-              color: PALETTE.terracotta,
-              letterSpacing: 1.5,
-            }}
-          >
-            {meta.badge}
-          </span>
+          {info.badge}
         </div>
 
         <div
           style={{
             fontFamily: FONT_SERIF,
             fontWeight: 700,
-            fontSize: variant === 'privacy' ? 58 : 62,
+            fontSize: 54,
+            lineHeight: 1.24,
             color: PALETTE.inkPrimary,
-            letterSpacing: 0.5,
-            lineHeight: 1.2,
+            letterSpacing: 0.6,
+            marginBottom: 14,
           }}
         >
-          {meta.title}
+          {info.title}
         </div>
+
         <div
           style={{
             fontFamily: FONT_SANS,
-            fontSize: 28,
+            fontSize: 25,
+            lineHeight: 1.45,
             color: PALETTE.inkSecondary,
-            marginTop: 14,
-            lineHeight: 1.4,
           }}
         >
-          {meta.subtitle}
+          {info.subtitle}
         </div>
       </div>
 
-      {/* Crisp Phone Mockup (Warm Ivory Paper UI inside) */}
-      <PhoneFrame darkStatus={false} screenBg={PALETTE.paperBg}>
-        {variant === 'privacy' ? (
-          /* Screen 5: Privacy Promise + Dual Theme Preview + Backup */
-          <div style={{ padding: '22px 26px', position: 'relative', height: '100%', boxSizing: 'border-box' }}>
-            <div style={{ marginBottom: 18 }}>
-              <div style={{ fontFamily: FONT_SERIF, fontWeight: 700, fontSize: 38, color: PALETTE.inkPrimary }}>
-                設定與隱私備份
-              </div>
-              <div style={{ fontFamily: FONT_SANS, fontSize: 19, color: PALETTE.inkSecondary, marginTop: 4 }}>
-                純本機儲存・目前收藏 28 篇文章、9 個標籤
-              </div>
-            </div>
+      {/* Hero Phone Mockup */}
+      <div style={{ zIndex: 5, marginTop: 4 }}>
+        <PhoneFrame screenBg="#FAF7F2" style={{ width: 760, height: 1360 }}>
+          {/* VARIANT 1: QUICKSAVE (5-Second Auto-Archive) */}
+          {variant === 'quicksave' && (
+            <div style={{ width: '100%', height: '100%', backgroundColor: '#FAF7F2', position: 'relative' }}>
+              <V2CenteredHeader />
 
-            {/* Prominent Privacy Guarantee Card */}
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: 24,
-                border: `1.5px solid #CFE0D1`,
-                padding: '20px 22px',
-                marginBottom: 18,
-                boxShadow: '0 8px 20px rgba(74, 112, 77, 0.07)',
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
-                <span
-                  style={{
-                    width: 30,
-                    height: 30,
-                    borderRadius: 99,
-                    backgroundColor: PALETTE.sageSoft,
-                    color: '#38573B',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontFamily: FONT_SANS,
-                    fontWeight: 700,
-                    fontSize: 17,
-                  }}
-                >
-                  ✓
-                </span>
-                <span style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 22, color: '#2F4D32' }}>
-                  零盜帳風險・資料 100% 留在本機
-                </span>
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-                {['免登入 Threads 帳號', '完全零廣告追蹤', '不讀相簿與聯絡人'].map((item) => (
-                  <span
-                    key={item}
-                    style={{
-                      padding: '6px 14px',
-                      borderRadius: 999,
-                      backgroundColor: PALETTE.sageSoft,
-                      color: '#38573B',
-                      fontFamily: FONT_SANS,
-                      fontWeight: 700,
-                      fontSize: 16.5,
-                    }}
-                  >
-                    ✓ {item}
-                  </span>
-                ))}
-              </div>
-            </div>
-
-            {/* Dual Theme Live Side-by-Side Preview */}
-            <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 19, color: PALETTE.inkSecondary, marginBottom: 10 }}>
-              閱讀紙色主題（支援淺／深自動切換）
-            </div>
-            <div style={{ display: 'flex', gap: 14, marginBottom: 20 }}>
-              {/* Warm Ivory Light Preview */}
+              {/* Search Bar */}
               <div
                 style={{
-                  flex: 1,
-                  backgroundColor: '#FAF7F2',
-                  borderRadius: 22,
-                  border: `2.5px solid ${PALETTE.terracotta}`,
-                  padding: '16px 16px',
-                  boxShadow: '0 8px 20px rgba(196,93,62,0.12)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <span style={{ fontFamily: FONT_SERIF, fontWeight: 700, fontSize: 20, color: PALETTE.inkPrimary }}>
-                    米白紙感
-                  </span>
-                  <span style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 14, color: PALETTE.terracotta }}>
-                    使用中
-                  </span>
-                </div>
-                <div
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: 12,
-                    border: `1px solid ${PALETTE.paperBorder}`,
-                    padding: '10px 12px',
-                  }}
-                >
-                  <div style={{ height: 10, width: '65%', borderRadius: 6, backgroundColor: '#24201C', marginBottom: 8 }} />
-                  <div style={{ height: 8, width: '92%', borderRadius: 6, backgroundColor: '#C5BBAE', marginBottom: 6 }} />
-                  <div style={{ height: 8, width: '74%', borderRadius: 6, backgroundColor: '#C5BBAE' }} />
-                </div>
-              </div>
-
-              {/* Warm Charcoal Dark Preview */}
-              <div
-                style={{
-                  flex: 1,
-                  backgroundColor: '#161412',
-                  borderRadius: 22,
-                  border: '1.5px solid #3A342E',
-                  padding: '16px 16px',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                  <span style={{ fontFamily: FONT_SERIF, fontWeight: 700, fontSize: 20, color: '#F4EFE6' }}>
-                    暖炭夜讀
-                  </span>
-                  <span style={{ fontFamily: FONT_SANS, fontSize: 14, color: '#A3998C' }}>
-                    護眼深色
-                  </span>
-                </div>
-                <div
-                  style={{
-                    backgroundColor: '#211E1B',
-                    borderRadius: 12,
-                    border: '1px solid #342F29',
-                    padding: '10px 12px',
-                  }}
-                >
-                  <div style={{ height: 10, width: '65%', borderRadius: 6, backgroundColor: '#F4EFE6', marginBottom: 8 }} />
-                  <div style={{ height: 8, width: '92%', borderRadius: 6, backgroundColor: '#7A7167', marginBottom: 6 }} />
-                  <div style={{ height: 8, width: '74%', borderRadius: 6, backgroundColor: '#7A7167' }} />
-                </div>
-              </div>
-            </div>
-
-            {/* Backup Options */}
-            <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 19, color: PALETTE.inkSecondary, marginBottom: 10 }}>
-              換機備份與隨時帶走
-            </div>
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: 24,
-                border: `1.5px solid ${PALETTE.paperBorder}`,
-                overflow: 'hidden',
-              }}
-            >
-              {[
-                { title: '一鍵匯出完整備份檔', sub: '保存所有貼文、標籤與筆記，換手機輕鬆還原' },
-                { title: '匯出好讀筆記文件（Markdown）', sub: '直接整理成文字筆記，方便存進 Notion 或雲端' },
-                { title: '支援 Android 系統自動備份', sub: '自動隨 Google 帳號安全保存，不怕資料遺失' },
-              ].map((row, i) => (
-                <div
-                  key={row.title}
-                  style={{
-                    padding: '18px 22px',
-                    borderTop: i > 0 ? `1px solid ${PALETTE.paperBorder}` : 'none',
-                  }}
-                >
-                  <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 21, color: PALETTE.inkPrimary }}>
-                    {row.title}
-                  </div>
-                  <div style={{ fontFamily: FONT_SANS, fontSize: 17, color: PALETTE.inkMuted, marginTop: 4 }}>
-                    {row.sub}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <BottomTabBar active="settings" />
-          </div>
-        ) : variant === 'index' ? (
-          /* Screen 4: Tags & Authors Directory Index */
-          <div style={{ padding: '22px 26px', position: 'relative', height: '100%', boxSizing: 'border-box' }}>
-            <div style={{ marginBottom: 18 }}>
-              <div style={{ fontFamily: FONT_SERIF, fontWeight: 700, fontSize: 38, color: PALETTE.inkPrimary }}>
-                索引與目錄
-              </div>
-              <div style={{ fontFamily: FONT_SANS, fontSize: 19, color: PALETTE.inkSecondary, marginTop: 4 }}>
-                9 個主題標籤・14 位常收藏創作者
-              </div>
-            </div>
-
-            {/* Segment Switcher */}
-            <div
-              style={{
-                display: 'flex',
-                backgroundColor: '#EFE8DC',
-                borderRadius: 16,
-                padding: 5,
-                marginBottom: 20,
-              }}
-            >
-              <div
-                style={{
-                  flex: 1,
-                  padding: '11px 0',
-                  borderRadius: 12,
-                  backgroundColor: '#FFFFFF',
-                  textAlign: 'center',
-                  fontFamily: FONT_SANS,
-                  fontWeight: 700,
-                  fontSize: 19,
-                  color: PALETTE.inkPrimary,
-                  boxShadow: '0 3px 8px rgba(42,33,24,0.08)',
-                }}
-              >
-                主題標籤 (9)
-              </div>
-              <div
-                style={{
-                  flex: 1,
-                  padding: '11px 0',
-                  textAlign: 'center',
-                  fontFamily: FONT_SANS,
-                  fontWeight: 700,
-                  fontSize: 19,
-                  color: PALETTE.inkSecondary,
-                }}
-              >
-                創作者目錄 (14)
-              </div>
-            </div>
-
-            {/* Tag Cloud Card */}
-            <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 19, color: PALETTE.inkSecondary, marginBottom: 10 }}>
-              熱門分類標籤
-            </div>
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: 24,
-                border: `1.5px solid ${PALETTE.paperBorder}`,
-                padding: '20px 20px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                gap: 11,
-                marginBottom: 22,
-              }}
-            >
-              {[
-                { name: '#台北咖啡', count: 8, bg: '#FCECE6', fg: '#9E4226', dot: '#C45D3E' },
-                { name: '#設計靈感', count: 6, bg: '#EAEFF7', fg: '#32517A', dot: '#4A73A8' },
-                { name: '#京都散步', count: 5, bg: '#EBF3EC', fg: '#38573B', dot: '#4A704D' },
-                { name: '#AI工作流', count: 4, bg: '#F4EDF8', fg: '#5D3C7A', dot: '#8257A8' },
-                { name: '#周末好店', count: 4, bg: '#FBF2E1', fg: '#8A5A19', dot: '#C78529' },
-                { name: '#拉麵名單', count: 3, bg: '#FCECE6', fg: '#9E4226', dot: '#C45D3E' },
-                { name: '#閱讀筆記', count: 3, bg: '#EBF3EC', fg: '#38573B', dot: '#4A704D' },
-              ].map((tag) => (
-                <div
-                  key={tag.name}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    padding: '10px 18px',
-                    borderRadius: 999,
-                    backgroundColor: tag.bg,
-                    color: tag.fg,
-                    fontFamily: FONT_SANS,
-                    fontWeight: 700,
-                    fontSize: 19,
-                  }}
-                >
-                  <span style={{ width: 8, height: 8, borderRadius: 99, backgroundColor: tag.dot }} />
-                  <span>{tag.name}</span>
-                  <span style={{ opacity: 0.72, fontSize: 17 }}>{tag.count}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Authors List */}
-            <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 19, color: PALETTE.inkSecondary, marginBottom: 10 }}>
-              常收藏的 Threads 創作者
-            </div>
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: 24,
-                border: `1.5px solid ${PALETTE.paperBorder}`,
-                overflow: 'hidden',
-              }}
-            >
-              {[
-                { char: '台', name: '台北巷弄咖啡誌', handle: '@taipei.coffee.notes', count: '6 篇' },
-                { char: '林', name: '林森設計筆記', handle: '@ui.craft.studio', count: '5 篇' },
-                { char: '京', name: '京都慢旅手札', handle: '@kyoto.slowtravel', count: '4 篇' },
-                { char: '工', name: '效率開發筆記', handle: '@dev.workflow.tw', count: '3 篇' },
-              ].map((author, idx) => (
-                <div
-                  key={author.handle}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '16px 22px',
-                    borderTop: idx > 0 ? `1px solid ${PALETTE.paperBorder}` : 'none',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-                    <div
-                      style={{
-                        width: 46,
-                        height: 46,
-                        borderRadius: 99,
-                        backgroundColor: PALETTE.paperSurface,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontFamily: FONT_SERIF,
-                        fontWeight: 700,
-                        fontSize: 20,
-                        color: PALETTE.terracotta,
-                      }}
-                    >
-                      {author.char}
-                    </div>
-                    <div>
-                      <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 20, color: PALETTE.inkPrimary }}>
-                        {author.name}
-                      </div>
-                      <div style={{ fontFamily: FONT_SANS, fontSize: 16, color: PALETTE.inkMuted }}>
-                        {author.handle}
-                      </div>
-                    </div>
-                  </div>
-                  <div
-                    style={{
-                      padding: '6px 14px',
-                      borderRadius: 999,
-                      backgroundColor: PALETTE.paperSurface,
-                      fontFamily: FONT_SANS,
-                      fontWeight: 700,
-                      fontSize: 16,
-                      color: PALETTE.inkSecondary,
-                    }}
-                  >
-                    {author.count} ›
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <BottomTabBar active="index" />
-          </div>
-        ) : (
-          /* Screens 1, 2, 3: Unified Warm Ivory Editorial Feed Showcase */
-          <div style={{ padding: '20px 26px', position: 'relative', height: '100%', boxSizing: 'border-box' }}>
-            {/* Masthead */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <Img
-                  src={staticFile('icon.png')}
-                  style={{
-                    width: 44,
-                    height: 44,
-                    borderRadius: 12,
-                    border: `1px solid ${PALETTE.paperBorder}`,
-                  }}
-                />
-                <span style={{ fontFamily: FONT_SERIF, fontWeight: 700, fontSize: 38, color: PALETTE.inkPrimary }}>
-                  脆箋
-                </span>
-                <span style={{ fontFamily: FONT_SANS, fontSize: 19, color: PALETTE.inkMuted, marginTop: 6 }}>
-                  共 28 箋
-                </span>
-              </div>
-              <div
-                style={{
-                  padding: '9px 20px',
+                  margin: '6px 20px 14px',
+                  padding: '13px 18px',
                   borderRadius: 999,
-                  backgroundColor: PALETTE.terracotta,
-                  color: '#FFFDF9',
-                  fontFamily: FONT_SANS,
-                  fontWeight: 700,
-                  fontSize: 19,
-                }}
-              >
-                + 收連結
-              </div>
-            </div>
-
-            {/* Search Capsule */}
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                border: `2px solid ${variant === 'search' ? PALETTE.terracotta : PALETTE.paperBorder}`,
-                borderRadius: 999,
-                padding: '13px 22px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                marginBottom: variant === 'search' ? 14 : 16,
-                boxShadow: variant === 'search' ? '0 8px 22px rgba(196, 93, 62, 0.14)' : 'none',
-              }}
-            >
-              <span
-                style={{
-                  fontFamily: FONT_SANS,
-                  fontWeight: variant === 'search' ? 700 : 400,
-                  fontSize: 21,
-                  color: variant === 'search' ? PALETTE.inkPrimary : PALETTE.inkMuted,
-                }}
-              >
-                {variant === 'search' ? '🔍 布丁' : '搜尋內文、筆記、@作者或 #標籤…'}
-              </span>
-              <span
-                style={{
-                  fontFamily: FONT_SANS,
-                  fontWeight: 700,
-                  fontSize: 17,
-                  color: variant === 'search' ? PALETTE.terracotta : PALETTE.inkSecondary,
-                }}
-              >
-                {variant === 'search' ? '找到 2 篇' : '⇅ 排序'}
-              </span>
-            </div>
-
-            {/* Search Result Sub-chips OR Status Tabs */}
-            {variant === 'search' ? (
-              <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-                <span
-                  style={{
-                    padding: '7px 16px',
-                    borderRadius: 999,
-                    backgroundColor: PALETTE.inkPrimary,
-                    color: '#FFFDF9',
-                    fontFamily: FONT_SANS,
-                    fontWeight: 700,
-                    fontSize: 17,
-                  }}
-                >
-                  最新收藏
-                </span>
-                <span
-                  style={{
-                    padding: '7px 16px',
-                    borderRadius: 999,
-                    backgroundColor: PALETTE.terracottaSoft,
-                    color: PALETTE.terracotta,
-                    border: `1.5px solid ${PALETTE.terracotta}`,
-                    fontFamily: FONT_SANS,
-                    fontWeight: 700,
-                    fontSize: 17,
-                  }}
-                >
-                  ✎ 只看有筆記
-                </span>
-                <span
-                  style={{
-                    padding: '7px 16px',
-                    borderRadius: 999,
-                    backgroundColor: '#FFFFFF',
-                    color: PALETTE.inkSecondary,
-                    border: `1.5px solid ${PALETTE.paperBorder}`,
-                    fontFamily: FONT_SANS,
-                    fontWeight: 700,
-                    fontSize: 17,
-                  }}
-                >
-                  全部作者
-                </span>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', gap: 10, marginBottom: 16 }}>
-                {[
-                  { label: '待整理', count: 1, active: false },
-                  { label: '全部', count: 28, active: true },
-                  { label: '精選', count: 9, active: false },
-                  { label: '歸檔', count: 27, active: false },
-                ].map((t) => (
-                  <div
-                    key={t.label}
-                    style={{
-                      padding: '8px 17px',
-                      borderRadius: 999,
-                      backgroundColor: t.active ? PALETTE.inkPrimary : '#FFFFFF',
-                      color: t.active ? '#FAF7F2' : PALETTE.inkSecondary,
-                      border: `1.5px solid ${t.active ? PALETTE.inkPrimary : PALETTE.paperBorder}`,
-                      fontFamily: FONT_SANS,
-                      fontWeight: 700,
-                      fontSize: 18,
-                    }}
-                  >
-                    {t.label} {t.count}
-                  </div>
-                ))}
-              </div>
-            )}
-
-            {/* QuickSave Share Flow Context Strip (Card 1 only) */}
-            {variant === 'quicksave' ? (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 12,
-                  padding: '10px 18px',
-                  borderRadius: 16,
-                  backgroundColor: PALETTE.terracottaSoft,
-                  border: `1px solid rgba(196,93,62,0.28)`,
-                  marginBottom: 16,
-                  fontFamily: FONT_SANS,
-                  fontWeight: 700,
-                  fontSize: 18,
-                  color: '#9E4226',
-                }}
-              >
-                <span>Threads 按分享</span>
-                <span>→</span>
-                <span>選「脆箋」</span>
-                <span>→</span>
-                <span>3 秒歸檔完成 ✓</span>
-              </div>
-            ) : null}
-
-            {/* Hero Card */}
-            <div
-              style={{
-                backgroundColor: '#FFFFFF',
-                borderRadius: 26,
-                border: `1.5px solid ${PALETTE.paperBorder}`,
-                padding: '22px 24px',
-                position: 'relative',
-                overflow: 'hidden',
-                marginBottom: 16,
-                boxShadow: '0 8px 24px rgba(42,33,24,0.06)',
-              }}
-            >
-              {/* Brand Bookmark Ribbon on Starred Card */}
-              <div style={{ position: 'absolute', top: -1, right: 32 }}>
-                <svg width="20" height="30" viewBox="0 0 13 20">
-                  <polygon points="0,0 13,0 13,20 6.5,15.2 0,20" fill={PALETTE.terracotta} />
-                </svg>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 12 }}>
-                <div
-                  style={{
-                    width: 48,
-                    height: 48,
-                    borderRadius: 99,
-                    backgroundColor: PALETTE.paperSurface,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontFamily: FONT_SERIF,
-                    fontWeight: 700,
-                    fontSize: 21,
-                    color: PALETTE.terracotta,
-                  }}
-                >
-                  台
-                </div>
-                <div>
-                  <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 21, color: PALETTE.inkPrimary }}>
-                    台北巷弄咖啡誌
-                  </div>
-                  <div style={{ fontFamily: FONT_SANS, fontSize: 16.5, color: PALETTE.inkMuted }}>
-                    @taipei.coffee.notes · 2 小時前
-                  </div>
-                </div>
-              </div>
-
-              <div style={{ fontFamily: FONT_SANS, fontSize: 20.5, lineHeight: 1.56, color: PALETTE.inkPrimary, marginBottom: 14 }}>
-                {variant === 'search' ? (
-                  <>
-                    大安區靜巷裡藏著一間只有八個座位的手沖吧台，下午三點陽光斜射超療癒，微苦焦糖
-                    <HighlightWord>布丁</HighlightWord>
-                    收尾非常平衡。
-                  </>
-                ) : (
-                  '大安區靜巷裡藏著一間只有八個座位的手沖吧台，下午三點陽光斜射超療癒，微苦焦糖布丁收尾非常平衡。'
-                )}
-              </div>
-
-              {variant === 'editorial' ? (
-                <div
-                  style={{
-                    width: '100%',
-                    height: 165,
-                    borderRadius: 18,
-                    background: 'linear-gradient(135deg, #DEC5A8 0%, #B7845B 52%, #593924 100%)',
-                    marginBottom: 14,
-                    display: 'flex',
-                    alignItems: 'flex-end',
-                    padding: '14px 18px',
-                    boxSizing: 'border-box',
-                  }}
-                >
-                  <span style={{ fontFamily: FONT_SERIF, fontSize: 19, color: '#FFFDF8' }}>
-                    大安巷弄手沖・衣索比亞水洗
-                  </span>
-                </div>
-              ) : null}
-
-              <div
-                style={{
-                  backgroundColor: PALETTE.paperSurface,
-                  borderLeft: `4px solid ${PALETTE.terracotta}`,
-                  borderRadius: 10,
-                  padding: '10px 15px',
-                  fontFamily: FONT_SERIF,
-                  fontSize: 18.5,
-                  color: PALETTE.inkSecondary,
-                  marginBottom: 14,
-                }}
-              >
-                {variant === 'search' ? (
-                  <>
-                    週末約朋友去，招牌焦糖<HighlightWord>布丁</HighlightWord>每天限量要早點到。
-                  </>
-                ) : (
-                  '週末約朋友去，記得先看公告當日公休時間。'
-                )}
-              </div>
-
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <div style={{ display: 'flex', gap: 9 }}>
-                  <span
-                    style={{
-                      padding: '6px 15px',
-                      borderRadius: 999,
-                      backgroundColor: PALETTE.terracottaSoft,
-                      color: '#9E4226',
-                      fontFamily: FONT_SANS,
-                      fontWeight: 700,
-                      fontSize: 16.5,
-                    }}
-                  >
-                    ● #台北咖啡
-                  </span>
-                  <span
-                    style={{
-                      padding: '6px 15px',
-                      borderRadius: 999,
-                      backgroundColor: PALETTE.sageSoft,
-                      color: '#38573B',
-                      fontFamily: FONT_SANS,
-                      fontWeight: 700,
-                      fontSize: 16.5,
-                    }}
-                  >
-                    ● #周末散步
-                  </span>
-                </div>
-                <span style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 16.5, color: PALETTE.terracotta }}>
-                  Threads ↗
-                </span>
-              </div>
-            </div>
-
-            {/* Second Card (and QuickSaveBar floating over feed for Card 1) */}
-            {variant === 'quicksave' ? (
-              <>
-                <div
-                  style={{
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: 26,
-                    border: `1.5px solid ${PALETTE.paperBorder}`,
-                    padding: '20px 24px',
-                    opacity: 0.78,
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
-                    <div
-                      style={{
-                        width: 44,
-                        height: 44,
-                        borderRadius: 99,
-                        backgroundColor: PALETTE.paperSurface,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        fontFamily: FONT_SERIF,
-                        fontWeight: 700,
-                        fontSize: 19,
-                        color: PALETTE.terracotta,
-                      }}
-                    >
-                      林
-                    </div>
-                    <div>
-                      <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 20, color: PALETTE.inkPrimary }}>
-                        林森設計筆記
-                      </div>
-                      <div style={{ fontFamily: FONT_SANS, fontSize: 16, color: PALETTE.inkMuted }}>
-                        @ui.craft.studio · 昨天
-                      </div>
-                    </div>
-                  </div>
-                  <div style={{ fontFamily: FONT_SANS, fontSize: 19.5, lineHeight: 1.5, color: PALETTE.inkPrimary }}>
-                    讓使用者覺得順手的關鍵，從來不是炫技動畫，而是減少一次不必要的跳轉…
-                  </div>
-                </div>
-                <div
-                  style={{
-                    position: 'absolute',
-                    left: 22,
-                    right: 22,
-                    bottom: 98,
-                    backgroundColor: '#FFFDF9',
-                    borderRadius: 26,
-                    border: `2px solid ${PALETTE.sage}`,
-                    boxShadow: '0 20px 44px rgba(42,33,24,0.18)',
-                    overflow: 'hidden',
-                  }}
-                >
-                  <div style={{ height: 5, width: '100%', backgroundColor: PALETTE.sage }} />
-                  <div style={{ padding: '18px 22px 20px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-                      <div>
-                        <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 21, color: PALETTE.inkPrimary }}>
-                          ✓ 已加標籤並自動歸檔
-                        </div>
-                        <div style={{ fontFamily: FONT_SANS, fontSize: 16, color: PALETTE.inkMuted }}>
-                          @taipei.coffee.notes · 3 秒自動收起
-                        </div>
-                      </div>
-                      <div
-                        style={{
-                          padding: '8px 16px',
-                          borderRadius: 999,
-                          backgroundColor: PALETTE.terracottaSoft,
-                          color: PALETTE.terracotta,
-                          fontFamily: FONT_SANS,
-                          fontWeight: 700,
-                          fontSize: 17.5,
-                        }}
-                      >
-                        ✎ 寫筆記
-                      </div>
-                    </div>
-                    <div style={{ display: 'flex', gap: 10 }}>
-                      <span
-                        style={{
-                          padding: '8px 17px',
-                          borderRadius: 999,
-                          backgroundColor: PALETTE.terracotta,
-                          color: '#FFFDF9',
-                          fontFamily: FONT_SANS,
-                          fontWeight: 700,
-                          fontSize: 17.5,
-                        }}
-                      >
-                        ✓ #台北咖啡
-                      </span>
-                      <span
-                        style={{
-                          padding: '8px 15px',
-                          borderRadius: 999,
-                          backgroundColor: PALETTE.paperSurface,
-                          color: PALETTE.inkSecondary,
-                          fontFamily: FONT_SANS,
-                          fontSize: 17.5,
-                        }}
-                      >
-                        ✦ +手沖
-                      </span>
-                      <span
-                        style={{
-                          padding: '8px 15px',
-                          borderRadius: 999,
-                          backgroundColor: PALETTE.paperSurface,
-                          color: PALETTE.inkSecondary,
-                          fontFamily: FONT_SANS,
-                          fontSize: 17.5,
-                        }}
-                      >
-                        #好店名單
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </>
-            ) : variant === 'search' ? (
-              <div
-                style={{
                   backgroundColor: '#FFFFFF',
-                  borderRadius: 26,
-                  border: `1.5px solid ${PALETTE.paperBorder}`,
-                  padding: '20px 24px',
-                  boxShadow: '0 6px 18px rgba(42,33,24,0.05)',
+                  border: `1px solid ${PALETTE.paperBorder}`,
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  color: PALETTE.inkMuted,
+                  fontFamily: FONT_SANS,
+                  fontSize: 17,
                 }}
               >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 13, marginBottom: 10 }}>
+                <span>🔍 搜尋貼文、筆記、@作者或 #標籤</span>
+                <span>⇅</span>
+              </div>
+
+              <V2UnderlineTabs activeIndex={1} />
+
+              {/* Calm Tags Row */}
+              <div style={{ display: 'flex', gap: 9, padding: '0 20px 14px', overflow: 'hidden' }}>
+                <CalmTagChip label="#台北咖啡" count={5} />
+                <CalmTagChip label="#Ai設計" count={4} />
+                <CalmTagChip label="#周末散步" count={3} />
+                <CalmTagChip label="#書單" count={2} />
+              </div>
+
+              {/* Newly Captured Post Card */}
+              <div
+                style={{
+                  margin: '0 20px 14px',
+                  padding: '20px 22px',
+                  borderRadius: 22,
+                  backgroundColor: '#FFFFFF',
+                  border: `1.5px solid ${PALETTE.terracotta}`,
+                  borderBottom: `3px solid ${PALETTE.terracotta}`,
+                  boxShadow: '0 10px 24px rgba(196, 93, 62, 0.1)',
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
                   <div
                     style={{
-                      width: 46,
-                      height: 46,
+                      width: 44,
+                      height: 44,
                       borderRadius: 99,
-                      backgroundColor: PALETTE.paperSurface,
+                      backgroundColor: '#F2ECE1',
+                      color: PALETTE.terracotta,
+                      fontFamily: FONT_SERIF,
+                      fontWeight: 700,
+                      fontSize: 19,
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
+                    }}
+                  >
+                    台
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 19, color: PALETTE.inkPrimary }}>
+                      台北巷弄咖啡誌
+                    </div>
+                    <div style={{ fontFamily: FONT_SANS, fontSize: 15, color: PALETTE.inkMuted }}>
+                      @taipei.coffee.notes · 剛剛分享自 Threads
+                    </div>
+                  </div>
+                  <span style={{ fontSize: 20, color: PALETTE.inkMuted }}>☆  ···</span>
+                </div>
+                <div style={{ fontFamily: FONT_SANS, fontSize: 19, lineHeight: 1.58, color: PALETTE.inkPrimary, marginBottom: 14 }}>
+                  大安區靜巷裡藏著一間只有八個座位的手沖吧台，下午三點陽光斜射進來超療癒，微苦焦糖布丁收尾非常平衡。
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <CalmTagChip label="+ 標籤" dashed />
+                  <span style={{ fontFamily: FONT_SANS, fontSize: 15, color: PALETTE.inkMuted }}>Threads 原文 ↗</span>
+                </div>
+              </div>
+
+              {/* Second dimmed card behind */}
+              <div
+                style={{
+                  margin: '0 20px',
+                  padding: '18px 22px',
+                  borderRadius: 22,
+                  backgroundColor: '#FFFFFF',
+                  border: `1px solid ${PALETTE.paperBorder}`,
+                  opacity: 0.72,
+                }}
+              >
+                <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 18, color: PALETTE.inkPrimary, marginBottom: 6 }}>
+                  林森設計筆記 · @ui.craft.studio
+                </div>
+                <div style={{ fontFamily: FONT_SANS, fontSize: 17.5, lineHeight: 1.5, color: PALETTE.inkSecondary }}>
+                  好用的個人工具從來不是功能堆滿，而是讓你每次存完就能安心關掉手機…
+                </div>
+              </div>
+
+              {/* Floating 5-Second Quick-Save Sheet */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 18,
+                  right: 18,
+                  bottom: 100,
+                  borderRadius: 24,
+                  backgroundColor: '#FFFDF9',
+                  border: `1.5px solid ${PALETTE.paperBorderStrong}`,
+                  boxShadow: '0 22px 48px rgba(42, 33, 24, 0.22)',
+                  overflow: 'hidden',
+                }}
+              >
+                {/* Sage progress hairline */}
+                <div style={{ height: 5, width: '100%', backgroundColor: '#F2ECE1' }}>
+                  <div style={{ height: '100%', width: '76%', backgroundColor: PALETTE.sage }} />
+                </div>
+                <div style={{ padding: '18px 20px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div
+                        style={{
+                          width: 30,
+                          height: 30,
+                          borderRadius: 99,
+                          backgroundColor: PALETTE.sageSoft,
+                          color: PALETTE.sage,
+                          fontWeight: 700,
+                          fontSize: 16,
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                        }}
+                      >
+                        ✓
+                      </div>
+                      <div>
+                        <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 19, color: PALETTE.inkPrimary }}>
+                          已收入待整理（5 秒快選）
+                        </div>
+                        <div style={{ fontFamily: FONT_SANS, fontSize: 14.5, color: PALETTE.inkMuted }}>
+                          @taipei.coffee.notes · 輕點標籤即自動歸入書庫
+                        </div>
+                      </div>
+                    </div>
+                    <span
+                      style={{
+                        padding: '7px 14px',
+                        borderRadius: 999,
+                        backgroundColor: PALETTE.terracottaSoft,
+                        color: PALETTE.terracotta,
+                        fontFamily: FONT_SANS,
+                        fontWeight: 700,
+                        fontSize: 15,
+                      }}
+                    >
+                      ✎ 筆記
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    <CalmTagChip label="#台北咖啡" selected />
+                    <CalmTagChip label="#手沖攻略" />
+                    <CalmTagChip label="#Ai設計" />
+                    <CalmTagChip label="#周末散步" />
+                  </div>
+                </div>
+              </div>
+
+              <V2BottomTabBar active="desk" />
+            </div>
+          )}
+
+          {/* VARIANT 2: DESK + FULLSCREEN LIGHTBOX */}
+          {variant === 'desk' && (
+            <div style={{ width: '100%', height: '100%', backgroundColor: '#FAF7F2', position: 'relative' }}>
+              <V2CenteredHeader />
+
+              {/* Strolling Paper Duck above Search Bar */}
+              <div style={{ position: 'relative', marginTop: 4 }}>
+                <Img
+                  src={staticFile('companions/sprites/paper-duck.png')}
+                  style={{
+                    position: 'absolute',
+                    right: 48,
+                    top: -26,
+                    width: 62,
+                    height: 62,
+                    objectFit: 'contain',
+                    zIndex: 6,
+                  }}
+                />
+                <div
+                  style={{
+                    margin: '18px 20px 14px',
+                    padding: '13px 18px',
+                    borderRadius: 999,
+                    backgroundColor: '#FFFFFF',
+                    border: `1px solid ${PALETTE.paperBorder}`,
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    color: PALETTE.inkMuted,
+                    fontFamily: FONT_SANS,
+                    fontSize: 17,
+                  }}
+                >
+                  <span>🔍 搜尋貼文、筆記、@作者或 #標籤</span>
+                  <span>⇅</span>
+                </div>
+              </div>
+
+              <V2UnderlineTabs activeIndex={1} />
+
+              <div style={{ display: 'flex', gap: 9, padding: '0 20px 14px', overflow: 'hidden' }}>
+                <CalmTagChip label="#蓋樓文" count={5} selected />
+                <CalmTagChip label="#Ai設計" count={2} />
+                <CalmTagChip label="#遊戲" count={2} />
+                <CalmTagChip label="#Github" count={1} />
+              </div>
+
+              {/* Starred Editorial Card with Thumbnail Zoom Hint */}
+              <div
+                style={{
+                  margin: '0 20px 16px',
+                  padding: '22px',
+                  borderRadius: 22,
+                  backgroundColor: '#FFFFFF',
+                  border: `1px solid ${PALETTE.paperBorder}`,
+                  borderBottom: `3px solid ${PALETTE.paperBorderStrong}`,
+                  position: 'relative',
+                }}
+              >
+                {/* Red Bookmark Ribbon */}
+                <div style={{ position: 'absolute', top: -1, right: 34 }}>
+                  <svg width="18" height="28" viewBox="0 0 13 20">
+                    <polygon points="0,0 13,0 13,20 6.5,15.2 0,20" fill={PALETTE.terracotta} />
+                  </svg>
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                  <div
+                    style={{
+                      width: 44,
+                      height: 44,
+                      borderRadius: 99,
+                      backgroundColor: '#F2ECE1',
+                      color: PALETTE.terracotta,
                       fontFamily: FONT_SERIF,
                       fontWeight: 700,
-                      fontSize: 20,
-                      color: PALETTE.terracotta,
+                      fontSize: 19,
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     }}
                   >
                     京
                   </div>
-                  <div>
-                    <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 20, color: PALETTE.inkPrimary }}>
-                      京都慢旅手札
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 19, color: PALETTE.inkPrimary }}>
+                      京都散步手記
                     </div>
-                    <div style={{ fontFamily: FONT_SANS, fontSize: 16, color: PALETTE.inkMuted }}>
-                      @kyoto.slowtravel · 3 天前
+                    <div style={{ fontFamily: FONT_SANS, fontSize: 15, color: PALETTE.inkMuted }}>
+                      @kyoto.walk.daily · 昨天
                     </div>
                   </div>
+                  <span style={{ fontSize: 20, color: PALETTE.star }}>★</span>
                 </div>
-                <div style={{ fontFamily: FONT_SANS, fontSize: 20, lineHeight: 1.54, color: PALETTE.inkPrimary, marginBottom: 12 }}>
-                  鴨川旁的昭和純喫茶，點一杯深焙咖啡配硬質手工<HighlightWord>布丁</HighlightWord>，窗外就是整片秋日銀杏。
+
+                <div style={{ fontFamily: FONT_SANS, fontSize: 19, lineHeight: 1.56, color: PALETTE.inkPrimary, marginBottom: 14 }}>
+                  整理了鴨川沿線 6 間早上七點就開門的町家咖啡館，完整地圖與公休日直接存在這張圖裡：
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span
+
+                {/* Illustrated Map Preview Card + Tap-to-Expand Badge */}
+                <div
+                  style={{
+                    height: 224,
+                    borderRadius: 16,
+                    overflow: 'hidden',
+                    position: 'relative',
+                    border: `1px solid ${PALETTE.paperBorder}`,
+                    marginBottom: 14,
+                  }}
+                >
+                  <Img
+                    src={staticFile('washi-desk-stage.jpg')}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                  <div
                     style={{
-                      padding: '5px 14px',
+                      position: 'absolute',
+                      right: 14,
+                      bottom: 14,
+                      padding: '7px 14px',
                       borderRadius: 999,
-                      backgroundColor: PALETTE.sageSoft,
-                      color: '#38573B',
+                      backgroundColor: 'rgba(20, 18, 16, 0.72)',
+                      color: '#FAF7F2',
                       fontFamily: FONT_SANS,
+                      fontWeight: 700,
+                      fontSize: 14.5,
+                    }}
+                  >
+                    ⤢ 輕點放大看完整原圖
+                  </div>
+                </div>
+
+                {/* Personal Note Block */}
+                <div
+                  style={{
+                    backgroundColor: '#F2ECE1',
+                    borderLeft: `4px solid ${PALETTE.terracotta}`,
+                    borderRadius: 8,
+                    padding: '10px 14px',
+                    fontFamily: FONT_SERIF,
+                    fontSize: 16.5,
+                    color: PALETTE.inkSecondary,
+                    marginBottom: 14,
+                  }}
+                >
+                  11 月賞楓行程必排第一站，早上七點半前不用排隊。
+                </div>
+
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div style={{ display: 'flex', gap: 8 }}>
+                    <CalmTagChip label="#京都咖啡" />
+                    <CalmTagChip label="#旅遊地圖" />
+                  </div>
+                  <span style={{ fontFamily: FONT_SANS, fontSize: 15, color: PALETTE.inkMuted }}>Threads 原文 ↗</span>
+                </div>
+              </div>
+
+              {/* Floating Callout Pill for Scroll-to-Top Stamp */}
+              <div
+                style={{
+                  margin: '0 20px',
+                  padding: '14px 18px',
+                  borderRadius: 18,
+                  backgroundColor: '#F2ECE1',
+                  border: `1px solid ${PALETTE.paperBorder}`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <span style={{ fontFamily: FONT_SANS, fontSize: 15.5, color: PALETTE.inkSecondary }}>
+                  往下滑自動收起左右鈕，輕點上方居中印章一秒回頂端
+                </span>
+                <span style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 15, color: PALETTE.terracotta }}>
+                  ↑ 回頂
+                </span>
+              </div>
+
+              <V2BottomTabBar active="desk" />
+            </div>
+          )}
+
+          {/* VARIANT 3: INSTANT SEARCH + BATCH INBOX ORGANIZE */}
+          {variant === 'search' && (
+            <div style={{ width: '100%', height: '100%', backgroundColor: '#FAF7F2', position: 'relative' }}>
+              <V2CenteredHeader collapsed />
+
+              {/* Active Search Input */}
+              <div
+                style={{
+                  margin: '14px 20px 12px',
+                  padding: '14px 18px',
+                  borderRadius: 999,
+                  backgroundColor: '#FFFFFF',
+                  border: `2px solid ${PALETTE.terracotta}`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  fontFamily: FONT_SANS,
+                  fontSize: 18,
+                  color: PALETTE.inkPrimary,
+                }}
+              >
+                <span>
+                  🔍 <strong style={{ color: PALETTE.terracotta }}>手沖</strong>
+                </span>
+                <span style={{ fontSize: 15, color: PALETTE.inkMuted }}>✕  |  ⇅</span>
+              </div>
+
+              <V2UnderlineTabs activeIndex={0} />
+
+              {/* Batch Mode Active Strip */}
+              <div
+                style={{
+                  margin: '0 20px 14px',
+                  padding: '11px 16px',
+                  borderRadius: 14,
+                  backgroundColor: PALETTE.terracottaSoft,
+                  border: `1.5px solid ${PALETTE.terracotta}`,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                }}
+              >
+                <span style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 16.5, color: PALETTE.terracotta }}>
+                  ✓ 批次整理模式・已勾選 2 / 3 篇
+                </span>
+                <span style={{ fontFamily: FONT_SANS, fontWeight: 600, fontSize: 15.5, color: PALETTE.terracotta }}>
+                  全選　完成
+                </span>
+              </div>
+
+              {/* Selected Result Card 1 */}
+              <div
+                style={{
+                  margin: '0 20px 14px',
+                  padding: '18px 20px',
+                  borderRadius: 20,
+                  backgroundColor: '#FDF4F0',
+                  border: `1.5px solid ${PALETTE.terracotta}`,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 18, color: PALETTE.inkPrimary }}>
+                    台北巷弄咖啡誌 · @taipei.coffee
+                  </div>
+                  <div
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 99,
+                      backgroundColor: PALETTE.terracotta,
+                      color: '#FFF',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
                       fontWeight: 700,
                       fontSize: 16,
                     }}
                   >
-                    ● #京都散步
-                  </span>
-                  <span style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 16, color: PALETTE.terracotta }}>
-                    Threads ↗
-                  </span>
+                    ✓
+                  </div>
+                </div>
+                <div style={{ fontFamily: FONT_SANS, fontSize: 18, lineHeight: 1.55, color: PALETTE.inkPrimary, marginBottom: 10 }}>
+                  大安區靜巷裡八席<HighlightWord>手沖</HighlightWord>吧台，淺焙耶加雪菲花香非常乾淨！
+                </div>
+                <div
+                  style={{
+                    backgroundColor: '#FFFFFF',
+                    borderLeft: `3.5px solid ${PALETTE.terracotta}`,
+                    borderRadius: 8,
+                    padding: '8px 12px',
+                    fontFamily: FONT_SERIF,
+                    fontSize: 15.5,
+                    color: PALETTE.inkSecondary,
+                  }}
+                >
+                  筆記：週末帶朋友來喝這家<HighlightWord>手沖</HighlightWord>單品
                 </div>
               </div>
-            ) : (
-              /* Editorial Card 2 with subtle swipe-right Star reveal */
+
+              {/* Selected Result Card 2 */}
               <div
                 style={{
-                  position: 'relative',
-                  borderRadius: 26,
-                  backgroundColor: PALETTE.terracotta,
-                  overflow: 'hidden',
+                  margin: '0 20px 14px',
+                  padding: '18px 20px',
+                  borderRadius: 20,
+                  backgroundColor: '#FDF4F0',
+                  border: `1.5px solid ${PALETTE.terracotta}`,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 18, color: PALETTE.inkPrimary }}>
+                    咖啡器具研究所 · @brew.lab
+                  </div>
+                  <div
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 99,
+                      backgroundColor: PALETTE.terracotta,
+                      color: '#FFF',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontWeight: 700,
+                      fontSize: 16,
+                    }}
+                  >
+                    ✓
+                  </div>
+                </div>
+                <div style={{ fontFamily: FONT_SANS, fontSize: 18, lineHeight: 1.55, color: PALETTE.inkPrimary }}>
+                  新手在家<HighlightWord>手沖</HighlightWord> 90 秒不翻車參數：粉水比 1:15、水溫 91°C 三段注水。
+                </div>
+              </div>
+
+              {/* Floating Batch Organize Bottom Bar */}
+              <div
+                style={{
+                  position: 'absolute',
+                  left: 18,
+                  right: 18,
+                  bottom: 100,
+                  borderRadius: 22,
+                  backgroundColor: '#FFFDF9',
+                  border: `1.5px solid ${PALETTE.paperBorderStrong}`,
+                  boxShadow: '0 20px 44px rgba(42, 33, 24, 0.2)',
+                  padding: '18px 20px',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+                  <div>
+                    <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 19, color: PALETTE.inkPrimary }}>
+                      批次歸檔 2 篇
+                    </div>
+                    <div style={{ fontFamily: FONT_SANS, fontSize: 14.5, color: PALETTE.inkMuted }}>
+                      點下方標籤即可一次貼標並歸入書庫
+                    </div>
+                  </div>
+                  <div
+                    style={{
+                      padding: '10px 18px',
+                      borderRadius: 999,
+                      backgroundColor: PALETTE.terracotta,
+                      color: '#FFFDF9',
+                      fontFamily: FONT_SANS,
+                      fontWeight: 700,
+                      fontSize: 15.5,
+                    }}
+                  >
+                    直接歸檔
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 9 }}>
+                  <CalmTagChip label="#台北咖啡" selected />
+                  <CalmTagChip label="#咖啡知識" />
+                  <CalmTagChip label="#周末散步" />
+                </div>
+              </div>
+
+              <V2BottomTabBar active="desk" />
+            </div>
+          )}
+
+          {/* VARIANT 4: COLORFUL LIBRARY INDEX + TAG MERGE */}
+          {variant === 'index' && (
+            <div style={{ width: '100%', height: '100%', backgroundColor: '#FAF7F2', position: 'relative' }}>
+              <div style={{ padding: '26px 24px 16px' }}>
+                <div style={{ fontFamily: FONT_SERIF, fontWeight: 700, fontSize: 34, color: PALETTE.inkPrimary }}>
+                  藏書索引
+                </div>
+                <div style={{ fontFamily: FONT_SANS, fontSize: 16.5, color: PALETTE.inkSecondary, marginTop: 4 }}>
+                  依主題標籤與創作者翻閱書庫脈絡
+                </div>
+              </div>
+
+              {/* Ex-Libris 4-Column Library Ledger */}
+              <div
+                style={{
+                  margin: '0 20px 18px',
+                  padding: '16px 8px',
+                  borderRadius: 20,
+                  backgroundColor: '#FFFFFF',
+                  border: `1px solid ${PALETTE.paperBorder}`,
+                  borderBottom: `3px solid ${PALETTE.paperBorderStrong}`,
+                  display: 'flex',
+                }}
+              >
+                {[
+                  { label: '總藏文', value: '128', accent: false },
+                  { label: '紅籤精選', value: '24', accent: true },
+                  { label: '主題標籤', value: '14', accent: false },
+                  { label: '創作者', value: '36', accent: false },
+                ].map((s, idx) => (
+                  <div
+                    key={s.label}
+                    style={{
+                      flex: 1,
+                      textAlign: 'center',
+                      borderLeft: idx > 0 ? `1px solid ${PALETTE.paperBorder}` : 'none',
+                    }}
+                  >
+                    <div
+                      style={{
+                        fontFamily: FONT_SERIF,
+                        fontWeight: 700,
+                        fontSize: 28,
+                        color: s.accent ? PALETTE.terracotta : PALETTE.inkPrimary,
+                      }}
+                    >
+                      {s.value}
+                    </div>
+                    <div style={{ fontFamily: FONT_SANS, fontSize: 14, color: PALETTE.inkMuted, marginTop: 2 }}>
+                      {s.label}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              {/* Segmented Switch */}
+              <div
+                style={{
+                  margin: '0 20px 18px',
+                  padding: 5,
+                  borderRadius: 16,
+                  backgroundColor: '#F2ECE1',
+                  display: 'flex',
                 }}
               >
                 <div
                   style={{
-                    position: 'absolute',
-                    left: 22,
-                    top: 0,
-                    bottom: 0,
-                    display: 'flex',
-                    alignItems: 'center',
+                    flex: 1,
+                    textAlign: 'center',
+                    padding: '10px 0',
+                    borderRadius: 12,
+                    backgroundColor: '#FFFFFF',
                     fontFamily: FONT_SANS,
                     fontWeight: 700,
-                    fontSize: 20,
-                    color: '#FFFDF9',
+                    fontSize: 16.5,
+                    color: PALETTE.inkPrimary,
                   }}
                 >
-                  ★ 精選
+                  # 主題標籤 (14)
                 </div>
                 <div
                   style={{
-                    transform: 'translateX(106px)',
-                    backgroundColor: '#FFFFFF',
-                    borderRadius: 26,
-                    border: `1.5px solid ${PALETTE.paperBorder}`,
-                    padding: '20px 24px',
+                    flex: 1,
+                    textAlign: 'center',
+                    padding: '10px 0',
+                    fontFamily: FONT_SANS,
+                    fontWeight: 600,
+                    fontSize: 16.5,
+                    color: PALETTE.inkSecondary,
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+                  創作者名錄 (36)
+                </div>
+              </div>
+
+              {/* Colorful Swatch Rows with Proportional Bars */}
+              <div style={{ padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 13 }}>
+                {[
+                  { name: '#台北咖啡', count: '34 篇', pct: '96%', bg: '#F6E5DE', dot: '#C45D3E' },
+                  { name: '#Ai設計', count: '26 篇', pct: '74%', bg: '#E6EAF4', dot: '#4E679E' },
+                  { name: '#京都散步', count: '21 篇', pct: '60%', bg: '#E6EFE7', dot: '#4F6F52' },
+                  { name: '#蓋樓文清單', count: '16 篇', pct: '46%', bg: '#F8EDD6', dot: '#C58624' },
+                  { name: '#開源工具', count: '12 篇', pct: '36%', bg: '#F1E6F0', dot: '#8E5389' },
+                ].map((tag) => (
+                  <div
+                    key={tag.name}
+                    style={{
+                      padding: '16px 18px',
+                      borderRadius: 18,
+                      backgroundColor: '#FFFFFF',
+                      border: `1px solid ${PALETTE.paperBorder}`,
+                      borderBottom: `2.5px solid ${PALETTE.paperBorderStrong}`,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 14,
+                    }}
+                  >
                     <div
                       style={{
                         width: 44,
                         height: 44,
-                        borderRadius: 99,
-                        backgroundColor: PALETTE.paperSurface,
+                        borderRadius: 12,
+                        backgroundColor: tag.bg,
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',
-                        fontFamily: FONT_SERIF,
-                        fontWeight: 700,
-                        fontSize: 19,
-                        color: PALETTE.terracotta,
                       }}
                     >
-                      焙
+                      <div style={{ width: 14, height: 14, borderRadius: 99, backgroundColor: tag.dot }} />
                     </div>
-                    <div>
-                      <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 20, color: PALETTE.inkPrimary }}>
-                        城南自家烘焙所
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+                        <span style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 19, color: PALETTE.inkPrimary }}>
+                          {tag.name}
+                        </span>
+                        <span style={{ fontFamily: FONT_SANS, fontSize: 15, color: PALETTE.inkMuted }}>
+                          {tag.count}
+                        </span>
                       </div>
-                      <div style={{ fontFamily: FONT_SANS, fontSize: 16, color: PALETTE.inkMuted }}>
-                        @roastery.south · 昨天
+                      <div style={{ height: 6, borderRadius: 99, backgroundColor: '#F2ECE1', overflow: 'hidden' }}>
+                        <div style={{ height: '100%', width: tag.pct, backgroundColor: tag.dot, borderRadius: 99 }} />
                       </div>
                     </div>
+                    <span style={{ fontSize: 18, color: PALETTE.inkMuted }}>✎  ›</span>
                   </div>
-                  <div style={{ fontFamily: FONT_SANS, fontSize: 19.5, lineHeight: 1.5, color: PALETTE.inkPrimary }}>
-                    淺焙肯亞冰手沖果酸明亮乾淨，吧台有插座很適合安靜讀書整個下午…
+                ))}
+              </div>
+
+              <V2BottomTabBar active="index" />
+            </div>
+          )}
+
+          {/* VARIANT 5: REVISIT QUOTE CARD + EVERGREEN 15 COMPANIONS */}
+          {variant === 'revisit' && (
+            <div style={{ width: '100%', height: '100%', backgroundColor: '#FAF7F2', position: 'relative', padding: '26px 22px 0', boxSizing: 'border-box' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 18 }}>
+                <div>
+                  <div style={{ fontFamily: FONT_SERIF, fontWeight: 700, fontSize: 30, color: PALETTE.inkPrimary }}>
+                    翻舊藏・書摘卡
+                  </div>
+                  <div style={{ fontFamily: FONT_SANS, fontSize: 15.5, color: PALETTE.inkSecondary, marginTop: 2 }}>
+                    重溫沉睡好文，一鍵匯出和紙質感分享卡
+                  </div>
+                </div>
+                <span
+                  style={{
+                    padding: '7px 14px',
+                    borderRadius: 999,
+                    backgroundColor: PALETTE.terracottaSoft,
+                    color: PALETTE.terracotta,
+                    fontFamily: FONT_SANS,
+                    fontWeight: 700,
+                    fontSize: 14.5,
+                  }}
+                >
+                  ✦ 隨機重溫
+                </span>
+              </div>
+
+              {/* Ex-Libris Double-Framed Quote Share Card */}
+              <div
+                style={{
+                  borderRadius: 26,
+                  padding: 8,
+                  backgroundColor: '#FFFFFF',
+                  border: `2px solid ${PALETTE.paperBorderStrong}`,
+                  boxShadow: '0 18px 40px rgba(42, 33, 24, 0.12)',
+                  marginBottom: 20,
+                }}
+              >
+                <div
+                  style={{
+                    borderRadius: 20,
+                    padding: '26px 24px 22px',
+                    backgroundColor: '#FAF7F2',
+                    border: `1px solid ${PALETTE.paperBorder}`,
+                    position: 'relative',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div style={{ position: 'absolute', top: -1, right: 32 }}>
+                    <svg width="22" height="34" viewBox="0 0 13 20">
+                      <polygon points="0,0 13,0 13,20 6.5,15.2 0,20" fill={PALETTE.terracotta} />
+                    </svg>
+                  </div>
+
+                  <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 15, color: PALETTE.terracotta, letterSpacing: 1.5, marginBottom: 14 }}>
+                    EX LIBRIS · 脆箋藏書摘錄
+                  </div>
+
+                  <div style={{ fontFamily: FONT_SERIF, fontSize: 24, lineHeight: 1.68, color: PALETTE.inkPrimary, marginBottom: 18 }}>
+                    「真正好的靈感不是當下按完愛心就結束，而是隔了一個月翻回來，依然能點亮你正在做的事。」
+                  </div>
+
+                  <div
+                    style={{
+                      backgroundColor: '#FFFFFF',
+                      borderLeft: `4px solid ${PALETTE.terracotta}`,
+                      borderRadius: 8,
+                      padding: '10px 14px',
+                      fontFamily: FONT_SANS,
+                      fontSize: 16,
+                      color: PALETTE.inkSecondary,
+                      marginBottom: 18,
+                    }}
+                  >
+                    ✎ 個人筆記：每週五晚上翻五篇舊藏，靈感超多。
+                  </div>
+
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <div style={{ fontFamily: FONT_SANS, fontSize: 15, color: PALETTE.inkMuted }}>
+                      @lin.editorial · #設計靈感
+                    </div>
+                    <Img
+                      src={staticFile('companions/paper-crane.jpg')}
+                      style={{ width: 48, height: 48, borderRadius: 12, objectFit: 'cover' }}
+                    />
                   </div>
                 </div>
               </div>
-            )}
 
-            <BottomTabBar active="feed" />
-          </div>
-        )}
-      </PhoneFrame>
+              {/* Evergreen Origami Companions Showcase (Gentle 4-card strip) */}
+              <div style={{ marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+                <span style={{ fontFamily: FONT_SERIF, fontWeight: 700, fontSize: 22, color: PALETTE.inkPrimary }}>
+                  順手集紙箋・15 款紙藝小夥伴
+                </span>
+                <span style={{ fontFamily: FONT_SANS, fontSize: 14.5, color: PALETTE.inkMuted }}>
+                  可於設定開關
+                </span>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: 10 }}>
+                {[
+                  { file: 'companions/paper-crane.jpg', name: '和紙千鶴', tier: '原紙' },
+                  { file: 'companions/coffee-shiba.jpg', name: '咖啡柴犬', tier: '彩箋' },
+                  { file: 'companions/glasses-fox.jpg', name: '閱讀狐狸', tier: '彩箋' },
+                  { file: 'companions/gold-owl.jpg', name: '金箔貓頭鷹', tier: '金箔' },
+                ].map((c) => (
+                  <div
+                    key={c.name}
+                    style={{
+                      borderRadius: 16,
+                      backgroundColor: '#FFFFFF',
+                      border: `1px solid ${PALETTE.paperBorder}`,
+                      padding: '8px 8px 10px',
+                      textAlign: 'center',
+                    }}
+                  >
+                    <Img
+                      src={staticFile(c.file)}
+                      style={{ width: '100%', height: 112, borderRadius: 11, objectFit: 'cover', marginBottom: 7 }}
+                    />
+                    <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 14.5, color: PALETTE.inkPrimary }}>
+                      {c.name}
+                    </div>
+                    <div style={{ fontFamily: FONT_SANS, fontSize: 12.5, color: PALETTE.inkMuted }}>
+                      {c.tier}
+                    </div>
+                  </div>
+                ))}
+              </div>
+
+              <V2BottomTabBar active="desk" />
+            </div>
+          )}
+
+          {/* VARIANT 6: PRIVACY + DUAL THEME + BACKUP & CACHE */}
+          {variant === 'privacy' && (
+            <div style={{ width: '100%', height: '100%', backgroundColor: '#FAF7F2', position: 'relative', padding: '26px 22px 0', boxSizing: 'border-box' }}>
+              <div style={{ marginBottom: 18 }}>
+                <div style={{ fontFamily: FONT_SERIF, fontWeight: 700, fontSize: 32, color: PALETTE.inkPrimary }}>
+                  書庫設定
+                </div>
+                <div style={{ fontFamily: FONT_SANS, fontSize: 16, color: PALETTE.inkSecondary, marginTop: 4 }}>
+                  純本機私密保存 · 免登入 · 零廣告
+                </div>
+              </div>
+
+              {/* Dual Theme Preview */}
+              <div style={{ display: 'flex', gap: 12, marginBottom: 18 }}>
+                <div
+                  style={{
+                    flex: 1,
+                    padding: 16,
+                    borderRadius: 18,
+                    backgroundColor: '#FFFFFF',
+                    border: `2px solid ${PALETTE.terracotta}`,
+                  }}
+                >
+                  <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 16, color: PALETTE.terracotta, marginBottom: 6 }}>
+                    ☀ 日讀暖和紙
+                  </div>
+                  <div style={{ fontFamily: FONT_SANS, fontSize: 14.5, lineHeight: 1.5, color: PALETTE.inkPrimary }}>
+                    低疲勞暖米白紙感，白天翻閱清單清新不刺眼。
+                  </div>
+                </div>
+                <div
+                  style={{
+                    flex: 1,
+                    padding: 16,
+                    borderRadius: 18,
+                    backgroundColor: PALETTE.darkCard,
+                    border: '1.5px solid #3C362F',
+                  }}
+                >
+                  <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 16, color: PALETTE.terracottaLight, marginBottom: 6 }}>
+                    ☾ 夜讀暖炭墨
+                  </div>
+                  <div style={{ fontFamily: FONT_SANS, fontSize: 14.5, lineHeight: 1.5, color: PALETTE.darkSub }}>
+                    深焙暖炭底色，睡前滑回藏文柔和護眼。
+                  </div>
+                </div>
+              </div>
+
+              {/* Backup & Cache Settings Card */}
+              <div
+                style={{
+                  borderRadius: 20,
+                  backgroundColor: '#FFFFFF',
+                  border: `1px solid ${PALETTE.paperBorder}`,
+                  borderBottom: `2.5px solid ${PALETTE.paperBorderStrong}`,
+                  overflow: 'hidden',
+                  marginBottom: 16,
+                }}
+              >
+                {[
+                  { icon: '📦', title: '匯出 JSON 完整備份', sub: '保存所有藏文、標籤、筆記與夥伴進度' },
+                  { icon: '📝', title: '匯出 Markdown 讀書文稿', sub: '無縫攜入 Obsidian、Notion 等知識庫' },
+                  { icon: '🔄', title: '匯入 JSON 備份還原', sub: '自動略過重複貼文，跨裝置換機超安心' },
+                  { icon: '🧹', title: '一鍵清理圖片快取', sub: '釋放縮圖暫存空間，完全不影響任何藏文' },
+                ].map((row, idx) => (
+                  <div
+                    key={row.title}
+                    style={{
+                      padding: '15px 18px',
+                      borderTop: idx > 0 ? `1px solid ${PALETTE.paperBorder}` : 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 14,
+                    }}
+                  >
+                    <span style={{ fontSize: 22 }}>{row.icon}</span>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 17.5, color: PALETTE.inkPrimary }}>
+                        {row.title}
+                      </div>
+                      <div style={{ fontFamily: FONT_SANS, fontSize: 14, color: PALETTE.inkMuted, marginTop: 2 }}>
+                        {row.sub}
+                      </div>
+                    </div>
+                    <span style={{ fontSize: 18, color: PALETTE.inkMuted }}>›</span>
+                  </div>
+                ))}
+              </div>
+
+              {/* Privacy Promise Strip */}
+              <div
+                style={{
+                  padding: '16px 18px',
+                  borderRadius: 18,
+                  backgroundColor: '#F2ECE1',
+                  border: `1px solid ${PALETTE.paperBorder}`,
+                  fontFamily: FONT_SANS,
+                  fontSize: 15,
+                  lineHeight: 1.55,
+                  color: PALETTE.inkSecondary,
+                }}
+              >
+                🛡️ <strong style={{ color: PALETTE.inkPrimary }}>零帳號・零廣告・零追蹤</strong>
+                <br />
+                不索取 Threads 帳密，所有資料僅儲存在你的手機本機資料庫。
+              </div>
+
+              <V2BottomTabBar active="settings" />
+            </div>
+          )}
+        </PhoneFrame>
+      </div>
     </AbsoluteFill>
   );
 };

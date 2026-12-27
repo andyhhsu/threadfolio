@@ -1001,11 +1001,11 @@
       <div class="ledger">
         <div class="ledger-row">
           <h3>分享五秒貼標，自動歸入書庫</h3>
-          <p>在 Android 點 Threads 分享選單的「脆箋」即刻秒存，底部浮出五秒快選列，點一下標籤就自動歸檔收起；在 iPhone 與電腦網頁版貼上連結，也能透過無狀態零紀錄邊緣節點自動抓出公開貼文摘要與封面圖。</p>
+          <p>在 Android 點 Threads 分享選單的「脆箋」即刻秒存，底部浮出五秒快選列，點一下標籤就自動歸檔收起；一次存多篇也能進「待整理」一鍵批次貼標歸檔，點卡片縮圖更可全螢幕無裁切看完整原圖。</p>
         </div>
         <div class="ledger-row">
           <h3>中英文全文秒搜與隨機翻舊藏</h3>
-          <p>輸入店名、關鍵字、@創作者或 #標籤，內文與你的個人筆記同步高亮定位。想不到讀什麼時，按一下「翻舊藏」抽出三天前的舊收藏，還能一鍵匯出和紙質感書摘分享卡。</p>
+          <p>輸入店名、關鍵字、@創作者或 #標籤，內文與你的個人筆記同步高亮定位。想不到讀什麼時，按一下「翻舊藏」抽出舊收藏，還能一鍵匯出和紙質感書摘分享卡。</p>
         </div>
         <div class="ledger-row">
           <h3>免登入帳號，資料只留本機</h3>
@@ -1016,8 +1016,8 @@
 
     <!-- Interactive Paper-Craft Companions Workbench -->
     <section class="section-wrap" id="companions">
-      <h2 class="section-title">收藏與整理，摺出陪伴閱讀的紙藝小夥伴</h2>
-      <p class="section-intro">每次存文、貼標籤歸檔或寫下筆記都能累積紙箋，解鎖 15 款手工和紙小夥伴（含 3 款聖誕限定與隱藏印章彩蛋），在搜尋列上方陪你散步打盹。</p>
+      <h2 class="section-title">順手整理文章，遇見陪伴閱讀的紙藝小夥伴</h2>
+      <p class="section-intro">每次存文、貼標籤歸檔或寫下筆記都能累積紙箋，解鎖 15 款手工和紙小夥伴，安靜在搜尋列上方陪你散步打盹（亦可隨時於設定中關閉，切換極簡純書庫）。</p>
 
       <div class="companion-workbench">
         <div class="companion-stage-box" id="companion-stage-box" role="button" tabindex="0" aria-label="輕點紙藝小夥伴切換小語">
@@ -1043,14 +1043,6 @@
             <label class="companion-tab">
               <input type="radio" name="companion" value="gold-owl" />
               <span>金箔貓頭鷹</span>
-            </label>
-            <label class="companion-tab">
-              <input type="radio" name="companion" value="christmas-penguin" />
-              <span>聖誕小企鵝</span>
-            </label>
-            <label class="companion-tab">
-              <input type="radio" name="companion" value="christmas-reindeer" />
-              <span>雪鈴小馴鹿</span>
             </label>
           </div>
 
@@ -1216,39 +1208,6 @@
             '你收藏的不是零碎貼文，而是屬於自己的人生註腳。',
             '每一篇被重新翻開的舊箋，都在替未來的你點亮座標。'
           ]
-        },
-        'christmas-penguin': {
-          name: '聖誕樹小企鵝 · 松果',
-          tier: '聖誕限定 · 抱著迷你松樹的節慶小使者',
-          img: './assets/companions/christmas-penguin.png',
-          bio: '圓滾滾的炭灰與米白和紙小企鵝，斜戴陶土紅聖誕帽，雙翅緊緊懷抱頂著金箔星星的迷你摺紙聖誕樹。',
-          quotes: [
-            '聖誕快樂，我把今年最棒的 Threads 好文都掛上小聖誕樹了。',
-            '外面冷颼颼的，窩在被窩裡逛逛收藏清單最舒服了。',
-            '願你的冬天跟剛泡好的熱可可一樣暖呼呼的。'
-          ]
-        },
-        'christmas-reindeer': {
-          name: '雪鈴金箔小馴鹿 · 雪鈴',
-          tier: '聖誕限定 · 踏雪送來靈感的燙金鹿使',
-          img: './assets/companions/christmas-reindeer.png',
-          bio: '聖誕典藏級手工棉紙小馴鹿，頭頂閃耀溫潤拉絲金箔鹿角，頸上陶土紅圍巾繫著一顆霧金小雪鈴。',
-          quotes: [
-            '把今年滑過最珍貴的靈感，都裝進你的聖誕禮物袋吧。',
-            '跨越一整年的文字星光，今晚都在你的私人書庫裡輕聲迴響。',
-            '致懂得珍惜思考的你：願來年每個靈感都閃閃發亮。'
-          ]
-        },
-        'secret-dragon': {
-          name: '金箔小書龍 · 墨麟',
-          tier: '隱藏彩蛋 · 藏在印章深處的傳說守書龍',
-          img: './assets/companions/secret-dragon.png',
-          bio: '唯有連續輕敲七下《脆箋》印章才會甦醒的神話紙藝小龍，懷裡抱著一卷繫著陶土紅繩的秘密手札。',
-          quotes: [
-            '連敲七下才把我叫醒，進到 App 裡也試試連點左上角印章七下吧。',
-            '這卷紅繩書箋裡，收著我替你守護的每一份靈感星光。',
-            '別告訴別人左上角印章的秘密，這是屬於我們的小暗號。'
-          ]
         }
       };
 
@@ -1299,27 +1258,15 @@
         }
       });
 
-      // 7-Tap Top-Left Brand Stamp Secret Easter Egg (mirrors the in-app secret!)
+      // Tap top brand stamp to smooth-scroll back to top
       var stamp = document.getElementById('brand-stamp');
-      var tapCount = 0;
-      var tapTimer = null;
-      stamp.addEventListener('click', function () {
-        if (tapTimer) clearTimeout(tapTimer);
-        tapCount += 1;
-        if (tapCount >= 7) {
-          tapCount = 0;
-          quoteIdx = 0;
-          renderCompanion('secret-dragon', true);
-          document.getElementById('companions').scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
-          return;
-        }
-        if (tapCount === 1 && (window.scrollY || 0) > 120) {
-          window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
-        }
-        tapTimer = setTimeout(function () {
-          tapCount = 0;
-        }, 2000);
-      });
+      if (stamp) {
+        stamp.addEventListener('click', function () {
+          if ((window.scrollY || 0) > 60) {
+            window.scrollTo({ top: 0, behavior: reducedMotion ? 'auto' : 'smooth' });
+          }
+        });
+      }
 
       // Native <dialog> modal for cross-platform install guide
       var dialog = document.getElementById('install-dialog');
