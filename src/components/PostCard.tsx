@@ -3,6 +3,8 @@ import {
   Archive,
   ArchiveRestore,
   ArrowUpRight,
+  Check,
+  Maximize2,
   MoreHorizontal,
   RefreshCw,
   Star,
@@ -32,16 +34,22 @@ import {
   cleanAuthorDisplayName,
   getAuthorMonogram,
 } from '@/src/utils/authorDisplay';
+import { sanitizePostText } from '@/src/utils/postText';
 
 interface PostCardProps {
   post: SavedPost;
   highlightQuery?: string;
+  selectionMode?: boolean;
+  isSelected?: boolean;
+  onToggleSelect?: (post: SavedPost) => void;
   onPressCard: (post: SavedPost) => void;
   onLongPressCard: (post: SavedPost) => void;
   onToggleStar: (post: SavedPost) => void;
   onToggleArchive: (post: SavedPost) => void;
   onPressAuthor: (handle: string) => void;
   onPressTag: (tagId: string) => void;
+  onPressQuickTag?: (post: SavedPost) => void;
+  onPressThumbnail?: (post: SavedPost) => void;
   onRetryParse: (postId: string) => void;
 }
 
@@ -151,12 +159,17 @@ function renderHighlightedText(
 export const PostCard = React.memo(function PostCard({
   post,
   highlightQuery,
+  selectionMode = false,
+  isSelected = false,
+  onToggleSelect,
   onPressCard,
   onLongPressCard,
   onToggleStar,
   onToggleArchive,
   onPressAuthor,
   onPressTag,
+  onPressQuickTag,
+  onPressThumbnail,
   onRetryParse,
 }: PostCardProps) {
   const { colors, fonts, radii, cardShadow } = useEditorialTheme();
@@ -175,7 +188,7 @@ export const PostCard = React.memo(function PostCard({
   const panGesture = useMemo(
     () =>
       Gesture.Pan()
-        .enabled(Platform.OS !== 'web')
+        .enabled(Platform.OS !== 'web' && !selectionMode)
         .activeOffsetX([-18, 18])
         .failOffsetY([-12, 12])
         .onUpdate((event) => {
@@ -191,7 +204,7 @@ export const PostCard = React.memo(function PostCard({
           translateX.value = withSpring(0, { damping: 18, stiffness: 220 });
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [post.id, post.isStarred, post.status]
+    [post.id, post.isStarred, post.status, selectionMode]
   );
 
   const cardAnimatedStyle = useAnimatedStyle(() => ({
@@ -216,7 +229,11 @@ export const PostCard = React.memo(function PostCard({
     ),
   }));
 
-  const isLongText = post.contentText.length > 140 || post.contentText.split('\n').length > 4;
+  const displayContent = useMemo(
+    () => sanitizePostText(post.contentText),
+    [post.contentText]
+  );
+  const isLongText = displayContent.length > 140 || displayContent.split('\n').length > 4;
   const relativeTime = formatRelativeTimeZh(post.createdAt);
   const isArchived = post.status === 'archived';
   const cleanName = cleanAuthorDisplayName(post.authorName, post.authorHandle);
@@ -225,19 +242,36 @@ export const PostCard = React.memo(function PostCard({
   const cardBody = (
     <Animated.View style={cardAnimatedStyle}>
       <Pressable
-        onPress={() => onPressCard(post)}
-        onLongPress={() => onLongPressCard(post)}
+        onPress={() => {
+          if (selectionMode && onToggleSelect) {
+            onToggleSelect(post);
+            return;
+          }
+          onPressCard(post);
+        }}
+        onLongPress={() => {
+          if (selectionMode && onToggleSelect) {
+            onToggleSelect(post);
+            return;
+          }
+          onLongPressCard(post);
+        }}
         delayLongPress={280}
-        accessibilityRole="button"
-        accessibilityLabel={`開啟 @${post.authorHandle} 的 Threads 貼文`}
-        accessibilityHint="長按可編輯標籤與筆記"
+        accessibilityRole={selectionMode ? 'checkbox' : 'button'}
+        accessibilityState={selectionMode ? { checked: isSelected } : undefined}
+        accessibilityLabel={
+          selectionMode
+            ? `${isSelected ? '取消勾選' : '勾選'} @${post.authorHandle} 的貼文`
+            : `開啟 @${post.authorHandle} 的 Threads 貼文`
+        }
+        accessibilityHint={selectionMode ? '輕點可切換批次整理選取狀態' : '長按可編輯標籤與筆記'}
         style={({ pressed }) => [
           styles.card,
           cardShadow,
           {
-            backgroundColor: colors.bgCard,
-            borderColor: colors.borderSubtle,
-            borderBottomColor: colors.borderStrong,
+            backgroundColor: selectionMode && isSelected ? colors.accentSoft : colors.bgCard,
+            borderColor: selectionMode && isSelected ? colors.accent : colors.borderSubtle,
+            borderBottomColor: selectionMode && isSelected ? colors.accent : colors.borderStrong,
             borderRadius: radii.lg,
             opacity: pressed ? 0.95 : 1,
             transform: [{ scale: pressed ? 0.992 : 1 }],
@@ -318,67 +352,85 @@ export const PostCard = React.memo(function PostCard({
           </Pressable>
 
           <View style={styles.headerActions}>
-            <Pressable
-              onPress={() => onToggleStar(post)}
-              hitSlop={10}
-              style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: post.isStarred }}
-              accessibilityLabel={post.isStarred ? '取消精選' : '加入精選'}
-            >
-              <Star
-                size={16}
-                color={post.isStarred ? colors.star : colors.textMuted}
-                fill={post.isStarred ? colors.star : 'transparent'}
-                strokeWidth={1.8}
-              />
-            </Pressable>
-
-            {Platform.OS === 'web' ? (
-              <Pressable
-                onPress={() => onToggleArchive(post)}
-                hitSlop={10}
-                style={({ pressed }) => [
-                  styles.iconBtn,
-                  isArchived && {
-                    backgroundColor: colors.sageSoft,
-                    borderRadius: radii.pill,
+            {selectionMode ? (
+              <View
+                style={[
+                  styles.selectCheckCircle,
+                  {
+                    backgroundColor: isSelected ? colors.accent : colors.bgCard,
+                    borderColor: isSelected ? colors.accent : colors.borderStrong,
                   },
-                  pressed && { opacity: 0.6 },
                 ]}
-                accessibilityRole="button"
-                accessibilityState={{ selected: isArchived }}
-                accessibilityLabel={isArchived ? '放回待整理' : '一鍵歸檔'}
               >
-                {isArchived ? (
-                  <ArchiveRestore size={15} color={colors.sage} strokeWidth={1.9} />
-                ) : (
-                  <Archive size={15} color={colors.textMuted} strokeWidth={1.9} />
-                )}
-              </Pressable>
-            ) : null}
+                {isSelected ? (
+                  <Check size={14} color={colors.textOnAccent} strokeWidth={2.8} />
+                ) : null}
+              </View>
+            ) : (
+              <>
+                <Pressable
+                  onPress={() => onToggleStar(post)}
+                  hitSlop={10}
+                  style={({ pressed }) => [styles.iconBtn, pressed && { opacity: 0.6 }]}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: post.isStarred }}
+                  accessibilityLabel={post.isStarred ? '取消精選' : '加入精選'}
+                >
+                  <Star
+                    size={16}
+                    color={post.isStarred ? colors.star : colors.textMuted}
+                    fill={post.isStarred ? colors.star : 'transparent'}
+                    strokeWidth={1.8}
+                  />
+                </Pressable>
 
-            <Pressable
-              onPress={() => onLongPressCard(post)}
-              hitSlop={10}
-              style={({ pressed }) => [
-                styles.iconBtn,
-                {
-                  backgroundColor: colors.bgSurface,
-                  borderRadius: radii.pill,
-                },
-                pressed && { opacity: 0.6 },
-              ]}
-              accessibilityRole="button"
-              accessibilityLabel="編輯標籤與筆記"
-            >
-              <MoreHorizontal size={16} color={colors.textSecondary} />
-            </Pressable>
+                {Platform.OS === 'web' ? (
+                  <Pressable
+                    onPress={() => onToggleArchive(post)}
+                    hitSlop={10}
+                    style={({ pressed }) => [
+                      styles.iconBtn,
+                      isArchived && {
+                        backgroundColor: colors.sageSoft,
+                        borderRadius: radii.pill,
+                      },
+                      pressed && { opacity: 0.6 },
+                    ]}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: isArchived }}
+                    accessibilityLabel={isArchived ? '放回待整理' : '一鍵歸檔'}
+                  >
+                    {isArchived ? (
+                      <ArchiveRestore size={15} color={colors.sage} strokeWidth={1.9} />
+                    ) : (
+                      <Archive size={15} color={colors.textMuted} strokeWidth={1.9} />
+                    )}
+                  </Pressable>
+                ) : null}
+
+                <Pressable
+                  onPress={() => onLongPressCard(post)}
+                  hitSlop={10}
+                  style={({ pressed }) => [
+                    styles.iconBtn,
+                    {
+                      backgroundColor: colors.bgSurface,
+                      borderRadius: radii.pill,
+                    },
+                    pressed && { opacity: 0.6 },
+                  ]}
+                  accessibilityRole="button"
+                  accessibilityLabel="編輯標籤與筆記"
+                >
+                  <MoreHorizontal size={16} color={colors.textSecondary} />
+                </Pressable>
+              </>
+            )}
           </View>
         </View>
 
         {/* Body excerpt */}
-        {post.contentText ? (
+        {displayContent ? (
           <View style={styles.bodyWrap}>
             <Text
               numberOfLines={expanded ? undefined : 5}
@@ -388,7 +440,7 @@ export const PostCard = React.memo(function PostCard({
               ]}
             >
               {renderHighlightedText(
-                post.contentText,
+                displayContent,
                 highlightQuery,
                 colors.accentSoft,
                 colors.accent
@@ -477,15 +529,30 @@ export const PostCard = React.memo(function PostCard({
           </View>
         )}
 
-        {/* Cover thumbnail */}
+        {/* Cover thumbnail (tap to view full uncropped image in Lightbox) */}
         {post.thumbnailUrl ? (
-          <View
-            style={[
+          <Pressable
+            onPress={(e) => {
+              e.stopPropagation();
+              if (selectionMode && onToggleSelect) {
+                onToggleSelect(post);
+                return;
+              }
+              if (onPressThumbnail) {
+                onPressThumbnail(post);
+                return;
+              }
+              onPressCard(post);
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="放大檢視完整原圖"
+            style={({ pressed }) => [
               styles.thumbWrap,
               {
                 borderColor: colors.borderSubtle,
                 borderRadius: radii.md,
                 backgroundColor: colors.bgSurface,
+                opacity: pressed ? 0.92 : 1,
               },
             ]}
           >
@@ -495,7 +562,12 @@ export const PostCard = React.memo(function PostCard({
               contentFit="cover"
               transition={220}
             />
-          </View>
+            {!selectionMode ? (
+              <View style={styles.thumbZoomHint} pointerEvents="none">
+                <Maximize2 size={11.5} color="#FAF7F2" strokeWidth={2.2} />
+              </View>
+            ) : null}
+          </Pressable>
         ) : null}
 
         {/* Editorial pull-quote personal note */}
@@ -536,17 +608,36 @@ export const PostCard = React.memo(function PostCard({
                 label={tag.name}
                 colorKey={tag.colorKey}
                 compact
-                onPress={() => onPressTag(tag.id)}
+                onPress={
+                  selectionMode
+                    ? undefined
+                    : () => onPressTag(tag.id)
+                }
               />
             ))}
-            {post.tags.length === 0 && post.suggestedHashtags.length > 0 ? (
-              <TagPill
-                label={`+${post.suggestedHashtags[0]}`}
-                prefix=""
-                dashed
-                compact
-                onPress={() => onLongPressCard(post)}
-              />
+            {post.tags.length === 0 && !selectionMode ? (
+              <>
+                <TagPill
+                  label="標籤"
+                  prefix="+ "
+                  dashed
+                  compact
+                  onPress={() =>
+                    onPressQuickTag ? onPressQuickTag(post) : onLongPressCard(post)
+                  }
+                />
+                {post.suggestedHashtags.length > 0 ? (
+                  <TagPill
+                    label={`+${post.suggestedHashtags[0]}`}
+                    prefix=""
+                    dashed
+                    compact
+                    onPress={() =>
+                      onPressQuickTag ? onPressQuickTag(post) : onLongPressCard(post)
+                    }
+                  />
+                ) : null}
+              </>
             ) : null}
           </View>
 
@@ -722,6 +813,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  selectCheckCircle: {
+    width: 24,
+    height: 24,
+    borderRadius: 99,
+    borderWidth: 1.8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   bodyWrap: {
     gap: 4,
   },
@@ -786,10 +885,22 @@ const styles = StyleSheet.create({
     width: '100%',
     aspectRatio: 16 / 9,
     maxHeight: 196,
+    position: 'relative',
   },
   thumbImage: {
     width: '100%',
     height: '100%',
+  },
+  thumbZoomHint: {
+    position: 'absolute',
+    right: 9,
+    bottom: 9,
+    width: 24,
+    height: 24,
+    borderRadius: 99,
+    backgroundColor: 'rgba(20, 18, 16, 0.56)',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   noteBlock: {
     borderLeftWidth: 3,

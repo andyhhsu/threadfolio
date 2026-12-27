@@ -32,6 +32,7 @@ import {
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 import type { SavedPost } from '@/src/types/models';
 import { triggerLightHaptic, triggerSuccessHaptic } from '@/src/utils/haptics';
+import { sanitizePostText } from '@/src/utils/postText';
 
 export type ShareCardTarget =
   | {
@@ -555,7 +556,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
     // Mode 2: Post Editorial Quote Card
     const { post } = target;
     const excerptSource =
-      post.contentText.trim() ||
+      sanitizePostText(post.contentText) ||
       '在 Threads 遇見值得細細留存的文字，收納於私人紙箋書庫。';
     const bodyLines = wrapEditorialLines(excerptSource, 18.2, post.note.trim() ? 8 : 11);
     const noteLines = post.note.trim() ? wrapEditorialLines(post.note.trim(), 19.5, 4) : [];

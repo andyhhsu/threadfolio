@@ -1,8 +1,10 @@
 import { FlashList } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import {
+  Archive,
   ArrowDownUp,
   BookMarked,
+  CheckSquare,
   NotebookPen,
   Plus,
   Search,
@@ -27,6 +29,7 @@ import { ClipboardBanner } from '@/src/components/ClipboardBanner';
 import { CompanionBadge } from '@/src/components/CompanionBadge';
 import { CompanionDeskCard } from '@/src/components/CompanionDeskCard';
 import { CompanionStudioModal } from '@/src/components/CompanionStudioModal';
+import { ImageLightboxModal } from '@/src/components/ImageLightboxModal';
 import { PostCard } from '@/src/components/PostCard';
 import { PostEditSheet } from '@/src/components/PostEditSheet';
 import { QuickSaveBar } from '@/src/components/QuickSaveBar';
@@ -62,8 +65,12 @@ const SORT_OPTIONS: Array<{ key: SortOrder; label: string }> = [
 ];
 
 export default function FeedScreen() {
-  const { colors, fonts, radii, cardShadow } = useEditorialTheme();
+  const { colors, fonts, radii, cardShadow, floatingShadow } = useEditorialTheme();
   const [showFilterTray, setShowFilterTray] = useState(false);
+  const [batchMode, setBatchMode] = useState(false);
+  const [selectedPostIds, setSelectedPostIds] = useState<string[]>([]);
+  const [batchNewTag, setBatchNewTag] = useState('');
+  const [lightboxPost, setLightboxPost] = useState<SavedPost | null>(null);
   const [revisitData, setRevisitData] = useState<{
     post: SavedPost;
     pointsAwarded: number;
@@ -116,6 +123,7 @@ export default function FeedScreen() {
 
   const createAndAttachTag = useAppStore((s) => s.createAndAttachTag);
   const toggleTagOnPost = useAppStore((s) => s.toggleTagOnPost);
+  const batchArchivePosts = useAppStore((s) => s.batchArchivePosts);
   const openEditSheet = useAppStore((s) => s.openEditSheet);
   const closeEditSheet = useAppStore((s) => s.closeEditSheet);
   const dismissQuickSave = useAppStore((s) => s.dismissQuickSave);
@@ -231,7 +239,9 @@ export default function FeedScreen() {
         (document.activeElement as HTMLElement | null)?.isContentEditable === true;
 
       if (e.key === 'Escape') {
-        if (shareCardTarget) {
+        if (lightboxPost) {
+          setLightboxPost(null);
+        } else if (shareCardTarget) {
           setShareCardTarget(null);
         } else if (revisitData) {
           setRevisitData(null);
@@ -241,6 +251,10 @@ export default function FeedScreen() {
           setCompanionModalOpen(false);
         } else if (editingPost) {
           closeEditSheet();
+        } else if (batchMode) {
+          setBatchMode(false);
+          setSelectedPostIds([]);
+          setBatchNewTag('');
         } else if (searchQuery) {
           void setSearchQuery('');
           (document.activeElement as HTMLElement | null)?.blur?.();
@@ -254,7 +268,8 @@ export default function FeedScreen() {
         isCompanionModalOpen ||
         Boolean(editingPost) ||
         Boolean(revisitData) ||
-        Boolean(shareCardTarget)
+        Boolean(shareCardTarget) ||
+        Boolean(lightboxPost)
       ) {
         return;
       }
@@ -274,12 +289,14 @@ export default function FeedScreen() {
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [
+    batchMode,
     closeEditSheet,
     counts.all,
     editingPost,
     handleTriggerRandomRevisit,
     isAddModalOpen,
     isCompanionModalOpen,
+    lightboxPost,
     revisitData,
     searchQuery,
     setAddModalOpen,
@@ -287,6 +304,55 @@ export default function FeedScreen() {
     setSearchQuery,
     shareCardTarget,
   ]);
+
+  // Automatically exit batch organize mode when leaving Inbox or when Inbox is cleared
+  useEffect(() => {
+    if (activeTab !== 'inbox' || posts.length === 0) {
+      if (batchMode) {
+        setBatchMode(false);
+        setSelectedPostIds([]);
+        setBatchNewTag('');
+      }
+      return;
+    }
+    const validIds = new Set(posts.map((p) => p.id));
+    setSelectedPostIds((prev) => {
+      const next = prev.filter((id) => validIds.has(id));
+      return next.length === prev.length ? prev : next;
+    });
+  }, [activeTab, batchMode, posts]);
+
+  const handleToggleSelectPost = useCallback((post: SavedPost) => {
+    triggerSelectionHaptic();
+    setSelectedPostIds((prev) =>
+      prev.includes(post.id) ? prev.filter((id) => id !== post.id) : [...prev, post.id]
+    );
+  }, []);
+
+  const handleToggleSelectAllInbox = useCallback(() => {
+    triggerSelectionHaptic();
+    if (selectedPostIds.length === posts.length) {
+      setSelectedPostIds([]);
+    } else {
+      setSelectedPostIds(posts.map((p) => p.id));
+    }
+  }, [posts, selectedPostIds.length]);
+
+  const handleRunBatchArchive = useCallback(
+    async (opts?: { tagId?: string; newTagName?: string }) => {
+      if (selectedPostIds.length === 0) return;
+      await batchArchivePosts(selectedPostIds, opts);
+      setSelectedPostIds([]);
+      setBatchNewTag('');
+      setBatchMode(false);
+    },
+    [batchArchivePosts, selectedPostIds]
+  );
+
+  const handlePressThumbnail = useCallback((post: SavedPost) => {
+    triggerLightHaptic();
+    setLightboxPost(post);
+  }, []);
 
   const handleLongPressCard = useCallback(
     (post: SavedPost) => {
@@ -336,28 +402,42 @@ export default function FeedScreen() {
     [refetchPostMetadata]
   );
 
+  const selectedIdSet = React.useMemo(
+    () => new Set(selectedPostIds),
+    [selectedPostIds]
+  );
+
   const renderItem = useCallback(
     ({ item }: { item: SavedPost }) => (
       <PostCard
         post={item}
         highlightQuery={searchQuery}
+        selectionMode={batchMode}
+        isSelected={selectedIdSet.has(item.id)}
+        onToggleSelect={handleToggleSelectPost}
         onPressCard={handlePressCard}
         onLongPressCard={handleLongPressCard}
         onToggleStar={handleToggleStar}
         onToggleArchive={handleToggleArchive}
         onPressAuthor={handlePressAuthor}
         onPressTag={handlePressTag}
+        onPressQuickTag={handleLongPressCard}
+        onPressThumbnail={handlePressThumbnail}
         onRetryParse={handleRetryParse}
       />
     ),
     [
       searchQuery,
+      batchMode,
+      selectedIdSet,
+      handleToggleSelectPost,
       handlePressCard,
       handleLongPressCard,
       handleToggleStar,
       handleToggleArchive,
       handlePressAuthor,
       handlePressTag,
+      handlePressThumbnail,
       handleRetryParse,
     ]
   );
@@ -376,41 +456,24 @@ export default function FeedScreen() {
 
   const listHeader = (
     <View style={styles.listHeader}>
-      {/* Minimal Artisan Brand Masthead (Option A + Shippori Wordmark + Terracotta Seal Dot) */}
+      {/* Pure Stamp Icon-Only Masthead (7-tap Easter egg preserved on stamp) */}
       <View style={styles.masthead}>
-        <View style={styles.brandCluster}>
-          <Pressable
-            onPress={handleTapBrandLogo}
-            hitSlop={8}
-            style={({ pressed }) => [pressed && { transform: [{ scale: 0.92 }] }]}
-            accessibilityLabel="脆箋印章"
-          >
-            <Image
-              source={APP_ICON}
-              style={[
-                styles.brandMark,
-                { borderColor: colors.borderSubtle },
-              ]}
-              contentFit="cover"
-            />
-          </Pressable>
-          <View style={styles.wordmarkRow}>
-            <Text
-              style={[
-                styles.brandTitle,
-                { color: colors.textPrimary, fontFamily: 'CuijianWordmark' },
-              ]}
-            >
-              脆箋
-            </Text>
-            <View
-              style={[
-                styles.sealDot,
-                { backgroundColor: colors.accent },
-              ]}
-            />
-          </View>
-        </View>
+        <Pressable
+          onPress={handleTapBrandLogo}
+          hitSlop={10}
+          style={({ pressed }) => [pressed && { transform: [{ scale: 0.92 }] }]}
+          accessibilityRole="button"
+          accessibilityLabel="脆箋印章"
+        >
+          <Image
+            source={APP_ICON}
+            style={[
+              styles.brandMark,
+              { borderColor: colors.borderSubtle },
+            ]}
+            contentFit="cover"
+          />
+        </Pressable>
 
         <View style={styles.mastheadActions}>
           {companionsEnabled ? (
@@ -609,82 +672,83 @@ export default function FeedScreen() {
         </ScrollView>
       ) : null}
 
-      {/* Smart Status Tabs */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.statusTabsRow}
+      {/* Option 1: Editorial Underline Status Tabs + Separated Random Revisit Action */}
+      <View
+        style={[
+          styles.statusTabsBar,
+          { borderBottomColor: colors.borderSubtle },
+        ]}
       >
-        {STATUS_TABS.map((tab) => {
-          const active = activeTab === tab.key;
-          const count = counts[tab.key];
-          return (
-            <Pressable
-              key={tab.key}
-              onPress={() => {
-                triggerSelectionHaptic();
-                void setActiveTab(tab.key);
-              }}
-              hitSlop={6}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-              accessibilityLabel={`${tab.label}，共 ${count} 篇`}
-              style={[
-                styles.statusTab,
-                {
-                  backgroundColor: active ? colors.textPrimary : colors.bgCard,
-                  borderColor: active ? colors.textPrimary : colors.borderSubtle,
-                  borderRadius: radii.pill,
-                },
-              ]}
-            >
-              <Text
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.statusTabsRow}
+          style={styles.statusTabsScroll}
+        >
+          {STATUS_TABS.map((tab) => {
+            const active = activeTab === tab.key;
+            const count = counts[tab.key];
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  void setActiveTab(tab.key);
+                }}
+                hitSlop={6}
+                accessibilityRole="tab"
+                accessibilityState={{ selected: active }}
+                accessibilityLabel={`${tab.label}，共 ${count} 篇`}
                 style={[
-                  styles.statusTabLabel,
+                  styles.statusTab,
                   {
-                    color: active ? colors.bgCanvas : colors.textSecondary,
-                    fontFamily: active ? fonts.sansBold : fonts.sansMedium,
+                    borderBottomColor: active ? colors.textPrimary : 'transparent',
                   },
                 ]}
               >
-                {tab.label}
-              </Text>
-              <Text
-                style={[
-                  styles.statusTabCount,
-                  {
-                    color: active ? colors.bgCanvas : colors.textMuted,
-                    fontFamily: fonts.sansRegular,
-                    opacity: active ? 0.8 : 1,
-                  },
-                ]}
-              >
-                {count}
-              </Text>
-            </Pressable>
-          );
-        })}
+                <Text
+                  style={[
+                    styles.statusTabLabel,
+                    {
+                      color: active ? colors.textPrimary : colors.textSecondary,
+                      fontFamily: active ? fonts.sansBold : fonts.sansMedium,
+                      fontWeight: active ? '700' : '500',
+                    },
+                  ]}
+                >
+                  {tab.label}
+                </Text>
+                <Text
+                  style={[
+                    styles.statusTabCount,
+                    {
+                      color: active ? colors.textPrimary : colors.textMuted,
+                      fontFamily: active ? fonts.sansMedium : fonts.sansRegular,
+                    },
+                  ]}
+                >
+                  {count}
+                </Text>
+              </Pressable>
+            );
+          })}
+        </ScrollView>
 
         {counts.all > 0 ? (
           <Pressable
             onPress={() => void handleTriggerRandomRevisit(null)}
-            hitSlop={6}
+            hitSlop={8}
             accessibilityRole="button"
             accessibilityLabel="隨機翻舊藏"
             style={({ pressed }) => [
-              styles.statusTab,
-              {
-                backgroundColor: colors.accentSoft,
-                borderColor: colors.accent,
-                borderRadius: radii.pill,
-                opacity: pressed ? 0.8 : 1,
-              },
+              styles.revisitActionBtn,
+              { opacity: pressed ? 0.65 : 1 },
             ]}
           >
-            <Sparkles size={12.5} color={colors.accent} />
+            <Sparkles size={13} color={colors.accent} />
             <Text
               style={[
-                styles.statusTabLabel,
+                styles.revisitActionText,
                 {
                   color: colors.accent,
                   fontFamily: fonts.sansBold,
@@ -696,9 +760,9 @@ export default function FeedScreen() {
             </Text>
           </Pressable>
         ) : null}
-      </ScrollView>
+      </View>
 
-      {/* Quick Tag Filter Bar (hides 0-post tags on home feed; manage all tags in Index) */}
+      {/* Quick Tag Filter Bar (calm editorial paper-ink tags; active = terracotta) */}
       {visibleQuickTags.length > 0 ? (
         <ScrollView
           horizontal
@@ -716,6 +780,107 @@ export default function FeedScreen() {
             />
           ))}
         </ScrollView>
+      ) : null}
+
+      {/* Inbox Batch Organize Strip */}
+      {activeTab === 'inbox' && posts.length > 0 ? (
+        <View
+          style={[
+            styles.batchStrip,
+            {
+              backgroundColor: batchMode ? colors.accentSoft : 'transparent',
+              borderColor: batchMode ? colors.accent : 'transparent',
+              borderRadius: radii.md,
+            },
+          ]}
+        >
+          {batchMode ? (
+            <>
+              <Text
+                style={[
+                  styles.batchStripTitle,
+                  { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                ]}
+              >
+                已選 {selectedPostIds.length} / {posts.length} 篇
+              </Text>
+              <View style={styles.batchStripActions}>
+                <Pressable
+                  onPress={handleToggleSelectAllInbox}
+                  hitSlop={8}
+                  style={styles.batchLinkBtn}
+                >
+                  <Text
+                    style={[
+                      styles.batchLinkText,
+                      { color: colors.accent, fontFamily: fonts.sansMedium },
+                    ]}
+                  >
+                    {selectedPostIds.length === posts.length ? '取消全選' : '全選'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => {
+                    triggerLightHaptic();
+                    setBatchMode(false);
+                    setSelectedPostIds([]);
+                    setBatchNewTag('');
+                  }}
+                  hitSlop={8}
+                  style={styles.batchLinkBtn}
+                >
+                  <Text
+                    style={[
+                      styles.batchLinkText,
+                      { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+                    ]}
+                  >
+                    完成
+                  </Text>
+                </Pressable>
+              </View>
+            </>
+          ) : (
+            <>
+              <Text
+                style={[
+                  styles.batchHintLabel,
+                  { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                ]}
+              >
+                待整理 {posts.length} 篇
+              </Text>
+              <Pressable
+                onPress={() => {
+                  triggerSelectionHaptic();
+                  setBatchMode(true);
+                  setSelectedPostIds([]);
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="開啟批次整理模式"
+                style={({ pressed }) => [
+                  styles.batchStartBtn,
+                  {
+                    backgroundColor: colors.bgSurface,
+                    borderRadius: radii.pill,
+                    opacity: pressed ? 0.72 : 1,
+                  },
+                ]}
+              >
+                <CheckSquare size={12.5} color={colors.textSecondary} />
+                <Text
+                  style={[
+                    styles.batchStartText,
+                    { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+                  ]}
+                >
+                  批次整理
+                </Text>
+              </Pressable>
+            </>
+          )}
+        </View>
       ) : null}
 
       {/* Active Author Filter Strip */}
@@ -1076,9 +1241,131 @@ export default function FeedScreen() {
           }
         />
 
-        {/* 3-Second Floating Quick-Save Bar */}
+        {/* Floating Batch Organize Action Bar (Inbox multi-select) */}
+        {batchMode && selectedPostIds.length > 0 ? (
+          <View style={styles.batchBarOuter}>
+            <View
+              style={[
+                styles.batchBarCard,
+                floatingShadow,
+                {
+                  backgroundColor: colors.bgElevated,
+                  borderColor: colors.borderStrong,
+                  borderRadius: radii.lg,
+                },
+              ]}
+            >
+              <View style={styles.batchBarTop}>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[
+                      styles.batchBarTitle,
+                      { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
+                    ]}
+                  >
+                    批次歸檔 {selectedPostIds.length} 篇
+                  </Text>
+                  <Text
+                    style={[
+                      styles.batchBarSub,
+                      { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                    ]}
+                  >
+                    點下方標籤可一次貼標並歸入書庫
+                  </Text>
+                </View>
+
+                <Pressable
+                  onPress={() => void handleRunBatchArchive()}
+                  style={({ pressed }) => [
+                    styles.batchArchiveBtn,
+                    {
+                      backgroundColor: colors.accent,
+                      borderRadius: radii.pill,
+                      opacity: pressed ? 0.85 : 1,
+                    },
+                  ]}
+                >
+                  <Archive size={13} color={colors.textOnAccent} />
+                  <Text
+                    style={[
+                      styles.batchArchiveText,
+                      { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                    ]}
+                  >
+                    直接歸檔
+                  </Text>
+                </Pressable>
+              </View>
+
+              {tags.length > 0 ? (
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.batchTagsRow}
+                >
+                  {tags.slice(0, 12).map((tag) => (
+                    <TagPill
+                      key={tag.id}
+                      label={tag.name}
+                      colorKey={tag.colorKey}
+                      compact
+                      onPress={() => void handleRunBatchArchive({ tagId: tag.id })}
+                    />
+                  ))}
+                </ScrollView>
+              ) : null}
+
+              <View
+                style={[
+                  styles.batchNewTagRow,
+                  {
+                    backgroundColor: colors.bgCard,
+                    borderColor: colors.borderSubtle,
+                    borderRadius: radii.md,
+                  },
+                ]}
+              >
+                <TextInput
+                  value={batchNewTag}
+                  onChangeText={setBatchNewTag}
+                  placeholder="或輸入新標籤，直接批次貼標歸檔…"
+                  placeholderTextColor={colors.textMuted}
+                  returnKeyType="done"
+                  onSubmitEditing={() => {
+                    if (batchNewTag.trim()) {
+                      void handleRunBatchArchive({ newTagName: batchNewTag });
+                    }
+                  }}
+                  style={[
+                    styles.batchNewTagInput,
+                    { color: colors.textPrimary, fontFamily: fonts.sansRegular },
+                  ]}
+                />
+                <Pressable
+                  onPress={() => void handleRunBatchArchive({ newTagName: batchNewTag })}
+                  disabled={!batchNewTag.trim()}
+                  style={[
+                    styles.batchNewTagSubmit,
+                    {
+                      backgroundColor: batchNewTag.trim() ? colors.accent : colors.bgSurface,
+                      borderRadius: radii.pill,
+                    },
+                  ]}
+                >
+                  <Plus
+                    size={14}
+                    color={batchNewTag.trim() ? colors.textOnAccent : colors.textMuted}
+                  />
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        ) : null}
+
+        {/* 5-Second Floating Quick-Save Bar */}
         <QuickSaveBar
-          post={quickSavePost}
+          post={batchMode ? null : quickSavePost}
           notice={quickSaveNotice}
           allTags={tags}
           onToggleExistingTag={(postId, tagId) => void toggleTagOnPost(postId, tagId)}
@@ -1189,6 +1476,16 @@ export default function FeedScreen() {
           onClose={() => setShareCardTarget(null)}
           onExported={(msg) => showToast({ message: msg })}
         />
+
+        {/* Full-Screen Uncropped Thumbnail Lightbox */}
+        <ImageLightboxModal
+          post={lightboxPost}
+          onClose={() => setLightboxPost(null)}
+          onOpenOriginal={(p) => {
+            void recordPostRevisit(p);
+            void openThreadsPost(p.canonicalUrl, openLinkBehavior);
+          }}
+        />
       </View>
     </SafeAreaView>
   );
@@ -1218,37 +1515,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 4,
   },
-  brandCluster: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-  },
   mastheadActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
   },
   brandMark: {
-    width: 31,
-    height: 31,
-    borderRadius: 9,
+    width: 34,
+    height: 34,
+    borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
-  },
-  wordmarkRow: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    gap: 5,
-  },
-  brandTitle: {
-    fontSize: 26,
-    letterSpacing: 4.5,
-    lineHeight: 32,
-  },
-  sealDot: {
-    width: 5.5,
-    height: 5.5,
-    borderRadius: 99,
-    marginBottom: 6,
   },
   addPillBtn: {
     flexDirection: 'row',
@@ -1312,29 +1588,143 @@ const styles = StyleSheet.create({
   filterChipText: {
     fontSize: 12,
   },
+  statusTabsBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginHorizontal: 16,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    marginBottom: 10,
+  },
+  statusTabsScroll: {
+    flex: 1,
+  },
   statusTabsRow: {
-    paddingHorizontal: 16,
-    gap: 8,
-    paddingBottom: 8,
+    gap: 18,
+    paddingRight: 10,
+    alignItems: 'center',
   },
   statusTab: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderWidth: 1,
-    gap: 6,
+    paddingVertical: 8,
+    borderBottomWidth: 2.2,
+    gap: 4.5,
   },
   statusTabLabel: {
-    fontSize: 13,
+    fontSize: 13.5,
   },
   statusTabCount: {
-    fontSize: 12,
+    fontSize: 11.5,
+  },
+  revisitActionBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingLeft: 10,
+    paddingVertical: 8,
+  },
+  revisitActionText: {
+    fontSize: 13,
   },
   tagFilterRow: {
     paddingHorizontal: 16,
     gap: 7,
     paddingBottom: 12,
+  },
+  batchStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginHorizontal: 16,
+    marginBottom: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderWidth: 1,
+  },
+  batchStripTitle: {
+    fontSize: 13,
+  },
+  batchStripActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  batchLinkBtn: {
+    paddingVertical: 2,
+  },
+  batchLinkText: {
+    fontSize: 12.5,
+  },
+  batchHintLabel: {
+    fontSize: 12,
+  },
+  batchStartBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  batchStartText: {
+    fontSize: 12,
+  },
+  batchBarOuter: {
+    position: 'absolute',
+    left: 14,
+    right: 14,
+    bottom: 14,
+    zIndex: 75,
+  },
+  batchBarCard: {
+    borderWidth: 1,
+    padding: 13,
+    gap: 10,
+  },
+  batchBarTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  batchBarTitle: {
+    fontSize: 14,
+  },
+  batchBarSub: {
+    fontSize: 11.5,
+    marginTop: 1,
+  },
+  batchArchiveBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+  },
+  batchArchiveText: {
+    fontSize: 12.5,
+  },
+  batchTagsRow: {
+    gap: 7,
+    alignItems: 'center',
+  },
+  batchNewTagRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    paddingLeft: 11,
+    paddingRight: 5,
+    paddingVertical: 4,
+    gap: 8,
+  },
+  batchNewTagInput: {
+    flex: 1,
+    fontSize: 13,
+    paddingVertical: 4,
+  },
+  batchNewTagSubmit: {
+    width: 28,
+    height: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   authorFilterStrip: {
     flexDirection: 'row',

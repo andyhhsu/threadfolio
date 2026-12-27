@@ -25,6 +25,7 @@ import { formatRelativeTimeZh } from '@/src/services/threadsUrl';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 import type { SavedPost } from '@/src/types/models';
 import { triggerLightHaptic, triggerSelectionHaptic } from '@/src/utils/haptics';
+import { sanitizePostText } from '@/src/utils/postText';
 
 interface RevisitCapsuleModalProps {
   visible: boolean;
@@ -178,9 +179,8 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
                   { color: colors.textPrimary, fontFamily: fonts.serifRegular },
                 ]}
               >
-                {post.contentText.trim()
-                  ? post.contentText
-                  : '暫未讀到貼文字句，可回到原文或補寫筆記。'}
+                {sanitizePostText(post.contentText) ||
+                  '暫未讀到貼文字句，可回到原文或補寫筆記。'}
               </Text>
 
               {post.note.trim() ? (

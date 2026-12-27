@@ -7,6 +7,7 @@ import type { TagColorKey } from '@/src/types/models';
 interface TagPillProps {
   label: string;
   colorKey?: TagColorKey;
+  tone?: 'editorial' | 'colorful';
   selected?: boolean;
   dashed?: boolean;
   prefix?: string;
@@ -19,6 +20,7 @@ interface TagPillProps {
 export function TagPill({
   label,
   colorKey = 'terracotta',
+  tone = 'editorial',
   selected = false,
   dashed = false,
   prefix = '#',
@@ -29,17 +31,22 @@ export function TagPill({
 }: TagPillProps) {
   const { isDark, colors, fonts, radii } = useEditorialTheme();
   const swatch = getTagSwatch(colorKey, isDark);
+  const isColorful = tone === 'colorful';
 
   const backgroundColor = selected
     ? colors.accent
     : dashed
       ? 'transparent'
-      : swatch.bg;
+      : isColorful
+        ? swatch.bg
+        : colors.bgSurface;
   const textColor = selected
     ? colors.textOnAccent
     : dashed
       ? colors.textSecondary
-      : swatch.text;
+      : isColorful
+        ? swatch.text
+        : colors.textSecondary;
   const borderColor = selected
     ? colors.accent
     : dashed
@@ -59,7 +66,7 @@ export function TagPill({
         },
       ]}
     >
-      {!dashed && !selected ? (
+      {isColorful && !dashed && !selected ? (
         <View style={[styles.dot, { backgroundColor: swatch.dot }]} />
       ) : null}
       <Text

@@ -43,6 +43,7 @@ export default function ExploreScreen() {
   const setSelectedAuthorHandle = useAppStore((s) => s.setSelectedAuthorHandle);
   const createTag = useAppStore((s) => s.createTag);
   const renameTag = useAppStore((s) => s.renameTag);
+  const mergeTags = useAppStore((s) => s.mergeTags);
   const deleteTag = useAppStore((s) => s.deleteTag);
   const showToast = useAppStore((s) => s.showToast);
 
@@ -95,6 +96,16 @@ export default function ExploreScreen() {
     await deleteTag(editingTag.id);
     setEditingTag(null);
     showToast({ message: '已移除標籤' });
+  };
+
+  const handleMergeTagInto = async (target: TagWithCount) => {
+    if (!editingTag || editingTag.id === target.id) return;
+    const moved = await mergeTags(editingTag.id, target.id);
+    const sourceName = editingTag.name;
+    setEditingTag(null);
+    showToast({
+      message: `已將 #${sourceName} 合併至 #${target.name}（${moved} 篇）`,
+    });
   };
 
   const maxTagCount = Math.max(1, ...tags.map((t) => t.postCount));
@@ -649,6 +660,55 @@ export default function ExploreScreen() {
               })}
             </View>
 
+            {/* Optional Merge into Another Tag */}
+            {editingTag && tags.length > 1 ? (
+              <View style={styles.mergeSection}>
+                <Text
+                  style={[
+                    styles.mergeLabel,
+                    { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                  ]}
+                >
+                  重複了？一鍵合併至其他標籤：
+                </Text>
+                <ScrollView
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.mergeChipsRow}
+                >
+                  {tags
+                    .filter((t) => t.id !== editingTag.id)
+                    .map((target) => {
+                      const sw = getTagSwatch(target.colorKey, isDark);
+                      return (
+                        <Pressable
+                          key={target.id}
+                          onPress={() => void handleMergeTagInto(target)}
+                          style={({ pressed }) => [
+                            styles.mergeChip,
+                            {
+                              backgroundColor: sw.bg,
+                              borderRadius: radii.pill,
+                              opacity: pressed ? 0.72 : 1,
+                            },
+                          ]}
+                        >
+                          <View style={[styles.mergeDot, { backgroundColor: sw.dot }]} />
+                          <Text
+                            style={[
+                              styles.mergeChipText,
+                              { color: sw.text, fontFamily: fonts.sansMedium },
+                            ]}
+                          >
+                            併入 #{target.name}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                </ScrollView>
+              </View>
+            ) : null}
+
             <View style={styles.modalBtnRow}>
               <Pressable
                 onPress={() => void removeTag()}
@@ -920,6 +980,32 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingTop: 4,
+  },
+  mergeSection: {
+    gap: 8,
+    paddingTop: 2,
+  },
+  mergeLabel: {
+    fontSize: 12,
+  },
+  mergeChipsRow: {
+    gap: 7,
+    alignItems: 'center',
+  },
+  mergeChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  mergeDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 99,
+  },
+  mergeChipText: {
+    fontSize: 12,
   },
   modalDeleteBtn: {
     flexDirection: 'row',

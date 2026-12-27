@@ -1,5 +1,6 @@
 import { extractHashtags, parseThreadsUrl } from '@/src/services/threadsUrl';
 import { cleanAuthorDisplayName } from '@/src/utils/authorDisplay';
+import { sanitizePostText } from '@/src/utils/postText';
 
 export interface ParsedThreadsMetadata {
   authorHandle: string;
@@ -138,7 +139,7 @@ function cleanPostDescription(raw: string | null): string {
     ''
   );
 
-  return text.trim();
+  return sanitizePostText(text);
 }
 
 function isPlaceholderImage(url: string | null): boolean {
@@ -181,7 +182,7 @@ export function extractThreadsMetadataFromHtml(
         const candidate =
           parsed?.articleBody ?? parsed?.text ?? parsed?.description ?? '';
         if (typeof candidate === 'string' && candidate.trim().length > 0) {
-          contentText = decodeHtmlEntities(candidate.trim());
+          contentText = sanitizePostText(decodeHtmlEntities(candidate.trim()));
           break;
         }
       } catch {

@@ -32,6 +32,7 @@ import { TAG_PALETTE } from '@/src/theme/tokens';
 import type { SavedPost, TagColorKey, TagWithCount } from '@/src/types/models';
 import { cleanAuthorDisplayName } from '@/src/utils/authorDisplay';
 import { triggerLightHaptic } from '@/src/utils/haptics';
+import { sanitizePostText } from '@/src/utils/postText';
 
 interface PostEditSheetProps {
   post: SavedPost | null;
@@ -80,9 +81,10 @@ export function PostEditSheet({
 
   useEffect(() => {
     if (!post) return;
+    const cleaned = sanitizePostText(post.contentText);
     setNoteDraft(post.note);
-    setContentDraft(post.contentText);
-    setEditingExcerpt(post.contentText.trim().length === 0);
+    setContentDraft(cleaned);
+    setEditingExcerpt(cleaned.length === 0);
     setNewTagInput('');
     setConfirmingDelete(false);
   }, [post?.id]);
@@ -90,8 +92,9 @@ export function PostEditSheet({
   // Keep draft synced when a background or manual metadata refetch populates contentText
   useEffect(() => {
     if (!post) return;
-    if (post.contentText && !contentDraft.trim()) {
-      setContentDraft(post.contentText);
+    const cleaned = sanitizePostText(post.contentText);
+    if (cleaned && !contentDraft.trim()) {
+      setContentDraft(cleaned);
     }
   }, [post?.contentText]);
 
@@ -132,7 +135,7 @@ export function PostEditSheet({
       ? `${cleanName} (@${post.authorHandle})`
       : `@${post.authorHandle}`;
     const parts: string[] = [`【${author}】`];
-    const body = (editingExcerpt ? contentDraft : post.contentText).trim();
+    const body = sanitizePostText(editingExcerpt ? contentDraft : post.contentText);
     if (body) parts.push(body);
     const note = noteDraft.trim();
     if (note) parts.push(`\n筆記：${note}`);
@@ -352,6 +355,7 @@ export function PostEditSheet({
                     key={tag.id}
                     label={tag.name}
                     colorKey={tag.colorKey}
+                    tone="colorful"
                     selected={attachedIds.has(tag.id)}
                     onPress={() => void onToggleTag(post.id, tag.id)}
                   />

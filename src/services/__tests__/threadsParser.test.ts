@@ -119,4 +119,19 @@ describe('threadsParser', () => {
       rewriteWebThumbnailUrl('https://other-cdn.example.com/pic.jpg', 'https://proxy.example.workers.dev')
     ).toBe('https://other-cdn.example.com/pic.jpg');
   });
+
+  it('strips Unicode [OBJ] (U+FFFC) and BOM artifacts while preserving line breaks and emojis', () => {
+    const html = `
+      <html>
+        <head>
+          <meta property="og:title" content="四寶一家 (@mylife__0109) on Threads" />
+          <meta property="og:description" content="第一屆《手機裡必備app》大賽&#10;選手如下：\uFFFC ❤️‍🔥\uFEFF" />
+        </head>
+      </html>
+    `;
+    const result = extractThreadsMetadataFromHtml(html, 'mylife__0109');
+    expect(result.contentText).toBe('第一屆《手機裡必備app》大賽\n選手如下： ❤️‍🔥');
+    expect(result.contentText).not.toContain('\uFFFC');
+    expect(result.contentText).not.toContain('\uFEFF');
+  });
 });

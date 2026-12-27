@@ -114,8 +114,13 @@ interface AppState {
 
   createAndAttachTag: (postId: string, tagName: string, colorKey?: TagColorKey) => Promise<void>;
   toggleTagOnPost: (postId: string, tagId: string) => Promise<void>;
+  batchArchivePosts: (
+    postIds: string[],
+    options?: { tagId?: string; newTagName?: string }
+  ) => Promise<number>;
   createTag: (name: string, colorKey?: TagColorKey) => Promise<void>;
   renameTag: (tagId: string, name: string, colorKey?: TagColorKey) => Promise<void>;
+  mergeTags: (sourceTagId: string, targetTagId: string) => Promise<number>;
   deleteTag: (tagId: string) => Promise<void>;
 
   openEditSheet: (post: SavedPost) => void;
@@ -605,6 +610,67 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
   },
 
+  batchArchivePosts: async (postIds, options) => {
+    const uniqueIds = Array.from(new Set(postIds));
+    if (uniqueIds.length === 0) return 0;
+
+    const repo = getRepository();
+    const prevCounts = get().counts;
+    let resolvedTagId = options?.tagId ?? null;
+    let resolvedTagName: string | null = null;
+
+    if (!resolvedTagId && options?.newTagName?.trim()) {
+      const cleaned = options.newTagName.trim().replace(/^#+/, '');
+      if (cleaned) {
+        const created = await repo.createTag(cleaned);
+        resolvedTagId = created.id;
+        resolvedTagName = created.name;
+      }
+    } else if (resolvedTagId) {
+      resolvedTagName = get().tags.find((t) => t.id === resolvedTagId)?.name ?? null;
+    }
+
+    const previousStatuses = new Map<string, PostStatus>();
+    for (const postId of uniqueIds) {
+      const existing = await repo.getPostById(postId);
+      if (!existing) continue;
+      previousStatuses.set(postId, existing.status);
+      if (resolvedTagId) {
+        await repo.attachTagToPost(postId, resolvedTagId);
+      }
+      if (existing.status !== 'archived') {
+        await repo.setPostStatus(postId, 'archived');
+        if (resolvedTagId) {
+          await get().awardCompanionForAction('tag_archive', { postId });
+        }
+      }
+    }
+
+    triggerSuccessHaptic();
+    const affectedIds = Array.from(previousStatuses.keys());
+    set({
+      undoToast: {
+        message: resolvedTagName
+          ? `已為 ${affectedIds.length} 篇貼上 #${resolvedTagName} 並歸入書庫`
+          : `已批次歸檔 ${affectedIds.length} 篇至書庫`,
+        actionLabel: '復原',
+        onAction: async () => {
+          const r = getRepository();
+          for (const [pid, prevStatus] of previousStatuses.entries()) {
+            await r.setPostStatus(pid, prevStatus);
+          }
+          await get().refreshAll();
+        },
+      },
+    });
+
+    await get().refreshAll();
+    if (prevCounts.inbox > 0 && get().counts.inbox === 0) {
+      await get().awardCompanionForAction('clear_inbox');
+    }
+    return affectedIds.length;
+  },
+
   createTag: async (name, colorKey) => {
     const repo = getRepository();
     await repo.createTag(name, colorKey);
@@ -615,6 +681,22 @@ export const useAppStore = create<AppState>((set, get) => ({
     const repo = getRepository();
     await repo.renameTag(tagId, name, colorKey);
     await get().refreshAll();
+  },
+
+  mergeTags: async (sourceTagId, targetTagId) => {
+    if (!sourceTagId || !targetTagId || sourceTagId === targetTagId) return 0;
+    const repo = getRepository();
+    const sourcePosts = await repo.queryPosts({ tagId: sourceTagId });
+    for (const post of sourcePosts) {
+      await repo.attachTagToPost(post.id, targetTagId);
+    }
+    await repo.deleteTag(sourceTagId);
+    set((state) => ({
+      selectedTagId:
+        state.selectedTagId === sourceTagId ? targetTagId : state.selectedTagId,
+    }));
+    await get().refreshAll();
+    return sourcePosts.length;
   },
 
   deleteTag: async (tagId) => {
