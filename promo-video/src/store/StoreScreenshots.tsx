@@ -275,8 +275,8 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
     },
     search: {
       badge: '全文秒搜・批次整理',
-      title: '打字一秒搜出，多篇一次歸檔',
-      subtitle: '內文、個人筆記與作者同步高亮・待整理支援批次貼標',
+      title: '打字一秒找到，多篇一次歸檔',
+      subtitle: '內文、個人筆記與作者同步標色・待整理支援批次貼標',
     },
     index: {
       badge: '彩色藏書索引',

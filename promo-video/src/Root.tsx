@@ -13,9 +13,14 @@ import { CuijianPlayStore16x9, V5_PLAY_16X9_FRAMES } from './v5/V5_PlayStore16x9
 import { CuijianV6WashiDesk25D, V6_WASHI_25D_FRAMES } from './v6/V6_WashiDesk25D';
 import { CuijianV7Social9x16, V7_SOCIAL_9X16_FRAMES } from './v7/V7_LaunchSocial9x16';
 import { CuijianV7PlayStore16x9, V7_PLAY_16X9_FRAMES } from './v7/V7_PlayStore16x9';
+import { V8CinemaFilm, V8_TOTAL_FRAMES } from './v8/V8CinemaFilm';
+
+const V8Washi16x9: React.FC = () => <V8CinemaFilm theme="washi" aspect="16x9" />;
+const V8Washi9x16: React.FC = () => <V8CinemaFilm theme="washi" aspect="9x16" />;
+const V8Dark16x9: React.FC = () => <V8CinemaFilm theme="charcoal" aspect="16x9" />;
+const V8Dark9x16: React.FC = () => <V8CinemaFilm theme="charcoal" aspect="9x16" />;
 
 const ShotQuickSave: React.FC = () => <StoreScreenshot1080x1920 variant="quicksave" />;
-const ShotDesk: React.FC = () => <StoreScreenshot1080x1920 variant="desk" />;
 const ShotSearch: React.FC = () => <StoreScreenshot1080x1920 variant="search" />;
 const ShotIndex: React.FC = () => <StoreScreenshot1080x1920 variant="index" />;
 const ShotRevisit: React.FC = () => <StoreScreenshot1080x1920 variant="revisit" />;
@@ -112,6 +117,38 @@ export const RemotionRoot: React.FC = () => {
         width={1080}
         height={1920}
       />
+      <Composition
+        id="CuijianV8Washi16x9"
+        component={V8Washi16x9}
+        durationInFrames={V8_TOTAL_FRAMES}
+        fps={60}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="CuijianV8Washi9x16"
+        component={V8Washi9x16}
+        durationInFrames={V8_TOTAL_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="CuijianV8Dark16x9"
+        component={V8Dark16x9}
+        durationInFrames={V8_TOTAL_FRAMES}
+        fps={60}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="CuijianV8Dark9x16"
+        component={V8Dark9x16}
+        durationInFrames={V8_TOTAL_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
       <Still
         id="PlayFeatureGraphic"
         component={FeatureGraphic1024x500}
@@ -125,31 +162,25 @@ export const RemotionRoot: React.FC = () => {
         height={1920}
       />
       <Still
-        id="PlayShot2Desk"
-        component={ShotDesk}
-        width={1080}
-        height={1920}
-      />
-      <Still
-        id="PlayShot3Search"
+        id="PlayShot2Search"
         component={ShotSearch}
         width={1080}
         height={1920}
       />
       <Still
-        id="PlayShot4Index"
+        id="PlayShot3Index"
         component={ShotIndex}
         width={1080}
         height={1920}
       />
       <Still
-        id="PlayShot5Revisit"
+        id="PlayShot4Revisit"
         component={ShotRevisit}
         width={1080}
         height={1920}
       />
       <Still
-        id="PlayShot6Privacy"
+        id="PlayShot5Privacy"
         component={ShotPrivacy}
         width={1080}
         height={1920}
