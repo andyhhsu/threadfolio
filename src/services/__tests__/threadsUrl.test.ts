@@ -70,6 +70,20 @@ describe('threadsUrl utilities', () => {
     expect(extractHashtags(text)).toEqual(['台北咖啡', '手沖', 'Cafe_TW', 'AI工具']);
   });
 
+  it('prefers specific post URLs over bare profile links when share text contains multiple Threads URLs', () => {
+    const shareText =
+      '看看 https://www.threads.com/@author_a 在 Threads 的貼文：https://www.threads.com/@author_a/post/RealPost888?xmt=1';
+    expect(extractThreadsUrlFromText(shareText)).toBe(
+      'https://www.threads.com/@author_a/post/RealPost888?xmt=1'
+    );
+
+    const picked = pickThreadsPayloadFromCandidates([
+      'https://www.threads.com/@author_a',
+      'https://www.threads.com/@author_a/post/RealPost999?xmt=2',
+    ]);
+    expect(picked).toBe('https://www.threads.com/@author_a/post/RealPost999?xmt=2');
+  });
+
   it('formats relative time in Traditional Chinese', () => {
     const now = Date.UTC(2026, 11, 9, 12, 0, 0);
     expect(formatRelativeTimeZh(now - 20_000, now)).toBe('剛剛');

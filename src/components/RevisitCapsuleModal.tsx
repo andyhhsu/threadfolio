@@ -180,7 +180,7 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
               >
                 {post.contentText.trim()
                   ? post.contentText
-                  : '暫未讀到貼文字句，可回到原文或補寫一句眉批。'}
+                  : '暫未讀到貼文字句，可回到原文或補寫筆記。'}
               </Text>
 
               {post.note.trim() ? (
@@ -195,19 +195,11 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
                 >
                   <Text
                     style={[
-                      styles.noteLabel,
-                      { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
-                    ]}
-                  >
-                    眉批
-                  </Text>
-                  <Text
-                    style={[
                       styles.noteText,
-                      { color: colors.textPrimary, fontFamily: fonts.serifRegular },
+                      { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                     ]}
                   >
-                    {post.note}
+                    ✎ {post.note}
                   </Text>
                 </View>
               ) : null}
@@ -272,7 +264,7 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
                     { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  寫眉批
+                  寫筆記
                 </Text>
               </Pressable>
 

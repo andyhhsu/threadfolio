@@ -686,7 +686,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
                 fontSize="30"
                 fontWeight="700"
               >
-                {idx === 0 ? `眉批 · ${ln}` : ln}
+                {idx === 0 ? `✎ ${ln}` : ln}
               </SvgText>
             ))}
           </G>

@@ -446,7 +446,7 @@ export function PostEditSheet({
                   { color: colors.textSecondary, fontFamily: fonts.sansMedium },
                 ]}
               >
-                眉批筆記
+                個人筆記
               </Text>
               <TextInput
                 value={noteDraft}
@@ -458,7 +458,7 @@ export function PostEditSheet({
                 }}
                 multiline
                 textAlignVertical="top"
-                placeholder="寫下讀後靈感、店名備忘或一句眉批…"
+                placeholder="記錄重點、靈感或備忘…"
                 placeholderTextColor={colors.textMuted}
                 style={[
                   styles.noteInput,

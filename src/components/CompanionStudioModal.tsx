@@ -153,7 +153,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 { color: colors.textMuted, fontFamily: fonts.sansRegular },
               ]}
             >
-              已收編 {ownedCount} / {totalCount} · 收納與寫眉批皆可集箋
+              已收編 {ownedCount} / {totalCount} · 收納與寫筆記皆可集箋
             </Text>
           </View>
           <Pressable
@@ -281,7 +281,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
               {[
                 { label: '收藏好文', pts: REWARD_POINTS.save_post },
                 { label: '貼標歸檔', pts: REWARD_POINTS.tag_archive },
-                { label: '寫下眉批', pts: REWARD_POINTS.write_note },
+                { label: '寫下筆記', pts: REWARD_POINTS.write_note },
                 { label: '翻閱舊藏', pts: REWARD_POINTS.revisit_old },
                 { label: '理淨待整理', pts: REWARD_POINTS.clear_inbox },
               ].map((item) => (

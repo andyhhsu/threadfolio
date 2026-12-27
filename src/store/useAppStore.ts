@@ -2,6 +2,9 @@ import { create } from 'zustand';
 
 const isWebRuntime = typeof window !== 'undefined' && typeof document !== 'undefined';
 let latestRefreshSeq = 0;
+const inFlightCaptures = new Set<string>();
+const recentFreshSaves = new Map<string, { post: SavedPost; savedAt: number }>();
+const RECENT_SAVE_DEDUPE_MS = 6000;
 import { getRepository } from '@/src/db';
 import type { FeedCounts } from '@/src/db/types';
 import {
@@ -292,109 +295,144 @@ export const useAppStore = create<AppState>((set, get) => ({
     await get().refreshAll();
   },
 
-  captureThreadsUrl: async (rawInput, _source, options) => {
+  captureThreadsUrl: async (rawInput, source, options) => {
     const parsed = parseThreadsUrl(rawInput);
     if (!parsed) {
       return { ok: false, error: '找不到有效的 Threads 文章連結（threads.net 或 threads.com）' };
     }
 
-    const manualContent = options?.contentText?.trim() ?? '';
-    const manualHashtags = manualContent ? extractHashtags(manualContent) : [];
+    const now = Date.now();
+    // Guard against concurrent or rapid OS share-intent double-delivery for the same URL
+    if (inFlightCaptures.has(parsed.canonicalUrl)) {
+      return { ok: true, isDuplicate: false };
+    }
+    const recent = recentFreshSaves.get(parsed.canonicalUrl);
+    if (source === 'share' && recent && now - recent.savedAt < RECENT_SAVE_DEDUPE_MS) {
+      return { ok: true, post: recent.post, isDuplicate: false };
+    }
 
-    const repo = getRepository();
-    const { post, isDuplicate } = await repo.upsertPostFromUrl({
-      canonicalUrl: parsed.canonicalUrl,
-      originalUrl: parsed.originalUrl,
-      postCode: parsed.postCode,
-      authorHandle: parsed.authorHandle,
-      contentText: manualContent,
-      suggestedHashtags: manualHashtags,
-      parseStatus: manualContent ? 'parsed' : 'pending',
-    });
+    inFlightCaptures.add(parsed.canonicalUrl);
+    try {
+      const manualContent = options?.contentText?.trim() ?? '';
+      const manualHashtags = manualContent ? extractHashtags(manualContent) : [];
 
-    if (isDuplicate) {
-      triggerLightHaptic();
-      set((state) => ({
-        dismissedClipboardUrls: {
-          ...state.dismissedClipboardUrls,
-          [parsed.canonicalUrl]: true,
-        },
-        clipboardSuggestion:
-          state.clipboardSuggestion?.canonicalUrl === parsed.canonicalUrl
-            ? null
-            : state.clipboardSuggestion,
-        undoToast: {
-          message: `此篇已在書庫中（@${post.authorHandle}）`,
-          actionLabel: '開啟整理',
-          onAction: () => {
-            get().openEditSheet(post);
+      const repo = getRepository();
+      const { post, isDuplicate } = await repo.upsertPostFromUrl({
+        canonicalUrl: parsed.canonicalUrl,
+        originalUrl: parsed.originalUrl,
+        postCode: parsed.postCode,
+        authorHandle: parsed.authorHandle,
+        contentText: manualContent,
+        suggestedHashtags: manualHashtags,
+        parseStatus: manualContent ? 'parsed' : 'pending',
+      });
+
+      if (isDuplicate) {
+        triggerLightHaptic();
+        const statusLabel = post.status === 'archived' ? '歸檔' : '待整理';
+        const targetTab: FeedTab =
+          get().activeTab === 'all' || get().activeTab === post.status
+            ? get().activeTab
+            : 'all';
+        set((state) => ({
+          activeTab: targetTab,
+          selectedTagId: null,
+          selectedAuthorHandle: null,
+          searchQuery: '',
+          notesOnly: false,
+          dismissedClipboardUrls: {
+            ...state.dismissedClipboardUrls,
+            [parsed.canonicalUrl]: true,
           },
-        },
-      }));
-      return { ok: true, post, isDuplicate: true };
+          clipboardSuggestion:
+            state.clipboardSuggestion?.canonicalUrl === parsed.canonicalUrl
+              ? null
+              : state.clipboardSuggestion,
+          undoToast: {
+            message: `此篇已在「${statusLabel}」中（@${post.authorHandle}）`,
+            actionLabel: '開啟檢視',
+            onAction: () => {
+              get().openEditSheet(post);
+            },
+          },
+        }));
+        await get().refreshAll();
+        return { ok: true, post, isDuplicate: true };
+      }
+
+      recentFreshSaves.set(parsed.canonicalUrl, { post, savedAt: Date.now() });
+      if (recentFreshSaves.size > 30) {
+        for (const [k, rec] of recentFreshSaves.entries()) {
+          if (Date.now() - rec.savedAt >= RECENT_SAVE_DEDUPE_MS) {
+            recentFreshSaves.delete(k);
+          }
+        }
+      }
+
+      triggerSuccessHaptic();
+      set((state) => {
+        // Ensure the newly saved inbox post is immediately visible (switch out of starred/archived or active filters)
+        const nextTab: FeedTab =
+          state.activeTab === 'all' || state.activeTab === 'inbox'
+            ? state.activeTab
+            : 'inbox';
+        const hadBlockingFilter = Boolean(
+          state.selectedTagId ||
+            state.selectedAuthorHandle ||
+            state.searchQuery.trim() ||
+            state.notesOnly ||
+            state.activeTab !== nextTab
+        );
+        const dedupedPosts = state.posts.filter((p) => p.id !== post.id);
+        return {
+          activeTab: nextTab,
+          selectedTagId: null,
+          selectedAuthorHandle: null,
+          searchQuery: '',
+          notesOnly: false,
+          posts: hadBlockingFilter ? [post] : [post, ...dedupedPosts],
+          counts: {
+            ...state.counts,
+            inbox: state.counts.inbox + 1,
+            all: state.counts.all + 1,
+          },
+          quickSavePost: post,
+          quickSaveNotice: '已收入待整理',
+          dismissedClipboardUrls: {
+            ...state.dismissedClipboardUrls,
+            [parsed.canonicalUrl]: true,
+          },
+          clipboardSuggestion:
+            state.clipboardSuggestion?.canonicalUrl === parsed.canonicalUrl
+              ? null
+              : state.clipboardSuggestion,
+        };
+      });
+
+      await get().awardCompanionForAction('save_post', { postId: post.id });
+      await get().refreshAll();
+
+      // Non-blocking background metadata fetch (direct on native, stateless edge forwarder on Web)
+      if (!manualContent) {
+        void get().refetchPostMetadata(post.id);
+      }
+
+      // Gentle one-time native store review prompt on saving the 5th post
+      if (
+        !isWebRuntime &&
+        !get().preferences.hasPromptedStoreReview &&
+        get().counts.all >= 5
+      ) {
+        void get().updatePreferences({ hasPromptedStoreReview: true });
+        setTimeout(() => {
+          void requestGentleStoreReview();
+        }, 1800);
+      }
+
+      return { ok: true, post, isDuplicate: false };
+    } finally {
+      inFlightCaptures.delete(parsed.canonicalUrl);
     }
-
-    triggerSuccessHaptic();
-    set((state) => {
-      // Ensure the newly saved inbox post is immediately visible (switch out of starred/archived or active filters)
-      const nextTab: FeedTab =
-        state.activeTab === 'all' || state.activeTab === 'inbox'
-          ? state.activeTab
-          : 'inbox';
-      const hadBlockingFilter = Boolean(
-        state.selectedTagId ||
-          state.selectedAuthorHandle ||
-          state.searchQuery.trim() ||
-          state.notesOnly ||
-          state.activeTab !== nextTab
-      );
-      const dedupedPosts = state.posts.filter((p) => p.id !== post.id);
-      return {
-        activeTab: nextTab,
-        selectedTagId: null,
-        selectedAuthorHandle: null,
-        searchQuery: '',
-        notesOnly: false,
-        posts: hadBlockingFilter ? [post] : [post, ...dedupedPosts],
-        counts: {
-          ...state.counts,
-          inbox: state.counts.inbox + 1,
-          all: state.counts.all + 1,
-        },
-        quickSavePost: post,
-        quickSaveNotice: '已收入待整理',
-        dismissedClipboardUrls: {
-          ...state.dismissedClipboardUrls,
-          [parsed.canonicalUrl]: true,
-        },
-        clipboardSuggestion:
-          state.clipboardSuggestion?.canonicalUrl === parsed.canonicalUrl
-            ? null
-            : state.clipboardSuggestion,
-      };
-    });
-
-    await get().awardCompanionForAction('save_post', { postId: post.id });
-    await get().refreshAll();
-
-    // Non-blocking background metadata fetch (direct on native, stateless edge forwarder on Web)
-    if (!manualContent) {
-      void get().refetchPostMetadata(post.id);
-    }
-
-    // Gentle one-time native store review prompt on saving the 5th post
-    if (
-      !isWebRuntime &&
-      !get().preferences.hasPromptedStoreReview &&
-      get().counts.all >= 5
-    ) {
-      void get().updatePreferences({ hasPromptedStoreReview: true });
-      setTimeout(() => {
-        void requestGentleStoreReview();
-      }, 1800);
-    }
-
-    return { ok: true, post, isDuplicate: false };
   },
 
   refetchPostMetadata: async (postId, manualTrigger = false) => {
@@ -789,6 +827,8 @@ export const useAppStore = create<AppState>((set, get) => ({
   },
 
   clearAllData: async () => {
+    recentFreshSaves.clear();
+    inFlightCaptures.clear();
     const repo = getRepository();
     await repo.clearAllData();
     set({

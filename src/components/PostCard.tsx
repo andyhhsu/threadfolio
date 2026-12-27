@@ -4,7 +4,6 @@ import {
   ArchiveRestore,
   ArrowUpRight,
   MoreHorizontal,
-  NotebookPen,
   RefreshCw,
   Star,
 } from 'lucide-react-native';
@@ -499,7 +498,7 @@ export const PostCard = React.memo(function PostCard({
           </View>
         ) : null}
 
-        {/* Editorial pull-quote personal margin note (眉批) */}
+        {/* Editorial pull-quote personal note */}
         {post.note.trim().length > 0 ? (
           <View
             style={[
@@ -511,22 +510,11 @@ export const PostCard = React.memo(function PostCard({
               },
             ]}
           >
-            <View style={styles.noteHeaderRow}>
-              <NotebookPen size={11} color={colors.accent} strokeWidth={2.1} />
-              <Text
-                style={[
-                  styles.noteHeaderLabel,
-                  { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
-                ]}
-              >
-                眉批
-              </Text>
-            </View>
             <Text
               numberOfLines={3}
               style={[
                 styles.noteText,
-                { color: colors.textPrimary, fontFamily: fonts.serifRegular },
+                { color: colors.textSecondary, fontFamily: fonts.serifRegular },
               ]}
             >
               {renderHighlightedText(
@@ -805,22 +793,12 @@ const styles = StyleSheet.create({
   },
   noteBlock: {
     borderLeftWidth: 3,
-    paddingVertical: 9,
+    paddingVertical: 8,
     paddingHorizontal: 12,
-    gap: 4,
-  },
-  noteHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  noteHeaderLabel: {
-    fontSize: 10.5,
-    letterSpacing: 0.8,
   },
   noteText: {
-    fontSize: 13.8,
-    lineHeight: 21,
+    fontSize: 13.5,
+    lineHeight: 20,
   },
   footerRow: {
     flexDirection: 'row',

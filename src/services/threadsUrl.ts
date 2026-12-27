@@ -7,7 +7,7 @@ export interface ParsedThreadsUrl {
 }
 
 const URL_EXTRACT_REGEX =
-  /(?:https?:\/\/)?(?:[a-z0-9-]+\.)*threads\.(?:net|com)\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+/i;
+  /(?:https?:\/\/)?(?:[a-z0-9-]+\.)*threads\.(?:net|com)\/[A-Za-z0-9._~:/?#[\]@!$&'()*+,;=%-]+/gi;
 
 const TRACKING_PARAMS = new Set([
   'xmt',
@@ -33,21 +33,53 @@ function isThreadsHostname(hostname: string): boolean {
   );
 }
 
+function scoreThreadsUrlSpecificity(candidate: string): number {
+  let url: URL;
+  try {
+    url = new URL(candidate);
+  } catch {
+    return -1;
+  }
+  if (!isThreadsHostname(url.hostname)) return -1;
+  const segments = url.pathname
+    .split('/')
+    .map((s) => decodeURIComponent(s).trim())
+    .filter(Boolean);
+  if (segments.length === 0) return 0;
+  if (segments[0].startsWith('@') && segments[1] === 'post' && segments[2]) return 100;
+  if (segments[0] === 't' && segments[1]) return 90;
+  if (segments[0] === 'share' && segments.length >= 2) return 85;
+  if ((segments[0] === 'post' || segments[0] === 'p') && segments[1]) return 80;
+  if (segments[0].startsWith('@')) return 10;
+  return 40;
+}
+
 /**
- * Extracts the first valid Threads URL from raw text (e.g., Share Sheet text or clipboard).
- * Handles URLs with or without https:// prefix and stops cleanly before Chinese punctuation.
+ * Extracts the most specific valid Threads URL from raw text (e.g., Share Sheet text or clipboard).
+ * Prefers actual post URLs (/@user/post/CODE, /t/CODE, /share/...) over bare profile links (/@user).
  */
 export function extractThreadsUrlFromText(input: string): string | null {
   if (!input) return null;
-  const trimmed = input.trim();
-  const match = trimmed.match(URL_EXTRACT_REGEX);
-  if (!match) return null;
+  const trimmed = input.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+  const matches = Array.from(trimmed.matchAll(URL_EXTRACT_REGEX));
+  if (matches.length === 0) return null;
 
-  let candidate = match[0].replace(/[),.;!?。，！？、」』）】]+$/u, '');
-  if (!/^https?:\/\//i.test(candidate)) {
-    candidate = `https://${candidate}`;
+  let bestUrl: string | null = null;
+  let bestScore = -1;
+
+  for (const m of matches) {
+    let candidate = m[0].replace(/[),.;!?。，！？、」』）】]+$/u, '');
+    if (!/^https?:\/\//i.test(candidate)) {
+      candidate = `https://${candidate}`;
+    }
+    const score = scoreThreadsUrlSpecificity(candidate);
+    if (score > bestScore) {
+      bestScore = score;
+      bestUrl = candidate;
+    }
   }
-  return candidate;
+
+  return bestScore > 0 ? bestUrl : null;
 }
 
 /**
@@ -173,19 +205,31 @@ export function isThreadsUrl(input: string): boolean {
 }
 
 /**
- * Picks the best candidate payload from multiple share intent fields.
+ * Picks the highest-specificity Threads URL payload across multiple share intent fields
+ * (so a /post/CODE URL always beats a bare /@username profile URL).
  */
 export function pickThreadsPayloadFromCandidates(
   candidates: Array<string | null | undefined>
 ): string | null {
+  let bestCandidate: string | null = null;
+  let bestScore = -1;
+
   for (const item of candidates) {
-    if (item && isThreadsUrl(item)) {
-      return item;
+    if (!item) continue;
+    const extracted = extractThreadsUrlFromText(item);
+    if (!extracted) continue;
+    const score = scoreThreadsUrlSpecificity(extracted);
+    if (score > bestScore) {
+      bestScore = score;
+      bestCandidate = extracted;
     }
   }
+  if (bestCandidate) return bestCandidate;
+
   const combined = candidates.filter(Boolean).join('\n').trim();
-  if (combined && isThreadsUrl(combined)) {
-    return combined;
+  if (combined) {
+    const extracted = extractThreadsUrlFromText(combined);
+    if (extracted) return extracted;
   }
   return null;
 }

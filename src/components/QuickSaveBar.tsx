@@ -183,7 +183,7 @@ export function QuickSaveBar({
                   { color: colors.accent, fontFamily: fonts.sansMedium },
                 ]}
               >
-                眉批
+                筆記
               </Text>
             </Pressable>
 

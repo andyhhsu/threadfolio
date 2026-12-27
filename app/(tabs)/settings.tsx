@@ -372,7 +372,7 @@ export default function SettingsScreen() {
                     { color: colors.textMuted, fontFamily: fonts.sansRegular },
                   ]}
                 >
-                  收納與寫眉批可集紙箋；關閉即為極簡純文字書庫
+                  收納與寫筆記可集紙箋；關閉即為極簡純文字書庫
                 </Text>
               </View>
               <Switch
@@ -506,7 +506,7 @@ export default function SettingsScreen() {
             <ActionRow
               icon={<FileJson size={17} color={colors.accent} />}
               title="匯出 JSON 完整備份"
-              subtitle="保存所有藏文、標籤、眉批筆記與紙藝夥伴進度"
+              subtitle="保存所有藏文、標籤、筆記與紙藝夥伴進度"
               trailing={<Download size={16} color={colors.textMuted} />}
               disabled={busyAction !== null}
               onPress={() => void handleExportJson()}
@@ -640,7 +640,7 @@ export default function SettingsScreen() {
               subtitle={
                 confirmClearData
                   ? '此操作無法復原，建議先匯出 JSON 備份'
-                  : '移除裝置上所有藏文、標籤與眉批筆記'
+                  : '移除裝置上所有藏文、標籤與個人筆記'
               }
               danger={confirmClearData}
               onPress={() => void handleClearAll()}
@@ -666,7 +666,7 @@ export default function SettingsScreen() {
               ]}
             >
               {isWeb
-                ? '複製 Threads 連結後，點主頁右上「＋ 收好文」即可收入書庫。'
+                ? '複製 Threads 連結後，點主頁右上「＋ 收連結」即可收入書庫。'
                 : '在 Threads 點「分享 → 脆箋」，免切畫面即可收入書庫。'}
             </Text>
           </View>

@@ -374,14 +374,9 @@ export default function FeedScreen() {
       notesOnly
   );
 
-  const todayStamp = (() => {
-    const d = new Date();
-    return `${d.getMonth() + 1} 月 ${d.getDate()} 日`;
-  })();
-
   const listHeader = (
     <View style={styles.listHeader}>
-      {/* Editorial Journal Masthead with Literary Dateline */}
+      {/* Minimal Artisan Brand Masthead (Option A + Shippori Wordmark + Terracotta Seal Dot) */}
       <View style={styles.masthead}>
         <View style={styles.brandCluster}>
           <Pressable
@@ -399,25 +394,21 @@ export default function FeedScreen() {
               contentFit="cover"
             />
           </Pressable>
-          <View style={styles.brandTitleStack}>
-            <View style={styles.brandBaselineRow}>
-              <Text
-                style={[
-                  styles.brandTitle,
-                  { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
-                ]}
-              >
-                脆箋
-              </Text>
-              <Text
-                style={[
-                  styles.brandLedger,
-                  { color: colors.textMuted, fontFamily: fonts.sansRegular },
-                ]}
-              >
-                {counts.all > 0 ? `${todayStamp} · 藏書 ${counts.all} 篇` : `${todayStamp} · 私人和紙書庫`}
-              </Text>
-            </View>
+          <View style={styles.wordmarkRow}>
+            <Text
+              style={[
+                styles.brandTitle,
+                { color: colors.textPrimary, fontFamily: 'CuijianWordmark' },
+              ]}
+            >
+              脆箋
+            </Text>
+            <View
+              style={[
+                styles.sealDot,
+                { backgroundColor: colors.accent },
+              ]}
+            />
           </View>
         </View>
 
@@ -454,7 +445,7 @@ export default function FeedScreen() {
                 { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
               ]}
             >
-              收好文
+              收連結
             </Text>
           </Pressable>
         </View>
@@ -488,8 +479,8 @@ export default function FeedScreen() {
           onChangeText={(text) => void setSearchQuery(text)}
           placeholder={
             Platform.OS === 'web'
-              ? '搜尋字句、眉批、@作者或 #標籤（按 /）'
-              : '搜尋字句、眉批、@作者或 #標籤'
+              ? '搜尋貼文、筆記、@作者或 #標籤（按 /）'
+              : '搜尋貼文、筆記、@作者或 #標籤'
           }
           placeholderTextColor={colors.textMuted}
           accessibilityLabel="搜尋收藏內文、筆記、作者或標籤"
@@ -612,7 +603,7 @@ export default function FeedScreen() {
                 },
               ]}
             >
-              附眉批筆記
+              只看有筆記
             </Text>
           </Pressable>
         </ScrollView>
@@ -779,7 +770,7 @@ export default function FeedScreen() {
           >
             {Platform.OS === 'web'
               ? '輕點讀原文 · 右上精選／歸檔 · 快捷鍵 / 搜尋、N 新增、R 翻舊藏'
-              : '輕點讀原文 · 右滑別上精選書籤 · 左滑歸入書庫 · 長按寫眉批'}
+              : '輕點讀原文 · 右滑別上精選書籤 · 左滑歸入書庫 · 長按寫筆記'}
           </Text>
           <Pressable
             onPress={() => void updatePreferences({ hasDismissedGestureHint: true })}
@@ -875,11 +866,11 @@ export default function FeedScreen() {
                   {
                     step: '壹',
                     title: '貼上 Threads 貼文連結',
-                    desc: '點右上「＋ 收好文」自動讀入公開圖文，或使用書籤工具列秒收',
+                    desc: '點右上「＋ 收連結」自動讀入公開圖文，或使用書籤工具列秒收',
                   },
                   {
                     step: '貳',
-                    title: '貼標歸檔與寫下眉批',
+                    title: '貼標歸檔與寫筆記',
                     desc: '支援內文、個人筆記、@創作者與 #標籤即打即搜',
                   },
                   {
@@ -897,7 +888,7 @@ export default function FeedScreen() {
                   {
                     step: '貳',
                     title: '五秒貼標，自動歸入書庫',
-                    desc: '右滑別上陶土紅精選書籤，長按卡片寫下個人眉批',
+                    desc: '右滑別上陶土紅精選書籤，長按卡片寫下個人筆記',
                   },
                   {
                     step: '叁',
@@ -1238,25 +1229,26 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   brandMark: {
-    width: 32,
-    height: 32,
+    width: 31,
+    height: 31,
     borderRadius: 9,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  brandTitleStack: {
-    justifyContent: 'center',
-  },
-  brandBaselineRow: {
+  wordmarkRow: {
     flexDirection: 'row',
-    alignItems: 'baseline',
-    gap: 9,
+    alignItems: 'flex-end',
+    gap: 5,
   },
   brandTitle: {
-    fontSize: 25,
-    letterSpacing: 1.2,
+    fontSize: 26,
+    letterSpacing: 4.5,
+    lineHeight: 32,
   },
-  brandLedger: {
-    fontSize: 12,
+  sealDot: {
+    width: 5.5,
+    height: 5.5,
+    borderRadius: 99,
+    marginBottom: 6,
   },
   addPillBtn: {
     flexDirection: 'row',

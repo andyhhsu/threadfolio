@@ -87,4 +87,27 @@ describe('auto-archive inbox posts when tagged', () => {
     const nextPicked = await useAppStore.getState().pickRandomRevisitPost(oldSaved.post.id);
     expect(nextPicked?.post.id).toBe(webManual.post?.id);
   });
+
+  it('absorbs rapid Android share-intent double-delivery without showing a false duplicate warning', async () => {
+    await useAppStore.getState().clearAllData();
+    useAppStore.getState().clearToast();
+
+    const first = await useAppStore
+      .getState()
+      .captureThreadsUrl('https://www.threads.com/@writer/post/DoubleFire01?xmt=aaa', 'share', {
+        contentText: '分享測試內文',
+      });
+    expect(first.ok).toBe(true);
+    expect(first.isDuplicate).toBe(false);
+
+    // Immediate second OS share delivery with different tracking query param
+    const second = await useAppStore
+      .getState()
+      .captureThreadsUrl('https://www.threads.net/@writer/post/DoubleFire01?xmt=bbb', 'share', {
+        contentText: '分享測試內文',
+      });
+    expect(second.ok).toBe(true);
+    expect(second.isDuplicate).toBe(false);
+    expect(useAppStore.getState().undoToast).toBeNull();
+  });
 });

@@ -1,3 +1,4 @@
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
@@ -97,6 +98,10 @@ export default function RootLayout() {
   const bootstrap = useAppStore((s) => s.bootstrap);
   const isHydrated = useAppStore((s) => s.isHydrated);
   const themePreference = useAppStore((s) => s.preferences.themePreference);
+
+  useFonts({
+    CuijianWordmark: require('@/assets/fonts/CuijianWordmark.ttf'),
+  });
 
   useEffect(() => {
     void bootstrap();
