@@ -15,6 +15,11 @@ import { CuijianV7Social9x16, V7_SOCIAL_9X16_FRAMES } from './v7/V7_LaunchSocial
 import { CuijianV7PlayStore16x9, V7_PLAY_16X9_FRAMES } from './v7/V7_PlayStore16x9';
 import { V8CinemaFilm, V8_TOTAL_FRAMES } from './v8/V8CinemaFilm';
 import { V9AndroidFlagshipFilm, V9_TOTAL_FRAMES } from './v9/V9AndroidFlagshipFilm';
+import {
+  V10LaunchFilm,
+  V10_STORE_16X9_FRAMES,
+  V10_THREADS_9X16_FRAMES,
+} from './v10/V10LaunchFilm';
 
 const V8Washi16x9: React.FC = () => <V8CinemaFilm theme="washi" aspect="16x9" />;
 const V8Washi9x16: React.FC = () => <V8CinemaFilm theme="washi" aspect="9x16" />;
@@ -25,6 +30,9 @@ const V9Washi16x9: React.FC = () => <V9AndroidFlagshipFilm theme="washi" aspect=
 const V9Washi9x16: React.FC = () => <V9AndroidFlagshipFilm theme="washi" aspect="9x16" />;
 const V9Dark16x9: React.FC = () => <V9AndroidFlagshipFilm theme="charcoal" aspect="16x9" />;
 const V9Dark9x16: React.FC = () => <V9AndroidFlagshipFilm theme="charcoal" aspect="9x16" />;
+
+const V10Store16x9: React.FC = () => <V10LaunchFilm mode="store16x9" />;
+const V10Threads9x16: React.FC = () => <V10LaunchFilm mode="threads9x16" />;
 
 const ShotQuickSave: React.FC = () => <StoreScreenshot1080x1920 variant="quicksave" />;
 const ShotSearch: React.FC = () => <StoreScreenshot1080x1920 variant="search" />;
@@ -183,6 +191,22 @@ export const RemotionRoot: React.FC = () => {
         id="CuijianV9Dark9x16"
         component={V9Dark9x16}
         durationInFrames={V9_TOTAL_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="CuijianV10Store16x9"
+        component={V10Store16x9}
+        durationInFrames={V10_STORE_16X9_FRAMES}
+        fps={60}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="CuijianV10Threads9x16"
+        component={V10Threads9x16}
+        durationInFrames={V10_THREADS_9X16_FRAMES}
         fps={60}
         width={1080}
         height={1920}
