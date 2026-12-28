@@ -1,8 +1,199 @@
 import React from 'react';
 import { AbsoluteFill, Img, staticFile } from 'remotion';
-import { PhoneFrame } from '../components/PhoneFrame';
 import { ensureFontsLoaded, FONT_SANS, FONT_SERIF } from '../fonts';
 import { PALETTE } from '../theme';
+
+/**
+ * 100% Authentic Android Flagship Hardware Chassis (Galaxy S Ultra / Pixel):
+ * - Slim rectangular titanium bezel (ZERO iPhone Dynamic Island / rounded iOS corners)
+ * - Single tiny centered circular Infinity-O punch-hole camera
+ * - Right-edge physical Volume Rocker + Power Key
+ * - Authentic Android Status Bar (12:30 | 5G + signal triangle + battery) & slim gesture bar
+ */
+const AndroidStorePhone: React.FC<{
+  width: number;
+  height: number;
+  screenBg?: string;
+  children: React.ReactNode;
+}> = ({ width, height, screenBg = '#FAF7F2', children }) => {
+  const bezel = 14;
+  const outerR = 46;
+  const innerR = 34;
+  const punchSize = 18;
+  const statusColor = '#1F1D1A';
+
+  return (
+    <div
+      style={{
+        width,
+        height,
+        borderRadius: outerR,
+        background: 'linear-gradient(160deg, #3D3935 0%, #1C1A18 48%, #2E2A27 100%)',
+        padding: bezel,
+        boxShadow: '0 40px 88px rgba(34, 24, 15, 0.24), 0 10px 24px rgba(34, 24, 15, 0.14)',
+        boxSizing: 'border-box',
+        position: 'relative',
+        border: '1px solid rgba(255,255,255,0.2)',
+      }}
+    >
+      {/* Android Physical Right-Edge Volume Rocker & Power Key */}
+      <div
+        style={{
+          position: 'absolute',
+          right: -5,
+          top: Math.round(height * 0.18),
+          width: 5,
+          height: 138,
+          borderTopRightRadius: 4,
+          borderBottomRightRadius: 4,
+          backgroundColor: '#3D3834',
+        }}
+      />
+      <div
+        style={{
+          position: 'absolute',
+          right: -5,
+          top: Math.round(height * 0.31),
+          width: 5,
+          height: 70,
+          borderTopRightRadius: 4,
+          borderBottomRightRadius: 4,
+          backgroundColor: '#3D3834',
+        }}
+      />
+
+      {/* AMOLED Screen */}
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          borderRadius: innerR,
+          backgroundColor: screenBg,
+          overflow: 'hidden',
+          position: 'relative',
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
+        {/* Android Status Bar + Circular Infinity-O Punch-Hole */}
+        <div
+          style={{
+            height: 54,
+            padding: '0 34px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            position: 'relative',
+            zIndex: 30,
+            flexShrink: 0,
+            backgroundColor: screenBg,
+          }}
+        >
+          <span
+            style={{
+              fontFamily: FONT_SANS,
+              fontWeight: 700,
+              fontSize: 19,
+              color: statusColor,
+              letterSpacing: 0.4,
+            }}
+          >
+            12:30
+          </span>
+
+          {/* Tiny Single Circular Front Camera */}
+          <div
+            style={{
+              position: 'absolute',
+              left: '50%',
+              top: '50%',
+              transform: 'translate(-50%, -50%)',
+              width: punchSize,
+              height: punchSize,
+              borderRadius: 999,
+              backgroundColor: '#0A0A0A',
+              boxShadow: 'inset 0 0 0 2px #24272D',
+            }}
+          >
+            <div
+              style={{
+                width: 5,
+                height: 5,
+                borderRadius: 99,
+                backgroundColor: 'rgba(110, 165, 255, 0.42)',
+                marginTop: 4,
+                marginLeft: 4,
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 11 }}>
+            <span
+              style={{
+                fontFamily: FONT_SANS,
+                fontWeight: 700,
+                fontSize: 16,
+                color: statusColor,
+              }}
+            >
+              5G
+            </span>
+            <svg width="19" height="17" viewBox="0 0 14 13" fill="none">
+              <path d="M1 12H13V1L1 12Z" fill={statusColor} />
+            </svg>
+            <div
+              style={{
+                width: 32,
+                height: 17,
+                borderRadius: 4,
+                border: `2px solid ${statusColor}`,
+                padding: 2,
+                boxSizing: 'border-box',
+                display: 'flex',
+                alignItems: 'center',
+              }}
+            >
+              <div
+                style={{
+                  width: '86%',
+                  height: '100%',
+                  borderRadius: 1.5,
+                  backgroundColor: statusColor,
+                }}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* App Viewport */}
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden' }}>
+          {children}
+        </div>
+
+        {/* Slim Android Bottom Gesture Bar */}
+        <div
+          style={{
+            height: 24,
+            backgroundColor: '#FCF9F4',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            flexShrink: 0,
+          }}
+        >
+          <div
+            style={{
+              width: 174,
+              height: 5,
+              borderRadius: 99,
+              backgroundColor: 'rgba(31,29,26,0.22)',
+            }}
+          />
+        </div>
+      </div>
+    </div>
+  );
+};
 
 export type StoreScreenshotVariant =
   | 'quicksave'
@@ -264,34 +455,34 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
     { badge: string; title: string; subtitle: string }
   > = {
     quicksave: {
-      badge: '一鍵秒存・免登入',
-      title: 'Threads 好文，按分享 5 秒歸檔',
-      subtitle: '免登入帳號・底部快選列點標籤即自動歸入書庫',
+      badge: '輕鬆收文・免登入',
+      title: 'Threads 好文，按分享輕鬆歸檔',
+      subtitle: '免登入帳號・點一下底部標籤就自動歸入書庫',
     },
     desk: {
       badge: '極簡和紙書桌・全螢幕原圖',
-      title: '居中印章回頂，點圖放大看原圖',
-      subtitle: '乾淨底線分頁與紙墨標籤・縮圖輕點無裁切檢視',
+      title: '乾淨和紙排版，點縮圖看原圖',
+      subtitle: '底線分頁與溫潤紙墨標籤・滑動閱讀安靜不雜亂',
     },
     search: {
-      badge: '全文秒搜・批次整理',
-      title: '打字一秒找到，多篇一次歸檔',
-      subtitle: '內文、個人筆記與作者同步標色・待整理支援批次貼標',
+      badge: '關鍵字快搜・批次整理',
+      title: '打字立刻找到，多篇一次歸檔',
+      subtitle: '貼文內文、個人筆記與作者同步標色・待整理支援多選歸檔',
     },
     index: {
-      badge: '彩色藏書索引',
+      badge: '分類索引・創作者名錄',
       title: '標籤與創作者，自動幫你歸類',
-      subtitle: '四欄藏書帳冊・支援重複標籤一鍵合併與作者抽屜',
+      subtitle: '藏書統計一覽・支援重複標籤合併與創作者分類',
     },
     revisit: {
       badge: '翻舊藏書摘・紙藝陪讀',
-      title: '一鍵翻舊藏，遇見紙藝小夥伴',
-      subtitle: '匯出和紙質感書摘卡・順手解鎖 15 款手工摺紙夥伴',
+      title: '隨機翻舊藏，遇見紙藝小夥伴',
+      subtitle: '匯出和紙質感書摘卡・收文集點解鎖 15 款摺紙夥伴',
     },
     privacy: {
       badge: '安心隱私・雙主題備份',
-      title: '免註冊零廣告，資料只留你手機',
-      subtitle: '日讀和紙／夜讀炭墨・支援 JSON 備份與清理快取',
+      title: '免登入無廣告，資料只留你手機',
+      subtitle: '日讀和紙／夜讀炭墨・支援本機備份與清理圖片快取',
     },
   };
 
@@ -309,6 +500,17 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
         overflow: 'hidden',
       }}
     >
+      {/* Subtle V3 Editorial Registration Hairline Frame */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 28,
+          borderRadius: 34,
+          border: '1px solid rgba(190, 173, 148, 0.34)',
+          pointerEvents: 'none',
+        }}
+      />
+
       {/* Top sunlit soft glow */}
       <div
         style={{
@@ -387,10 +589,10 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
         </div>
       </div>
 
-      {/* Hero Phone Mockup */}
+      {/* Hero Authentic Android Flagship Mockup */}
       <div style={{ zIndex: 5, marginTop: 4 }}>
-        <PhoneFrame screenBg="#FAF7F2" style={{ width: 760, height: 1360 }}>
-          {/* VARIANT 1: QUICKSAVE (5-Second Auto-Archive) */}
+        <AndroidStorePhone width={760} height={1380} screenBg="#FAF7F2">
+          {/* VARIANT 1: QUICKSAVE (Share -> Quick-Tag Auto-Archive) */}
           {variant === 'quicksave' && (
             <div style={{ width: '100%', height: '100%', backgroundColor: '#FAF7F2', position: 'relative' }}>
               <V2CenteredHeader />
@@ -465,7 +667,21 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
                   <span style={{ fontSize: 20, color: PALETTE.inkMuted }}>☆  ···</span>
                 </div>
                 <div style={{ fontFamily: FONT_SANS, fontSize: 19, lineHeight: 1.58, color: PALETTE.inkPrimary, marginBottom: 14 }}>
-                  大安區靜巷裡藏著一間只有八個座位的手沖吧台，下午三點陽光斜射進來超療癒，微苦焦糖布丁收尾非常平衡。
+                  大安區靜巷裡藏著一間只有八個座位的手沖吧台，下午三點陽光斜射進來超舒服，微苦焦糖布丁收尾非常平衡。
+                </div>
+                <div
+                  style={{
+                    height: 176,
+                    borderRadius: 16,
+                    overflow: 'hidden',
+                    border: `1px solid ${PALETTE.paperBorder}`,
+                    marginBottom: 14,
+                  }}
+                >
+                  <Img
+                    src={staticFile('washi-desk-stage.jpg')}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
                 </div>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <CalmTagChip label="+ 標籤" dashed />
@@ -492,7 +708,7 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
                 </div>
               </div>
 
-              {/* Floating 5-Second Quick-Save Sheet */}
+              {/* Floating Quick-Save Tag Sheet */}
               <div
                 style={{
                   position: 'absolute',
@@ -531,7 +747,7 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
                       </div>
                       <div>
                         <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 19, color: PALETTE.inkPrimary }}>
-                          已收入待整理（5 秒快選）
+                          已存進待整理
                         </div>
                         <div style={{ fontFamily: FONT_SANS, fontSize: 14.5, color: PALETTE.inkMuted }}>
                           @taipei.coffee.notes · 輕點標籤即自動歸入書庫
@@ -883,6 +1099,38 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
                 </div>
               </div>
 
+              {/* Result Card 3 (Unselected to contrast multi-select state & fill screen cleanly) */}
+              <div
+                style={{
+                  margin: '0 20px 14px',
+                  padding: '18px 20px',
+                  borderRadius: 20,
+                  backgroundColor: '#FFFFFF',
+                  border: `1px solid ${PALETTE.paperBorder}`,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
+                  <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 18, color: PALETTE.inkPrimary }}>
+                    山林慢旅筆記 · @tw.slowtravel
+                  </div>
+                  <div
+                    style={{
+                      width: 28,
+                      height: 28,
+                      borderRadius: 99,
+                      border: `2px solid ${PALETTE.paperBorderStrong}`,
+                    }}
+                  />
+                </div>
+                <div style={{ fontFamily: FONT_SANS, fontSize: 18, lineHeight: 1.55, color: PALETTE.inkPrimary, marginBottom: 10 }}>
+                  九份山城看海小店，老闆現場沖的衣索比亞<HighlightWord>手沖</HighlightWord>香氣超迷人，傍晚剛好看日落。
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <CalmTagChip label="#旅遊口袋" />
+                  <CalmTagChip label="#台北咖啡" />
+                </div>
+              </div>
+
               {/* Floating Batch Organize Bottom Bar */}
               <div
                 style={{
@@ -1027,13 +1275,15 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
               </div>
 
               {/* Colorful Swatch Rows with Proportional Bars */}
-              <div style={{ padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 13 }}>
+              <div style={{ padding: '0 20px', display: 'flex', flexDirection: 'column', gap: 12 }}>
                 {[
                   { name: '#台北咖啡', count: '34 篇', pct: '96%', bg: '#F6E5DE', dot: '#C45D3E' },
-                  { name: '#Ai設計', count: '26 篇', pct: '74%', bg: '#E6EAF4', dot: '#4E679E' },
+                  { name: '#設計靈感', count: '26 篇', pct: '74%', bg: '#E6EAF4', dot: '#4E679E' },
                   { name: '#京都散步', count: '21 篇', pct: '60%', bg: '#E6EFE7', dot: '#4F6F52' },
-                  { name: '#蓋樓文清單', count: '16 篇', pct: '46%', bg: '#F8EDD6', dot: '#C58624' },
+                  { name: '#旅遊口袋', count: '16 篇', pct: '46%', bg: '#F8EDD6', dot: '#C58624' },
                   { name: '#開源工具', count: '12 篇', pct: '36%', bg: '#F1E6F0', dot: '#8E5389' },
+                  { name: '#選書筆記', count: '10 篇', pct: '30%', bg: '#ECEAE3', dot: '#7A7166' },
+                  { name: '#美食地圖', count: '9 篇', pct: '26%', bg: '#F6E5DE', dot: '#B56345' },
                 ].map((tag) => (
                   <div
                     key={tag.name}
@@ -1092,7 +1342,7 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
                     翻舊藏・書摘卡
                   </div>
                   <div style={{ fontFamily: FONT_SANS, fontSize: 15.5, color: PALETTE.inkSecondary, marginTop: 2 }}>
-                    重溫沉睡好文，一鍵匯出和紙質感分享卡
+                    重溫沉睡好文，隨時匯出和紙質感分享卡
                   </div>
                 </div>
                 <span
@@ -1213,6 +1463,48 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
                 ))}
               </div>
 
+              {/* Authentic v1.0.2 Paper-Slip Progress Card */}
+              <div
+                style={{
+                  marginTop: 18,
+                  padding: '18px 20px',
+                  borderRadius: 20,
+                  backgroundColor: '#FFFFFF',
+                  border: `1px solid ${PALETTE.paperBorder}`,
+                  borderBottom: `2.5px solid ${PALETTE.paperBorderStrong}`,
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', marginBottom: 10 }}>
+                  <span style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 17, color: PALETTE.inkPrimary }}>
+                    目前紙箋 <span style={{ fontSize: 22, color: PALETTE.terracotta }}>7</span> / 10 張可折一隻
+                  </span>
+                  <span style={{ fontFamily: FONT_SANS, fontSize: 14, color: PALETTE.inkMuted }}>
+                    再集 3 張解鎖新夥伴
+                  </span>
+                </div>
+                <div style={{ height: 8, borderRadius: 99, backgroundColor: '#F2ECE1', overflow: 'hidden', marginBottom: 12 }}>
+                  <div style={{ height: '100%', width: '70%', borderRadius: 99, backgroundColor: PALETTE.terracotta }} />
+                </div>
+                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                  {['收藏文章 +1', '標籤歸檔 +2', '寫下筆記 +3', '翻閱舊藏 +2'].map((rule) => (
+                    <span
+                      key={rule}
+                      style={{
+                        padding: '5px 11px',
+                        borderRadius: 999,
+                        backgroundColor: '#F5EFE5',
+                        fontFamily: FONT_SANS,
+                        fontWeight: 600,
+                        fontSize: 13.5,
+                        color: PALETTE.inkSecondary,
+                      }}
+                    >
+                      {rule}
+                    </span>
+                  ))}
+                </div>
+              </div>
+
               <V2BottomTabBar active="desk" />
             </div>
           )}
@@ -1225,7 +1517,7 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
                   書庫設定
                 </div>
                 <div style={{ fontFamily: FONT_SANS, fontSize: 16, color: PALETTE.inkSecondary, marginTop: 4 }}>
-                  純本機私密保存 · 免登入 · 零廣告
+                  純本機私密保存 · 免登入 · 無廣告
                 </div>
               </div>
 
@@ -1278,9 +1570,9 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
               >
                 {[
                   { icon: '📦', title: '匯出 JSON 完整備份', sub: '保存所有藏文、標籤、筆記與夥伴進度' },
-                  { icon: '📝', title: '匯出 Markdown 讀書文稿', sub: '無縫攜入 Obsidian、Notion 等知識庫' },
+                  { icon: '📝', title: '匯出 Markdown 讀書文稿', sub: '無縫匯入 Obsidian、Notion 等筆記工具' },
                   { icon: '🔄', title: '匯入 JSON 備份還原', sub: '自動略過重複貼文，跨裝置換機超安心' },
-                  { icon: '🧹', title: '一鍵清理圖片快取', sub: '釋放縮圖暫存空間，完全不影響任何藏文' },
+                  { icon: '🧹', title: '清理圖片快取', sub: '釋放縮圖暫存空間，完全不影響任何藏文' },
                 ].map((row, idx) => (
                   <div
                     key={row.title}
@@ -1306,10 +1598,63 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
                 ))}
               </div>
 
+              {/* Authentic v1.0.2 Display Preferences Card */}
+              <div
+                style={{
+                  borderRadius: 20,
+                  backgroundColor: '#FFFFFF',
+                  border: `1px solid ${PALETTE.paperBorder}`,
+                  overflow: 'hidden',
+                  marginBottom: 16,
+                }}
+              >
+                {[
+                  { title: '首頁顯示紙藝小夥伴', sub: '可隨時開啟或切換為純粹閱讀模式' },
+                  { title: '滑動操作小技巧提示', sub: '顯示右滑精選、左滑歸檔等手勢引導' },
+                ].map((pref, idx) => (
+                  <div
+                    key={pref.title}
+                    style={{
+                      padding: '14px 18px',
+                      borderTop: idx > 0 ? `1px solid ${PALETTE.paperBorder}` : 'none',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontFamily: FONT_SANS, fontWeight: 700, fontSize: 16.5, color: PALETTE.inkPrimary }}>
+                        {pref.title}
+                      </div>
+                      <div style={{ fontFamily: FONT_SANS, fontSize: 13.5, color: PALETTE.inkMuted, marginTop: 2 }}>
+                        {pref.sub}
+                      </div>
+                    </div>
+                    {/* Toggle Switch ON */}
+                    <div
+                      style={{
+                        width: 48,
+                        height: 28,
+                        borderRadius: 999,
+                        backgroundColor: PALETTE.terracotta,
+                        padding: 3,
+                        boxSizing: 'border-box',
+                        display: 'flex',
+                        justifyContent: 'flex-end',
+                        alignItems: 'center',
+                      }}
+                    >
+                      <div style={{ width: 22, height: 22, borderRadius: 99, backgroundColor: '#FFFFFF' }} />
+                    </div>
+                  </div>
+                ))}
+              </div>
+
               {/* Privacy Promise Strip */}
               <div
                 style={{
-                  padding: '16px 18px',
+                  padding: '15px 18px',
                   borderRadius: 18,
                   backgroundColor: '#F2ECE1',
                   border: `1px solid ${PALETTE.paperBorder}`,
@@ -1319,7 +1664,7 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
                   color: PALETTE.inkSecondary,
                 }}
               >
-                🛡️ <strong style={{ color: PALETTE.inkPrimary }}>零帳號・零廣告・零追蹤</strong>
+                🛡️ <strong style={{ color: PALETTE.inkPrimary }}>免帳號・無廣告・不追蹤</strong>
                 <br />
                 不索取 Threads 帳密，所有資料僅儲存在你的手機本機資料庫。
               </div>
@@ -1327,7 +1672,7 @@ export const StoreScreenshot1080x1920: React.FC<StoreScreenshotProps> = ({ varia
               <V2BottomTabBar active="settings" />
             </div>
           )}
-        </PhoneFrame>
+        </AndroidStorePhone>
       </div>
     </AbsoluteFill>
   );

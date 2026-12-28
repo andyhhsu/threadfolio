@@ -82,32 +82,49 @@ export const FeatureGraphic1024x500: React.FC = () => {
             />
           </div>
           <div>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-              <div
+            <div style={{ display: 'inline-flex', alignItems: 'flex-end', gap: 10 }}>
+              <span
                 style={{
                   fontFamily: FONT_SERIF,
                   fontWeight: 700,
                   fontSize: 66,
-                  lineHeight: 1.05,
-                  letterSpacing: 6,
+                  lineHeight: 1,
                   color: PALETTE.inkPrimary,
                 }}
               >
-                脆箋
-              </div>
+                脆
+              </span>
               <span
                 style={{
-                  fontFamily: FONT_SANS,
-                  fontWeight: 700,
-                  fontSize: 18,
-                  color: PALETTE.terracotta,
-                  backgroundColor: PALETTE.terracottaSoft,
-                  padding: '4px 12px',
-                  borderRadius: 999,
-                  letterSpacing: 1,
+                  display: 'inline-flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
                 }}
               >
-                ㄐㄧㄢ
+                <span
+                  style={{
+                    fontFamily: FONT_SANS,
+                    fontWeight: 700,
+                    fontSize: 15,
+                    color: PALETTE.terracotta,
+                    letterSpacing: 1.5,
+                    marginBottom: 5,
+                    lineHeight: 1,
+                  }}
+                >
+                  ㄐㄧㄢ
+                </span>
+                <span
+                  style={{
+                    fontFamily: FONT_SERIF,
+                    fontWeight: 700,
+                    fontSize: 66,
+                    lineHeight: 1,
+                    color: PALETTE.inkPrimary,
+                  }}
+                >
+                  箋
+                </span>
               </span>
             </div>
             <div
@@ -117,7 +134,7 @@ export const FeatureGraphic1024x500: React.FC = () => {
                 fontSize: 19,
                 color: PALETTE.terracotta,
                 letterSpacing: 1.2,
-                marginTop: 5,
+                marginTop: 9,
               }}
             >
               Threads 專屬私人文章書庫
@@ -128,18 +145,18 @@ export const FeatureGraphic1024x500: React.FC = () => {
         <div
           style={{
             fontFamily: FONT_SERIF,
-            fontSize: 26,
+            fontSize: 25,
             color: PALETTE.inkSecondary,
             lineHeight: 1.45,
             marginBottom: 24,
           }}
         >
-          分享 5 秒貼標歸檔，打字秒找好文與筆記。
+          按分享輕鬆歸檔，打字立刻找回好文與筆記。
         </div>
 
         {/* 3 crisp trust chips */}
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-          {['免登入帳號', '關鍵字秒搜', '純本機零廣告'].map((chip) => (
+          {['免登入帳號', '關鍵字快搜', '純本機無廣告'].map((chip) => (
             <div
               key={chip}
               style={{
