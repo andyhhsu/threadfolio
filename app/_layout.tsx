@@ -47,14 +47,14 @@ function AppShell() {
 
   const tabBarHeight = 62 + Math.max(insets.bottom, 12);
   const toastBottomOffset = tabBarHeight + (quickSavePost ? 124 : 16);
-  const isDesktopWeb = Platform.OS === 'web' && width >= 820;
+  const isLargeScreen = width >= 820;
 
   return (
     <View
       style={[
         styles.outerStage,
         {
-          backgroundColor: isDesktopWeb
+          backgroundColor: isLargeScreen
             ? isDark
               ? '#0F0D0B'
               : '#EFE9DE'
@@ -65,7 +65,7 @@ function AppShell() {
       <View
         style={[
           styles.appColumn,
-          isDesktopWeb && [
+          isLargeScreen && [
             styles.desktopColumn,
             {
               backgroundColor: colors.bgCanvas,

@@ -11,7 +11,7 @@
       "checkAutomatically": "ON_LOAD",
       "fallbackToCacheTimeout": 0
     },
-    "orientation": "portrait",
+    "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "threadfolio",
     "userInterfaceStyle": "automatic",
@@ -21,7 +21,7 @@
     },
     "android": {
       "package": "com.threadfolio.app",
-      "versionCode": 9,
+      "versionCode": 10,
       "blockedPermissions": [
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
@@ -83,7 +83,8 @@
             "webpEnabled": false
           }
         }
-      ]
+      ],
+      "./plugins/withAndroidPlayCompliance"
     ],
     "experiments": {
       "typedRoutes": true
