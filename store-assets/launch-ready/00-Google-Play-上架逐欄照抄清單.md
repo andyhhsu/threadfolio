@@ -1,6 +1,6 @@
 # 《脆箋》Google Play 正式上架逐欄照抄清單（v1.0.2 定案版）
 
-本文件已同步對齊最新 **v1.0.2 介面與素材（置頂圖＋5 張新版手機截圖＋V10 16:9 商店橫片＋V10 9:16 Threads 宣傳直片＋R8 瘦身正式版 AAB）**，所有可直接上傳的最終檔案皆已集中備妥於 **`store-assets/launch-ready/`**。
+本文件已同步對齊最新 **v1.0.2 介面與素材（置頂圖＋5 張新版手機截圖＋V3 經典重製版 16:9 商店橫片＋9:16 Threads 宣傳直片＋R8 瘦身正式版 AAB）**，所有可直接上傳的最終檔案皆已集中備妥於 **`store-assets/launch-ready/`**。
 
 ---
 
@@ -56,8 +56,8 @@ Threads 珍藏總是滑不到？免登入、無廣告、資料只留手機，按
 | **手機螢幕截圖 3** | `05-screenshot-3-index.png` | `1080 × 1920 PNG` | 彩色藏書索引・創作者自動分類（4 欄藏書帳冊＋彩色比例條＋標籤合併） |
 | **手機螢幕截圖 4** | `06-screenshot-4-revisit-companions.png` | `1080 × 1920 PNG` | 翻舊藏出書摘・15 款紙藝夥伴陪讀（翻舊藏＋書摘卡＋摺紙夥伴點綴） |
 | **手機螢幕截圖 5** | `07-screenshot-5-privacy.png` | `1080 × 1920 PNG` | 免登入無廣告・雙主題與一鍵備份（日夜閱讀模式＋JSON/Markdown＋清快取） |
-| **Google Play 正式商店橫片（16:9）** | `08-google-play-video-16x9.mp4` | `1920 × 1080 60fps` | V10 暖和紙正式節奏（16 秒・Android 旗艦實機演示＋真實無版權輕快配樂，傳 YouTube 貼 Play 商店） |
-| **Threads 社群宣傳直片（9:16）** | `09-threads-social-video-9x16.mp4` | `1080 × 1920 60fps` | V10 暖和紙俐落節奏（14 秒・Android 旗艦實機演示＋真實無版權律動配樂，Threads / IG Reels 曝光用） |
+| **Google Play 正式商店橫片（16:9）** | `08-google-play-video-16x9.mp4` | `1920 × 1080 60fps` | V3 經典重製暖和紙動態字卡（15 秒原版卡點音樂與特效音・左文右圖寬螢幕構圖，傳 YouTube 貼 Play 商店） |
+| **Threads 社群宣傳直片（9:16）** | `09-threads-social-video-9x16.mp4` | `1080 × 1920 60fps` | V3 經典重製暖和紙動態字卡（15 秒原版卡點音樂與特效音・含分類索引與紙藝小夥伴，Threads / IG Reels 曝光用） |
 
 ### YouTube 上傳建議標題與說明（供 Google Play 宣傳影片欄位貼上）
 - **YouTube 標題**：`脆箋（ㄐㄧㄢ）— Threads 文章收藏｜按分享直接存、打字立刻找回好文`

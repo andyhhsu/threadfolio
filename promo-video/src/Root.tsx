@@ -20,6 +20,7 @@ import {
   V10_STORE_16X9_FRAMES,
   V10_THREADS_9X16_FRAMES,
 } from './v10/V10LaunchFilm';
+import { V3RemasteredFilm, V3R_DURATION_FRAMES } from './v3r/V3RemasteredFilm';
 
 const V8Washi16x9: React.FC = () => <V8CinemaFilm theme="washi" aspect="16x9" />;
 const V8Washi9x16: React.FC = () => <V8CinemaFilm theme="washi" aspect="9x16" />;
@@ -33,6 +34,9 @@ const V9Dark9x16: React.FC = () => <V9AndroidFlagshipFilm theme="charcoal" aspec
 
 const V10Store16x9: React.FC = () => <V10LaunchFilm mode="store16x9" />;
 const V10Threads9x16: React.FC = () => <V10LaunchFilm mode="threads9x16" />;
+
+const V3Remastered9x16: React.FC = () => <V3RemasteredFilm aspect="9x16" />;
+const V3Remastered16x9: React.FC = () => <V3RemasteredFilm aspect="16x9" />;
 
 const ShotQuickSave: React.FC = () => <StoreScreenshot1080x1920 variant="quicksave" />;
 const ShotSearch: React.FC = () => <StoreScreenshot1080x1920 variant="search" />;
@@ -210,6 +214,22 @@ export const RemotionRoot: React.FC = () => {
         fps={60}
         width={1080}
         height={1920}
+      />
+      <Composition
+        id="CuijianV3Remastered9x16"
+        component={V3Remastered9x16}
+        durationInFrames={V3R_DURATION_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="CuijianV3Remastered16x9"
+        component={V3Remastered16x9}
+        durationInFrames={V3R_DURATION_FRAMES}
+        fps={60}
+        width={1920}
+        height={1080}
       />
       <Still
         id="PlayFeatureGraphic"
