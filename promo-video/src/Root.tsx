@@ -14,11 +14,17 @@ import { CuijianV6WashiDesk25D, V6_WASHI_25D_FRAMES } from './v6/V6_WashiDesk25D
 import { CuijianV7Social9x16, V7_SOCIAL_9X16_FRAMES } from './v7/V7_LaunchSocial9x16';
 import { CuijianV7PlayStore16x9, V7_PLAY_16X9_FRAMES } from './v7/V7_PlayStore16x9';
 import { V8CinemaFilm, V8_TOTAL_FRAMES } from './v8/V8CinemaFilm';
+import { V9AndroidFlagshipFilm, V9_TOTAL_FRAMES } from './v9/V9AndroidFlagshipFilm';
 
 const V8Washi16x9: React.FC = () => <V8CinemaFilm theme="washi" aspect="16x9" />;
 const V8Washi9x16: React.FC = () => <V8CinemaFilm theme="washi" aspect="9x16" />;
 const V8Dark16x9: React.FC = () => <V8CinemaFilm theme="charcoal" aspect="16x9" />;
 const V8Dark9x16: React.FC = () => <V8CinemaFilm theme="charcoal" aspect="9x16" />;
+
+const V9Washi16x9: React.FC = () => <V9AndroidFlagshipFilm theme="washi" aspect="16x9" />;
+const V9Washi9x16: React.FC = () => <V9AndroidFlagshipFilm theme="washi" aspect="9x16" />;
+const V9Dark16x9: React.FC = () => <V9AndroidFlagshipFilm theme="charcoal" aspect="16x9" />;
+const V9Dark9x16: React.FC = () => <V9AndroidFlagshipFilm theme="charcoal" aspect="9x16" />;
 
 const ShotQuickSave: React.FC = () => <StoreScreenshot1080x1920 variant="quicksave" />;
 const ShotSearch: React.FC = () => <StoreScreenshot1080x1920 variant="search" />;
@@ -145,6 +151,38 @@ export const RemotionRoot: React.FC = () => {
         id="CuijianV8Dark9x16"
         component={V8Dark9x16}
         durationInFrames={V8_TOTAL_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="CuijianV9Washi16x9"
+        component={V9Washi16x9}
+        durationInFrames={V9_TOTAL_FRAMES}
+        fps={60}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="CuijianV9Washi9x16"
+        component={V9Washi9x16}
+        durationInFrames={V9_TOTAL_FRAMES}
+        fps={60}
+        width={1080}
+        height={1920}
+      />
+      <Composition
+        id="CuijianV9Dark16x9"
+        component={V9Dark16x9}
+        durationInFrames={V9_TOTAL_FRAMES}
+        fps={60}
+        width={1920}
+        height={1080}
+      />
+      <Composition
+        id="CuijianV9Dark9x16"
+        component={V9Dark9x16}
+        durationInFrames={V9_TOTAL_FRAMES}
         fps={60}
         width={1080}
         height={1920}
