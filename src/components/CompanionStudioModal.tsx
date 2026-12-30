@@ -8,17 +8,33 @@ import {
   Star,
   X,
 } from 'lucide-react-native';
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import {
+  Gesture,
+  GestureDetector,
+  GestureHandlerRootView,
+} from 'react-native-gesture-handler';
+import Animated, {
+  Easing,
+  FadeIn,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+  ZoomIn,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { COMPANION_IMAGES, COMPANION_SPRITES } from '@/src/services/companionAssets';
 import {
   COMPANION_BY_ID,
@@ -65,6 +81,13 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
   const [quoteIdx, setQuoteIdx] = useState(0);
   const [isDrawing, setIsDrawing] = useState(false);
   const [revealOutcome, setRevealOutcome] = useState<CompanionDrawOutcome | null>(null);
+  const modalTranslateY = useSharedValue(0);
+
+  useEffect(() => {
+    if (visible) {
+      modalTranslateY.value = 0;
+    }
+  }, [modalTranslateY, visible]);
 
   // Secret companions stay 100% hidden from gallery & counts until discovered via easter egg
   const visibleCatalog = useMemo(
@@ -114,11 +137,57 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
     }
   };
 
-  const handleClose = () => {
+  const handleClose = useCallback(() => {
     setRevealOutcome(null);
     setDetailId(null);
     onClose();
-  };
+  }, [onClose]);
+
+  const handleDragDismiss = useCallback(() => {
+    triggerLightHaptic();
+    handleClose();
+  }, [handleClose]);
+
+  const headerDragGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(Platform.OS !== 'web')
+        .activeOffsetY([10, 10])
+        .failOffsetX([-20, 20])
+        .onUpdate((event) => {
+          const y = event.translationY;
+          modalTranslateY.value = y >= 0 ? y : y * 0.12;
+        })
+        .onEnd((event) => {
+          const y = modalTranslateY.value;
+          const vy = event.velocityY;
+          if (y > 96 || (y > 28 && vy > 650)) {
+            modalTranslateY.value = withTiming(
+              520,
+              {
+                duration: 190,
+                easing: Easing.bezier(0.23, 1, 0.32, 1),
+                reduceMotion: ReduceMotion.System,
+              },
+              () => {
+                scheduleOnRN(handleDragDismiss);
+              }
+            );
+          } else {
+            modalTranslateY.value = withSpring(0, {
+              duration: 280,
+              dampingRatio: 0.88,
+              velocity: vy,
+              reduceMotion: ReduceMotion.System,
+            });
+          }
+        }),
+    [handleDragDismiss, modalTranslateY]
+  );
+
+  const modalAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: modalTranslateY.value }],
+  }));
 
   return (
     <Modal
@@ -127,48 +196,60 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
       presentationStyle="pageSheet"
       onRequestClose={handleClose}
     >
-      <View
+      <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bgCanvas }}>
+      <Animated.View
         style={[
           styles.root,
+          modalAnimatedStyle,
           {
             backgroundColor: colors.bgCanvas,
-            paddingTop: Math.max(insets.top, 16),
+            paddingTop: Math.max(insets.top, 12),
           },
         ]}
       >
-        {/* Header */}
-        <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+        {/* Draggable Grabber & Header (drag down to dismiss without fighting ScrollView) */}
+        <GestureDetector gesture={headerDragGesture}>
           <View>
-            <Text
-              style={[
-                styles.headerTitle,
-                { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
-              ]}
-            >
-              紙藝小夥伴
-            </Text>
-            <Text
-              style={[
-                styles.headerSub,
-                { color: colors.textMuted, fontFamily: fonts.sansRegular },
-              ]}
-            >
-              已收集 {ownedCount} / {totalCount} · 收文與寫筆記皆可集紙箋
-            </Text>
+            <View style={styles.grabberRow}>
+              <View style={[styles.grabberBar, { backgroundColor: colors.borderStrong }]} />
+            </View>
+            <View style={[styles.header, { borderBottomColor: colors.borderSubtle }]}>
+              <View>
+                <Text
+                  style={[
+                    styles.headerTitle,
+                    { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
+                  ]}
+                >
+                  紙藝小夥伴
+                </Text>
+                <Text
+                  style={[
+                    styles.headerSub,
+                    { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                  ]}
+                >
+                  已收集 {ownedCount} / {totalCount} · 收文與寫筆記皆可集紙箋
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => {
+                  triggerLightHaptic();
+                  handleClose();
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel="關閉紙藝小夥伴"
+                style={({ pressed }) => [
+                  styles.closeBtn,
+                  { backgroundColor: colors.bgSurface, opacity: pressed ? 0.72 : 1 },
+                ]}
+              >
+                <X size={18} color={colors.textSecondary} />
+              </Pressable>
+            </View>
           </View>
-          <Pressable
-            onPress={() => {
-              triggerLightHaptic();
-              handleClose();
-            }}
-            style={[
-              styles.closeBtn,
-              { backgroundColor: colors.bgSurface },
-            ]}
-          >
-            <X size={18} color={colors.textSecondary} />
-          </Pressable>
-        </View>
+        </GestureDetector>
 
         <ScrollView
           contentContainerStyle={[
@@ -358,21 +439,17 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                     {
                       backgroundColor: active
                         ? isLimitedTab
-                          ? '#2E593F'
+                          ? colors.pine
                           : colors.textPrimary
                         : isLimitedTab
-                          ? isDark
-                            ? '#1E3327'
-                            : '#EAF3EC'
+                          ? colors.pineSoft
                           : colors.bgCard,
                       borderColor: active
                         ? isLimitedTab
-                          ? '#2E593F'
+                          ? colors.pine
                           : colors.textPrimary
                         : isLimitedTab
-                          ? isDark
-                            ? '#3B664C'
-                            : '#B7D4C0'
+                          ? colors.pineBorder
                           : colors.borderSubtle,
                       borderRadius: radii.pill,
                     },
@@ -383,11 +460,11 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                       styles.filterChipText,
                       {
                         color: active
-                          ? '#FFFDF9'
+                          ? isLimitedTab
+                            ? '#FFFDF9'
+                            : colors.bgCanvas
                           : isLimitedTab
-                            ? isDark
-                              ? '#9ED1AF'
-                              : '#244A34'
+                            ? colors.pineText
                             : colors.textSecondary,
                         fontFamily: active ? fonts.sansBold : fonts.sansMedium,
                         fontWeight: active ? '700' : '500',
@@ -451,7 +528,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                               { opacity: isDark ? 0.24 : 0.26 },
                             ]}
                             contentFit="contain"
-                            tintColor={isDark ? '#787066' : '#8C8174'}
+                            tintColor={colors.textMuted}
                           />
                         ) : null}
                         <View
@@ -635,16 +712,14 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                       {
                         backgroundColor: detailDef.isSecret
                           ? '#1F1D1A'
-                          : isDark
-                            ? '#1E3A2A'
-                            : '#2E593F',
+                          : colors.pine,
                       },
                     ]}
                   >
                     <Text
                       style={[
                         styles.limitedPillText,
-                        detailDef.isSecret && { color: '#F0CB75' },
+                        detailDef.isSecret && { color: colors.goldFoil },
                         { fontFamily: fonts.sansBold, fontWeight: '700' },
                       ]}
                     >
@@ -846,7 +921,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 <View
                   style={[
                     styles.limitedRevealPill,
-                    { backgroundColor: isDark ? '#1E3A2A' : '#2E593F' },
+                    { backgroundColor: colors.pine },
                   ]}
                 >
                   <Text
@@ -1012,7 +1087,8 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
             </Animated.View>
           </Animated.View>
         ) : null}
-      </View>
+      </Animated.View>
+      </GestureHandlerRootView>
     </Modal>
   );
 };
@@ -1020,6 +1096,16 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
 const styles = StyleSheet.create({
   root: {
     flex: 1,
+  },
+  grabberRow: {
+    alignItems: 'center',
+    paddingTop: 4,
+    paddingBottom: 6,
+  },
+  grabberBar: {
+    width: 36,
+    height: 4,
+    borderRadius: 99,
   },
   header: {
     flexDirection: 'row',
@@ -1035,6 +1121,7 @@ const styles = StyleSheet.create({
   headerSub: {
     fontSize: 12.5,
     marginTop: 2,
+    fontVariant: ['tabular-nums'],
   },
   closeBtn: {
     width: 34,
@@ -1050,6 +1137,7 @@ const styles = StyleSheet.create({
   },
   drawCard: {
     borderWidth: 1.2,
+    borderCurve: 'continuous',
     padding: 16,
   },
   drawTopRow: {
@@ -1069,9 +1157,11 @@ const styles = StyleSheet.create({
   },
   pointsBig: {
     fontSize: 30,
+    fontVariant: ['tabular-nums'],
   },
   pointsDenominator: {
     fontSize: 13,
+    fontVariant: ['tabular-nums'],
   },
   progressTrack: {
     height: 7,

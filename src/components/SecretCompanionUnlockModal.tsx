@@ -43,8 +43,9 @@ export const SecretCompanionUnlockModal: React.FC<SecretCompanionUnlockModalProp
             cardShadow,
             {
               backgroundColor: colors.bgCard,
-              borderColor: '#D4A853',
+              borderColor: colors.goldFoil,
               borderRadius: radii.xl + 4,
+              borderCurve: 'continuous',
             },
           ]}
         >
@@ -52,29 +53,30 @@ export const SecretCompanionUnlockModal: React.FC<SecretCompanionUnlockModalProp
             style={[
               styles.card,
               {
-                borderColor: isDark ? '#4A3C22' : '#EAD9B5',
+                borderColor: colors.goldFoilBorder,
                 borderRadius: radii.xl,
+                borderCurve: 'continuous',
               },
             ]}
           >
           <View
             style={[
               styles.secretPill,
-              { backgroundColor: isDark ? '#3A301A' : '#1F1D1A' },
+              { backgroundColor: isDark ? colors.goldFoilBorder : '#1F1D1A' },
             ]}
           >
-            <Sparkles size={13} color="#F0CB75" />
+            <Sparkles size={13} color={colors.goldFoil} />
             <Text
               style={[
                 styles.secretPillText,
-                { fontFamily: fonts.sansBold, fontWeight: '700' },
+                { color: colors.goldFoil, fontFamily: fonts.sansBold, fontWeight: '700' },
               ]}
             >
               隱藏彩蛋解鎖 · 金箔傳說
             </Text>
           </View>
 
-          <View style={styles.portraitFrame}>
+          <View style={[styles.portraitFrame, { borderColor: colors.goldFoil }]}>
             <Image
               source={COMPANION_IMAGES[companion.id]}
               style={styles.portraitImg}
@@ -94,7 +96,7 @@ export const SecretCompanionUnlockModal: React.FC<SecretCompanionUnlockModalProp
           <Text
             style={[
               styles.subtitle,
-              { color: '#B88326', fontFamily: fonts.sansMedium },
+              { color: colors.goldFoilText, fontFamily: fonts.sansMedium },
             ]}
           >
             {companion.title}
@@ -105,7 +107,7 @@ export const SecretCompanionUnlockModal: React.FC<SecretCompanionUnlockModalProp
               styles.quoteBox,
               {
                 backgroundColor: colors.bgSurface,
-                borderLeftColor: '#D4A853',
+                borderLeftColor: colors.goldFoil,
               },
             ]}
           >
@@ -229,15 +231,14 @@ const styles = StyleSheet.create({
   },
   secretPillText: {
     fontSize: 12.5,
-    color: '#F0CB75',
     letterSpacing: 0.4,
   },
   portraitFrame: {
     width: 176,
     height: 176,
     borderRadius: 32,
+    borderCurve: 'continuous',
     borderWidth: 2.5,
-    borderColor: '#D4A853',
     overflow: 'hidden',
     marginBottom: 16,
   },

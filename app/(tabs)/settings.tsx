@@ -433,7 +433,7 @@ export default function SettingsScreen() {
                       void updatePreferences({ clipboardAutoDetect: value })
                     }
                     trackColor={{ false: colors.borderStrong, true: colors.accent }}
-                    thumbColor="#FFFFFF"
+                    thumbColor={colors.switchThumb}
                   />
                 </View>
 
@@ -472,7 +472,7 @@ export default function SettingsScreen() {
                   void updatePreferences({ companionsEnabled: value });
                 }}
                 trackColor={{ false: colors.borderStrong, true: colors.accent }}
-                thumbColor="#FFFFFF"
+                thumbColor={colors.switchThumb}
               />
             </View>
 

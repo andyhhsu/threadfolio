@@ -7,6 +7,8 @@ export interface EditorialColors {
   bgSurface: string;
   bgElevated: string;
   bgToast: string;
+  toastText: string;
+  toastAction: string;
   borderSubtle: string;
   borderStrong: string;
   textPrimary: string;
@@ -21,6 +23,14 @@ export interface EditorialColors {
   sageSoft: string;
   danger: string;
   dangerSoft: string;
+  goldFoil: string;
+  goldFoilText: string;
+  goldFoilBorder: string;
+  pine: string;
+  pineSoft: string;
+  pineBorder: string;
+  pineText: string;
+  switchThumb: string;
   overlay: string;
   shadowColor: string;
 }
@@ -31,6 +41,8 @@ export const LIGHT_COLORS: EditorialColors = {
   bgSurface: '#F2ECE1',
   bgElevated: '#FFFDF9',
   bgToast: '#24201C',
+  toastText: '#FAF7F2',
+  toastAction: '#F0A28A',
   borderSubtle: '#E8DFD1',
   borderStrong: '#D6C9B6',
   textPrimary: '#1F1D1A',
@@ -45,6 +57,14 @@ export const LIGHT_COLORS: EditorialColors = {
   sageSoft: '#E7EFE8',
   danger: '#B8423B',
   dangerSoft: '#F9E6E5',
+  goldFoil: '#D4A853',
+  goldFoilText: '#B88326',
+  goldFoilBorder: '#EAD9B5',
+  pine: '#2E593F',
+  pineSoft: '#EAF3EC',
+  pineBorder: '#B7D4C0',
+  pineText: '#244A34',
+  switchThumb: '#FFFDF9',
   overlay: 'rgba(26, 22, 18, 0.42)',
   shadowColor: '#2A2118',
 };
@@ -55,6 +75,8 @@ export const DARK_COLORS: EditorialColors = {
   bgSurface: '#2B2723',
   bgElevated: '#282420',
   bgToast: '#F4EFE6',
+  toastText: '#161412',
+  toastAction: '#C45D3E',
   borderSubtle: '#35302B',
   borderStrong: '#4A433B',
   textPrimary: '#F4EFE6',
@@ -69,6 +91,14 @@ export const DARK_COLORS: EditorialColors = {
   sageSoft: '#223124',
   danger: '#E06B64',
   dangerSoft: '#3A2220',
+  goldFoil: '#E0B866',
+  goldFoilText: '#F0CB75',
+  goldFoilBorder: '#4A3C22',
+  pine: '#2A563C',
+  pineSoft: '#1E3327',
+  pineBorder: '#3B664C',
+  pineText: '#9ED1AF',
+  switchThumb: '#F4EFE6',
   overlay: 'rgba(11, 10, 9, 0.66)',
   shadowColor: '#0B0A09',
 };

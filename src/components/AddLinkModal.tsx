@@ -6,6 +6,7 @@ import {
   Modal,
   Platform,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -92,6 +93,11 @@ export function AddLinkModal({
           onPress={onClose}
         />
 
+        <ScrollView
+          keyboardShouldPersistTaps="handled"
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={styles.scrollCenter}
+        >
         <View
           style={[
             styles.card,
@@ -99,6 +105,7 @@ export function AddLinkModal({
               backgroundColor: colors.bgCanvas,
               borderColor: colors.borderSubtle,
               borderRadius: radii.xl,
+              borderCurve: 'continuous',
             },
           ]}
         >
@@ -331,6 +338,7 @@ export function AddLinkModal({
             </View>
           ) : null}
         </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </Modal>
   );
@@ -340,7 +348,12 @@ const styles = StyleSheet.create({
   root: {
     flex: 1,
     justifyContent: 'center',
+  },
+  scrollCenter: {
+    flexGrow: 1,
+    justifyContent: 'center',
     paddingHorizontal: 20,
+    paddingVertical: 24,
   },
   backdrop: {
     position: 'absolute',

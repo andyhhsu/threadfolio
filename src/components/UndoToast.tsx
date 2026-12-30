@@ -1,6 +1,6 @@
 import React, { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOutDown, ReduceMotion } from 'react-native-reanimated';
 import type { UndoToastState } from '@/src/store/useAppStore';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
 
@@ -11,7 +11,7 @@ interface UndoToastProps {
 }
 
 export function UndoToast({ toast, onDismiss, bottomOffset = 20 }: UndoToastProps) {
-  const { isDark, colors, fonts, radii, floatingShadow } = useEditorialTheme();
+  const { colors, fonts, radii, floatingShadow } = useEditorialTheme();
 
   useEffect(() => {
     if (!toast) return;
@@ -21,13 +21,10 @@ export function UndoToast({ toast, onDismiss, bottomOffset = 20 }: UndoToastProp
 
   if (!toast) return null;
 
-  const textColor = isDark ? '#161412' : '#FAF7F2';
-  const actionColor = isDark ? '#C45D3E' : '#F0A28A';
-
   return (
     <Animated.View
-      entering={FadeInDown.duration(200)}
-      exiting={FadeOutDown.duration(180)}
+      entering={FadeInDown.duration(200).reduceMotion(ReduceMotion.System)}
+      exiting={FadeOutDown.duration(180).reduceMotion(ReduceMotion.System)}
       style={[
         styles.wrapper,
         { bottom: bottomOffset },
@@ -48,7 +45,7 @@ export function UndoToast({ toast, onDismiss, bottomOffset = 20 }: UndoToastProp
           numberOfLines={1}
           style={[
             styles.message,
-            { color: textColor, fontFamily: fonts.sansMedium },
+            { color: colors.toastText, fontFamily: fonts.sansMedium },
           ]}
         >
           {toast.message}
@@ -65,7 +62,7 @@ export function UndoToast({ toast, onDismiss, bottomOffset = 20 }: UndoToastProp
             <Text
               style={[
                 styles.action,
-                { color: actionColor, fontFamily: fonts.sansBold, fontWeight: '700' },
+                { color: colors.toastAction, fontFamily: fonts.sansBold, fontWeight: '700' },
               ]}
             >
               {toast.actionLabel}

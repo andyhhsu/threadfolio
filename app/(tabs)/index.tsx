@@ -14,8 +14,6 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   FlatList,
   type LayoutChangeEvent,
-  type NativeScrollEvent,
-  type NativeSyntheticEvent,
   Platform,
   Pressable,
   RefreshControl,
@@ -28,12 +26,17 @@ import {
 import Animated, {
   Extrapolation,
   interpolate,
+  ReduceMotion,
+  useAnimatedReaction,
+  useAnimatedScrollHandler,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSequence,
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { AddLinkModal } from '@/src/components/AddLinkModal';
 import { ClipboardBanner } from '@/src/components/ClipboardBanner';
@@ -94,7 +97,7 @@ export default function FeedScreen() {
   const logoTapCountRef = useRef(0);
   const logoTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [headerCollapsed, setHeaderCollapsed] = useState(false);
-  const headerCollapsedRef = useRef(false);
+  const reducedMotion = useReducedMotion();
   const scrollY = useSharedValue(0);
   const stampTapScale = useSharedValue(1);
   const tabLayoutsRef = useRef<Partial<Record<FeedTab, { x: number; width: number }>>>({});
@@ -166,10 +169,12 @@ export default function FeedScreen() {
   const seedSamplePosts = useAppStore((s) => s.seedSamplePosts);
 
   const handleTapBrandLogo = useCallback(() => {
-    stampTapScale.value = withSequence(
-      withTiming(0.86, { duration: 75 }),
-      withSpring(1, { damping: 14, stiffness: 280 })
-    );
+    if (!reducedMotion) {
+      stampTapScale.value = withSequence(
+        withTiming(0.88, { duration: 75 }),
+        withSpring(1, { duration: 280, dampingRatio: 0.85, reduceMotion: ReduceMotion.System })
+      );
+    }
 
     // Threads-style single tap to smooth-scroll back to the top when scrolled down
     if (scrollY.value > 14) {
@@ -214,6 +219,7 @@ export default function FeedScreen() {
     }, 2200);
   }, [
     companionsEnabled,
+    reducedMotion,
     scrollY,
     showToast,
     stampTapScale,
@@ -221,57 +227,68 @@ export default function FeedScreen() {
     updatePreferences,
   ]);
 
-  const handleFeedScroll = useCallback(
-    (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-      const y = Math.max(0, e.nativeEvent.contentOffset.y);
-      scrollY.value = y;
-      const collapsed = y > 52;
-      if (collapsed !== headerCollapsedRef.current) {
-        headerCollapsedRef.current = collapsed;
-        setHeaderCollapsed(collapsed);
-      }
+  const handleFeedScroll = useAnimatedScrollHandler({
+    onScroll: (event) => {
+      scrollY.value = Math.max(0, event.contentOffset.y);
     },
-    [scrollY]
+  });
+
+  useAnimatedReaction(
+    () => scrollY.value > 52,
+    (collapsed, prev) => {
+      if (collapsed !== prev) {
+        scheduleOnRN(setHeaderCollapsed, collapsed);
+      }
+    }
   );
 
   // Sync sliding ink underline position whenever activeTab or tab counts change
   useEffect(() => {
     const layout = tabLayoutsRef.current[activeTab];
     if (!layout) return;
-    if (!hasMeasuredActiveTab) {
+    if (!hasMeasuredActiveTab || reducedMotion) {
       inkLineX.value = layout.x;
       inkLineWidth.value = layout.width;
-      setHasMeasuredActiveTab(true);
+      if (!hasMeasuredActiveTab) setHasMeasuredActiveTab(true);
     } else {
-      inkLineX.value = withSpring(layout.x, { damping: 22, stiffness: 280, mass: 0.8 });
-      inkLineWidth.value = withSpring(layout.width, { damping: 22, stiffness: 280, mass: 0.8 });
+      inkLineX.value = withSpring(layout.x, {
+        duration: 280,
+        dampingRatio: 0.92,
+        reduceMotion: ReduceMotion.System,
+      });
+      inkLineWidth.value = withSpring(layout.width, {
+        duration: 280,
+        dampingRatio: 0.92,
+        reduceMotion: ReduceMotion.System,
+      });
     }
-  }, [activeTab, counts, hasMeasuredActiveTab, inkLineWidth, inkLineX]);
+  }, [activeTab, counts, hasMeasuredActiveTab, inkLineWidth, inkLineX, reducedMotion]);
 
   const handleTabLayout = useCallback(
     (tabKey: FeedTab, event: LayoutChangeEvent) => {
       const { x, width } = event.nativeEvent.layout;
       tabLayoutsRef.current[tabKey] = { x, width };
       if (tabKey === activeTab) {
-        if (!hasMeasuredActiveTab) {
+        if (!hasMeasuredActiveTab || reducedMotion) {
           inkLineX.value = x;
           inkLineWidth.value = width;
-          setHasMeasuredActiveTab(true);
+          if (!hasMeasuredActiveTab) setHasMeasuredActiveTab(true);
         } else {
-          inkLineX.value = withSpring(x, { damping: 22, stiffness: 280, mass: 0.8 });
-          inkLineWidth.value = withSpring(width, { damping: 22, stiffness: 280, mass: 0.8 });
+          inkLineX.value = withSpring(x, {
+            duration: 280,
+            dampingRatio: 0.92,
+            reduceMotion: ReduceMotion.System,
+          });
+          inkLineWidth.value = withSpring(width, {
+            duration: 280,
+            dampingRatio: 0.92,
+            reduceMotion: ReduceMotion.System,
+          });
         }
       }
     },
-    [activeTab, hasMeasuredActiveTab, inkLineWidth, inkLineX]
+    [activeTab, hasMeasuredActiveTab, inkLineWidth, inkLineX, reducedMotion]
   );
-
-  const headerBarAnimatedStyle = useAnimatedStyle(() => {
-    const collapseT = interpolate(scrollY.value, [12, 74], [0, 1], Extrapolation.CLAMP);
-    return {
-      height: interpolate(collapseT, [0, 1], [48, 40], Extrapolation.CLAMP),
-    };
-  });
 
   const headerHairlineStyle = useAnimatedStyle(() => ({
     opacity: interpolate(scrollY.value, [6, 24], [0, 1], Extrapolation.CLAMP),
@@ -281,7 +298,7 @@ export default function FeedScreen() {
     const collapseT = interpolate(scrollY.value, [12, 74], [0, 1], Extrapolation.CLAMP);
     return {
       opacity: 1 - collapseT,
-      transform: [{ translateX: -collapseT * 10 }],
+      transform: [{ translateX: reducedMotion ? 0 : -collapseT * 8 }],
     };
   });
 
@@ -289,13 +306,15 @@ export default function FeedScreen() {
     const collapseT = interpolate(scrollY.value, [12, 74], [0, 1], Extrapolation.CLAMP);
     return {
       opacity: 1 - collapseT,
-      transform: [{ translateX: collapseT * 10 }],
+      transform: [{ translateX: reducedMotion ? 0 : collapseT * 8 }],
     };
   });
 
   const centerStampAnimatedStyle = useAnimatedStyle(() => {
     const collapseT = interpolate(scrollY.value, [12, 74], [0, 1], Extrapolation.CLAMP);
-    const scrollScale = interpolate(collapseT, [0, 1], [1, 0.86], Extrapolation.CLAMP);
+    const scrollScale = reducedMotion
+      ? 1
+      : interpolate(collapseT, [0, 1], [1, 0.88], Extrapolation.CLAMP);
     return {
       transform: [{ scale: scrollScale * stampTapScale.value }],
     };
@@ -689,6 +708,7 @@ export default function FeedScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.filterTrayRow}
         >
           {SORT_OPTIONS.map((opt) => {
@@ -767,6 +787,7 @@ export default function FeedScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.statusTabsRow}
           style={styles.statusTabsScroll}
         >
@@ -864,6 +885,7 @@ export default function FeedScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.tagFilterRow}
         >
           {visibleQuickTags.slice(0, 14).map((tag) => (
@@ -1320,12 +1342,11 @@ export default function FeedScreen() {
       style={[styles.safe, { backgroundColor: colors.bgCanvas }]}
     >
       <View style={styles.innerContainer}>
-        {/* Option 2: Threads-style Fixed Dynamic Collapsing Centered Stamp Header */}
-        <Animated.View
+        {/* Option 2: Threads-style Fixed 44px Centered Stamp Header (zero Yoga height reflow) */}
+        <View
           style={[
             styles.stickyHeader,
             { backgroundColor: colors.bgCanvas },
-            headerBarAnimatedStyle,
           ]}
         >
           {/* Left: Companion Badge (fades out cleanly on scroll) */}
@@ -1398,9 +1419,9 @@ export default function FeedScreen() {
               headerHairlineStyle,
             ]}
           />
-        </Animated.View>
+        </View>
 
-        <FlatList
+        <Animated.FlatList
           ref={feedListRef}
           data={posts}
           keyExtractor={(item) => item.id}
@@ -1409,6 +1430,7 @@ export default function FeedScreen() {
           ListEmptyComponent={emptyState}
           contentContainerStyle={styles.listContent}
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           onScroll={handleFeedScroll}
           scrollEventThrottle={16}
           initialNumToRender={8}
@@ -1579,6 +1601,7 @@ const styles = StyleSheet.create({
     paddingBottom: 2,
   },
   stickyHeader: {
+    height: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -1618,6 +1641,7 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 10,
+    borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
   },
   addCircleBtn: {
@@ -1714,6 +1738,7 @@ const styles = StyleSheet.create({
   },
   statusTabCount: {
     fontSize: 11.5,
+    fontVariant: ['tabular-nums'],
   },
   revisitActionBtn: {
     flexDirection: 'row',
@@ -1742,6 +1767,7 @@ const styles = StyleSheet.create({
   },
   batchStripTitle: {
     fontSize: 13,
+    fontVariant: ['tabular-nums'],
   },
   batchStripActions: {
     flexDirection: 'row',
@@ -1756,6 +1782,7 @@ const styles = StyleSheet.create({
   },
   batchHintLabel: {
     fontSize: 12,
+    fontVariant: ['tabular-nums'],
   },
   batchStartBtn: {
     flexDirection: 'row',

@@ -145,6 +145,7 @@ const styles = StyleSheet.create({
   count: {
     fontSize: 11,
     marginLeft: 1,
+    fontVariant: ['tabular-nums'],
   },
   pressed: {
     opacity: 0.72,

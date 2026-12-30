@@ -12,7 +12,7 @@ import {
   Star,
   Trash2,
 } from 'lucide-react-native';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -24,7 +24,21 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import {
+  Gesture,
+  GestureDetector,
+  GestureHandlerRootView,
+} from 'react-native-gesture-handler';
+import Animated, {
+  Easing,
+  ReduceMotion,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { scheduleOnRN } from 'react-native-worklets';
 import { TagPill } from '@/src/components/TagPill';
 import { openThreadsPost } from '@/src/services/openThreads';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
@@ -76,16 +90,18 @@ export function PostEditSheet({
   const [newTagInput, setNewTagInput] = useState('');
   const [isRefetching, setIsRefetching] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const sheetTranslateY = useSharedValue(0);
 
   useEffect(() => {
     if (!post) return;
+    sheetTranslateY.value = 0;
     const cleaned = sanitizePostText(post.contentText);
     setNoteDraft(post.note);
     setContentDraft(cleaned);
     setEditingExcerpt(cleaned.length === 0);
     setNewTagInput('');
     setConfirmingDelete(false);
-  }, [post?.id]);
+  }, [post?.id, sheetTranslateY]);
 
   // Keep draft synced when a background or manual metadata refetch populates contentText
   useEffect(() => {
@@ -95,6 +111,63 @@ export function PostEditSheet({
       setContentDraft(cleaned);
     }
   }, [post?.contentText]);
+
+  const handleSaveAndClose = useCallback(async () => {
+    if (!post) return;
+    if (noteDraft !== post.note) {
+      await onSaveNote(post.id, noteDraft);
+    }
+    if (editingExcerpt && contentDraft !== post.contentText) {
+      await onSaveContent(post.id, contentDraft);
+    }
+    onClose();
+  }, [contentDraft, editingExcerpt, noteDraft, onClose, onSaveContent, onSaveNote, post]);
+
+  const handleDragDismiss = useCallback(() => {
+    triggerLightHaptic();
+    void handleSaveAndClose();
+  }, [handleSaveAndClose]);
+
+  const sheetDragGesture = useMemo(
+    () =>
+      Gesture.Pan()
+        .enabled(Platform.OS !== 'web')
+        .activeOffsetY([8, 8])
+        .failOffsetX([-20, 20])
+        .onUpdate((event) => {
+          const y = event.translationY;
+          sheetTranslateY.value = y >= 0 ? y : y * 0.14;
+        })
+        .onEnd((event) => {
+          const y = sheetTranslateY.value;
+          const vy = event.velocityY;
+          if (y > 96 || (y > 28 && vy > 650)) {
+            sheetTranslateY.value = withTiming(
+              420,
+              {
+                duration: 180,
+                easing: Easing.bezier(0.23, 1, 0.32, 1),
+                reduceMotion: ReduceMotion.System,
+              },
+              () => {
+                scheduleOnRN(handleDragDismiss);
+              }
+            );
+          } else {
+            sheetTranslateY.value = withSpring(0, {
+              duration: 280,
+              dampingRatio: 0.88,
+              velocity: vy,
+              reduceMotion: ReduceMotion.System,
+            });
+          }
+        }),
+    [handleDragDismiss, sheetTranslateY]
+  );
+
+  const sheetAnimatedStyle = useAnimatedStyle(() => ({
+    transform: [{ translateY: sheetTranslateY.value }],
+  }));
 
   if (!post) return null;
 
@@ -109,16 +182,6 @@ export function PostEditSheet({
     if (!cleaned) return;
     await onCreateAndAttachTag(post.id, cleaned);
     setNewTagInput('');
-  };
-
-  const handleSaveAndClose = async () => {
-    if (noteDraft !== post.note) {
-      await onSaveNote(post.id, noteDraft);
-    }
-    if (editingExcerpt && contentDraft !== post.contentText) {
-      await onSaveContent(post.id, contentDraft);
-    }
-    onClose();
   };
 
   const handleCopy = async () => {
@@ -182,6 +245,7 @@ export function PostEditSheet({
       animationType="slide"
       onRequestClose={() => void handleSaveAndClose()}
     >
+      <GestureHandlerRootView style={styles.modalRoot}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         style={styles.modalRoot}
@@ -191,64 +255,74 @@ export function PostEditSheet({
           onPress={() => void handleSaveAndClose()}
         />
 
-        <View
+        <Animated.View
           style={[
             styles.sheet,
+            sheetAnimatedStyle,
             {
               backgroundColor: colors.bgCanvas,
               borderColor: colors.borderSubtle,
               borderTopLeftRadius: radii.xl,
               borderTopRightRadius: radii.xl,
+              borderCurve: 'continuous',
               paddingBottom: Math.max(insets.bottom, 18) + 8,
             },
           ]}
         >
-          {/* Handle & Title */}
-          <View style={styles.handleWrap}>
-            <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
-          </View>
+          {/* Draggable Handle & Title Area (swipe down to save & dismiss without fighting ScrollView) */}
+          <GestureDetector gesture={sheetDragGesture}>
+            <View>
+              <View style={styles.handleWrap}>
+                <View style={[styles.handle, { backgroundColor: colors.borderStrong }]} />
+              </View>
 
-          <View style={styles.sheetHeader}>
-            <View style={{ flex: 1 }}>
-              <Text
-                style={[
-                  styles.sheetTitle,
-                  { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
-                ]}
-              >
-                整理貼文
-              </Text>
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.sheetSub,
-                  { color: colors.textMuted, fontFamily: fonts.sansRegular },
-                ]}
-              >
-                {(() => {
-                  const cleanName = cleanAuthorDisplayName(post.authorName, post.authorHandle);
-                  return cleanName ? `${cleanName} · @${post.authorHandle}` : `@${post.authorHandle}`;
-                })()}
-              </Text>
+              <View style={styles.sheetHeader}>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[
+                      styles.sheetTitle,
+                      { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
+                    ]}
+                  >
+                    整理貼文
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.sheetSub,
+                      { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                    ]}
+                  >
+                    {(() => {
+                      const cleanName = cleanAuthorDisplayName(post.authorName, post.authorHandle);
+                      return cleanName ? `${cleanName} · @${post.authorHandle}` : `@${post.authorHandle}`;
+                    })()}
+                  </Text>
+                </View>
+
+                <Pressable
+                  onPress={() => void handleSaveAndClose()}
+                  style={({ pressed }) => [
+                    styles.doneBtn,
+                    {
+                      backgroundColor: colors.accent,
+                      borderRadius: radii.pill,
+                      opacity: pressed ? 0.84 : 1,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.doneBtnText,
+                      { color: colors.textOnAccent, fontFamily: fonts.sansMedium },
+                    ]}
+                  >
+                    完成
+                  </Text>
+                </Pressable>
+              </View>
             </View>
-
-            <Pressable
-              onPress={() => void handleSaveAndClose()}
-              style={[
-                styles.doneBtn,
-                { backgroundColor: colors.accent, borderRadius: radii.pill },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.doneBtnText,
-                  { color: colors.textOnAccent, fontFamily: fonts.sansMedium },
-                ]}
-              >
-                完成
-              </Text>
-            </Pressable>
-          </View>
+          </GestureDetector>
 
           <ScrollView
             showsVerticalScrollIndicator={false}
@@ -590,12 +664,12 @@ export function PostEditSheet({
                 },
               ]}
             >
-              <Trash2 size={15} color={confirmingDelete ? '#FFFFFF' : colors.danger} />
+              <Trash2 size={15} color={confirmingDelete ? colors.textOnAccent : colors.danger} />
               <Text
                 style={[
                   styles.deleteText,
                   {
-                    color: confirmingDelete ? '#FFFFFF' : colors.danger,
+                    color: confirmingDelete ? colors.textOnAccent : colors.danger,
                     fontFamily: confirmingDelete ? fonts.sansBold : fonts.sansMedium,
                   },
                 ]}
@@ -604,8 +678,9 @@ export function PostEditSheet({
               </Text>
             </Pressable>
           </ScrollView>
-        </View>
+        </Animated.View>
       </KeyboardAvoidingView>
+      </GestureHandlerRootView>
     </Modal>
   );
 }

@@ -310,6 +310,7 @@ export default function ExploreScreen() {
 
         <ScrollView
           showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
           contentContainerStyle={styles.scrollContent}
         >
           {section === 'tags' ? (
@@ -807,6 +808,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     borderWidth: 1,
     borderBottomWidth: 2,
+    borderCurve: 'continuous',
   },
   ledgerCell: {
     flex: 1,
@@ -816,6 +818,7 @@ const styles = StyleSheet.create({
   },
   ledgerNum: {
     fontSize: 18,
+    fontVariant: ['tabular-nums'],
   },
   ledgerLabel: {
     fontSize: 11,
@@ -838,6 +841,7 @@ const styles = StyleSheet.create({
   segmentActive: {},
   segmentText: {
     fontSize: 13.5,
+    fontVariant: ['tabular-nums'],
   },
   scrollContent: {
     paddingHorizontal: 16,

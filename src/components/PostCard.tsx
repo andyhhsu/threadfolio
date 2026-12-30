@@ -17,6 +17,7 @@ import Animated, {
   Easing,
   Extrapolation,
   interpolate,
+  ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
   withRepeat,
@@ -34,6 +35,7 @@ import {
   cleanAuthorDisplayName,
   getAuthorMonogram,
 } from '@/src/utils/authorDisplay';
+import { triggerSelectionHaptic } from '@/src/utils/haptics';
 import { sanitizePostText } from '@/src/utils/postText';
 
 interface PostCardProps {
@@ -54,7 +56,9 @@ interface PostCardProps {
 }
 
 const SWIPE_THRESHOLD = 78;
-const MAX_SWIPE = 112;
+const SWIPE_FLICK_MIN_DIST = 36;
+const SWIPE_FLICK_VELOCITY = 550;
+const SWIPE_OVERSHOOT_MAX = 44;
 const autoRetriedThumbPostIds = new Set<string>();
 
 function PendingPreviewSkeleton() {
@@ -182,6 +186,7 @@ export const PostCard = React.memo(function PostCard({
   }, [post.thumbnailUrl]);
 
   const translateX = useSharedValue(0);
+  const crossedThreshold = useSharedValue(false);
   const starScale = useSharedValue(1);
   const ribbonDrop = useSharedValue(post.isStarred ? 0 : -22);
   const prevStarredRef = React.useRef(post.isStarred);
@@ -189,23 +194,43 @@ export const PostCard = React.memo(function PostCard({
   useEffect(() => {
     setExpanded(false);
     translateX.value = 0;
-  }, [post.id, translateX]);
+    crossedThreshold.value = false;
+  }, [crossedThreshold, post.id, translateX]);
 
   useEffect(() => {
     if (post.isStarred !== prevStarredRef.current) {
       prevStarredRef.current = post.isStarred;
       if (post.isStarred) {
         ribbonDrop.value = -22;
-        ribbonDrop.value = withSpring(0, { damping: 14, stiffness: 240 });
+        ribbonDrop.value = withSpring(0, {
+          duration: 320,
+          dampingRatio: 0.82,
+          reduceMotion: ReduceMotion.System,
+        });
         starScale.value = withSequence(
-          withSpring(1.32, { damping: 10, stiffness: 360 }),
-          withSpring(1, { damping: 14, stiffness: 260 })
+          withSpring(1.28, {
+            duration: 180,
+            dampingRatio: 0.72,
+            reduceMotion: ReduceMotion.System,
+          }),
+          withSpring(1, {
+            duration: 240,
+            dampingRatio: 0.88,
+            reduceMotion: ReduceMotion.System,
+          })
         );
       } else {
-        ribbonDrop.value = withTiming(-22, { duration: 140 });
+        ribbonDrop.value = withTiming(-22, {
+          duration: 140,
+          reduceMotion: ReduceMotion.System,
+        });
         starScale.value = withSequence(
-          withTiming(0.84, { duration: 80 }),
-          withSpring(1, { damping: 14, stiffness: 260 })
+          withTiming(0.86, { duration: 80, reduceMotion: ReduceMotion.System }),
+          withSpring(1, {
+            duration: 240,
+            dampingRatio: 0.88,
+            reduceMotion: ReduceMotion.System,
+          })
         );
       }
     } else {
@@ -235,17 +260,56 @@ export const PostCard = React.memo(function PostCard({
         .enabled(Platform.OS !== 'web' && !selectionMode)
         .activeOffsetX([-18, 18])
         .failOffsetY([-12, 12])
-        .onUpdate((event) => {
-          const clamped = Math.max(-MAX_SWIPE, Math.min(MAX_SWIPE, event.translationX));
-          translateX.value = clamped;
+        .onBegin(() => {
+          crossedThreshold.value = false;
         })
-        .onEnd(() => {
-          if (translateX.value >= SWIPE_THRESHOLD) {
+        .onUpdate((event) => {
+          const rawX = event.translationX;
+          const absX = Math.abs(rawX);
+          const sign = rawX < 0 ? -1 : 1;
+          // Linear travel up to threshold, soft rubber-band resistance beyond it
+          const resisted =
+            absX <= SWIPE_THRESHOLD
+              ? rawX
+              : sign *
+                (SWIPE_THRESHOLD +
+                  Math.min(SWIPE_OVERSHOOT_MAX, (absX - SWIPE_THRESHOLD) * 0.28));
+          translateX.value = resisted;
+
+          // Single tactile detent haptic the exact frame finger crosses threshold
+          const isOver = absX >= SWIPE_THRESHOLD;
+          if (isOver && !crossedThreshold.value) {
+            crossedThreshold.value = true;
+            scheduleOnRN(triggerSelectionHaptic);
+          } else if (!isOver && crossedThreshold.value) {
+            crossedThreshold.value = false;
+          }
+        })
+        .onEnd((event) => {
+          const x = translateX.value;
+          const vx = event.velocityX;
+          const triggeredRight =
+            x >= SWIPE_THRESHOLD ||
+            (x >= SWIPE_FLICK_MIN_DIST && vx >= SWIPE_FLICK_VELOCITY);
+          const triggeredLeft =
+            x <= -SWIPE_THRESHOLD ||
+            (x <= -SWIPE_FLICK_MIN_DIST && vx <= -SWIPE_FLICK_VELOCITY);
+
+          if (triggeredRight) {
             scheduleOnRN(handleRightTrigger);
-          } else if (translateX.value <= -SWIPE_THRESHOLD) {
+          } else if (triggeredLeft) {
             scheduleOnRN(handleLeftTrigger);
           }
-          translateX.value = withSpring(0, { damping: 18, stiffness: 220 });
+          crossedThreshold.value = false;
+          translateX.value = withSpring(0, {
+            duration: 320,
+            dampingRatio: 0.85,
+            velocity: vx,
+            reduceMotion: ReduceMotion.System,
+          });
+        })
+        .onFinalize(() => {
+          crossedThreshold.value = false;
         }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [post.id, post.isStarred, post.status, selectionMode]
@@ -301,6 +365,7 @@ export const PostCard = React.memo(function PostCard({
           onLongPressCard(post);
         }}
         delayLongPress={280}
+        pressRetentionOffset={16}
         accessibilityRole={selectionMode ? 'checkbox' : 'button'}
         accessibilityState={selectionMode ? { checked: isSelected } : undefined}
         accessibilityLabel={
@@ -836,6 +901,7 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
     borderWidth: 1,
     borderBottomWidth: 1.5,
+    borderCurve: 'continuous',
     gap: 12,
     position: 'relative',
     overflow: 'hidden',
@@ -969,6 +1035,7 @@ const styles = StyleSheet.create({
   thumbWrap: {
     overflow: 'hidden',
     borderWidth: 1,
+    borderCurve: 'continuous',
     width: '100%',
     aspectRatio: 16 / 9,
     maxHeight: 196,

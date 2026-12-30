@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useMemo } from 'react';
-import { Platform, useColorScheme, type ViewStyle } from 'react-native';
+import { useColorScheme, type ViewStyle } from 'react-native';
 import {
   DARK_COLORS,
   FONTS,
@@ -41,35 +41,18 @@ export function EditorialThemeProvider({ preference, children }: Props) {
 
     const colors = isDark ? DARK_COLORS : LIGHT_COLORS;
 
-    const cardShadow: ViewStyle =
-      Platform.OS === 'web'
-        ? ({
-            boxShadow: isDark
-              ? '0 6px 20px rgba(11, 10, 9, 0.36)'
-              : '0 4px 18px rgba(42, 33, 24, 0.048)',
-          } as unknown as ViewStyle)
-        : {
-            shadowColor: colors.shadowColor,
-            shadowOffset: { width: 0, height: 3 },
-            shadowOpacity: isDark ? 0.26 : 0.055,
-            shadowRadius: 14,
-            elevation: isDark ? 3 : 2,
-          };
+    // Unified CSS boxShadow (supported natively in RN 0.88 / Expo SDK 58 on Android, iOS & Web)
+    const cardShadow: ViewStyle = {
+      boxShadow: isDark
+        ? '0 6px 20px rgba(11, 10, 9, 0.36)'
+        : '0 4px 18px rgba(42, 33, 24, 0.055)',
+    };
 
-    const floatingShadow: ViewStyle =
-      Platform.OS === 'web'
-        ? ({
-            boxShadow: isDark
-              ? '0 12px 32px rgba(11, 10, 9, 0.56)'
-              : '0 12px 30px rgba(42, 33, 24, 0.16)',
-          } as unknown as ViewStyle)
-        : {
-            shadowColor: colors.shadowColor,
-            shadowOffset: { width: 0, height: 8 },
-            shadowOpacity: isDark ? 0.45 : 0.16,
-            shadowRadius: 20,
-            elevation: 8,
-          };
+    const floatingShadow: ViewStyle = {
+      boxShadow: isDark
+        ? '0 12px 32px rgba(11, 10, 9, 0.56)'
+        : '0 12px 30px rgba(42, 33, 24, 0.16)',
+    };
 
     return {
       isDark,
