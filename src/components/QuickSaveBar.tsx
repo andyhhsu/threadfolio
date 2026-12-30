@@ -154,7 +154,7 @@ export function QuickSaveBar({
                   { color: colors.textMuted, fontFamily: fonts.sansRegular },
                 ]}
               >
-                @{post.authorHandle} · {hasTagged ? '收納完成，即將收起' : '輕點標籤即自動歸入書庫'}
+                @{post.authorHandle} · {hasTagged ? '已歸檔' : '點一下標籤自動歸檔'}
               </Text>
             </View>
           </View>

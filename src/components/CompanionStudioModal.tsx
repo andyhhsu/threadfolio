@@ -153,7 +153,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 { color: colors.textMuted, fontFamily: fonts.sansRegular },
               ]}
             >
-              已收編 {ownedCount} / {totalCount} · 收納與寫筆記皆可集箋
+              已收集 {ownedCount} / {totalCount} · 收文與寫筆記皆可集紙箋
             </Text>
           </View>
           <Pressable
@@ -283,7 +283,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 { label: '貼標歸檔', pts: REWARD_POINTS.tag_archive },
                 { label: '寫下筆記', pts: REWARD_POINTS.write_note },
                 { label: '翻閱舊藏', pts: REWARD_POINTS.revisit_old },
-                { label: '理淨待整理', pts: REWARD_POINTS.clear_inbox },
+                { label: '清空待整理', pts: REWARD_POINTS.clear_inbox },
               ].map((item) => (
                 <View
                   key={item.label}
@@ -324,7 +324,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                 { color: colors.textMuted, fontFamily: fonts.sansRegular },
               ]}
             >
-              輕點夥伴聽箋語或切換散步
+              點一下夥伴看小語或切換散步
             </Text>
           </View>
 
@@ -729,8 +729,8 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                     { color: colors.textMuted, fontFamily: fonts.sansRegular },
                   ]}
                 >
-                  已解鎖箋語 {detailQuotes.length} / 4
-                  {detailQuotes.length > 1 ? ' · 輕點換一句' : ''}
+                  已解鎖小語 {detailQuotes.length} / 4
+                  {detailQuotes.length > 1 ? ' · 點一下換一句' : ''}
                 </Text>
               </Pressable>
 
@@ -806,7 +806,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                         { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
                       ]}
                     >
-                      曬圖卡
+                      分享圖卡
                     </Text>
                   </Pressable>
                 ) : null}
@@ -894,7 +894,7 @@ export const CompanionStudioModal: React.FC<CompanionStudioModalProps> = ({
                   {revealOutcome.isNew
                     ? '初次相遇'
                     : revealOutcome.leveledUp
-                      ? '親密度升星 · 解鎖新箋語'
+                      ? '親密度提升 · 解鎖新小語'
                       : `再度重逢（第 ${revealOutcome.newCount} 次）`}
                 </Text>
               </View>

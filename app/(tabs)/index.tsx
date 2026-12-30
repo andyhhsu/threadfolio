@@ -339,7 +339,7 @@ export default function FeedScreen() {
     async (excludeId?: string | null) => {
       const picked = await pickRandomRevisitPost(excludeId);
       if (!picked) {
-        showToast({ message: '書庫尚無藏文，收入第一篇好文即可翻舊藏' });
+        showToast({ message: '還沒有收藏貼文，先存一篇就能翻舊藏' });
         return;
       }
       triggerSelectionHaptic();
@@ -1030,8 +1030,8 @@ export default function FeedScreen() {
             ]}
           >
             {Platform.OS === 'web'
-              ? '輕點讀原文 · 右上精選／歸檔 · 快捷鍵 / 搜尋、N 新增、R 翻舊藏'
-              : '輕點讀原文 · 右滑別上精選書籤 · 左滑歸入書庫 · 長按寫筆記'}
+              ? '點卡片開原文 · 右上精選／歸檔 · 快捷鍵 / 搜尋、N 新增、R 翻舊藏'
+              : '點卡片開原文 · 右滑精選 · 左滑歸檔 · 長按整理筆記'}
           </Text>
           <Pressable
             onPress={() => void updatePreferences({ hasDismissedGestureHint: true })}
@@ -1091,13 +1091,13 @@ export default function FeedScreen() {
         ]}
       >
         {hasActiveFilters
-          ? '未尋獲相符的紙箋'
+          ? '找不到相符的貼文'
           : activeTab === 'inbox' && counts.all > 0
-            ? '書桌已理淨'
+            ? '待整理已清空'
             : activeTab === 'starred'
-              ? '尚無精選藏文'
+              ? '還沒有精選貼文'
               : activeTab === 'archived'
-                ? '書庫尚無歸檔'
+                ? '還沒有歸檔貼文'
                 : '留住滑過的第一篇好文'}
       </Text>
 
@@ -1127,34 +1127,34 @@ export default function FeedScreen() {
                   {
                     step: '壹',
                     title: '貼上 Threads 貼文連結',
-                    desc: '點右上「＋ 收連結」自動讀入公開圖文，或使用書籤工具列秒收',
+                    desc: '點右上角「＋」自動讀入公開圖文，或用書籤工具快速收文',
                   },
                   {
                     step: '貳',
                     title: '貼標歸檔與寫筆記',
-                    desc: '支援內文、個人筆記、@創作者與 #標籤即打即搜',
+                    desc: '支援內文、個人筆記、@創作者與 #標籤快速搜尋',
                   },
                   {
                     step: '叁',
                     title: '集紙箋，摺出書桌夥伴',
-                    desc: '收納與寫筆記皆可集箋，解鎖 15 款手工和紙小動物',
+                    desc: '收文與寫筆記都能集紙箋，解鎖 15 款紙藝小夥伴',
                   },
                 ]
               : [
                   {
                     step: '壹',
                     title: '在 Threads 點分享選「脆箋」',
-                    desc: '免登入帳號，好文直接安靜收進本機書庫',
+                    desc: '免登入帳號，直接收進手機本機',
                   },
                   {
                     step: '貳',
-                    title: '點一下標籤，自動歸入書庫',
-                    desc: '右滑別上陶土紅精選書籤，長按卡片寫下個人筆記',
+                    title: '點一下標籤，自動歸檔',
+                    desc: '右滑加入精選，長按卡片就能寫筆記',
                   },
                   {
                     step: '叁',
                     title: '集紙箋，摺出書桌夥伴',
-                    desc: '收納與寫筆記皆可集箋，解鎖 15 款手工和紙小動物',
+                    desc: '收文與寫筆記都能集紙箋，解鎖 15 款紙藝小夥伴',
                   },
                 ]
             ).map((item, idx) => (
@@ -1216,10 +1216,10 @@ export default function FeedScreen() {
           {hasActiveFilters
             ? '換個關鍵字，或清除目前的篩選條件。'
             : activeTab === 'starred'
-              ? '在喜歡的卡片向右滑或輕點星號，即可別上陶土紅書籤。'
+              ? '在喜歡的貼文向右滑或點星號，就能加入精選。'
               : activeTab === 'archived'
-                ? '為待整理貼文加上任一標籤，或向左滑動卡片即可歸入書庫。'
-                : '待整理信匣已清空，切換至「全部」翻閱既有藏文。'}
+                ? '幫貼文加上標籤，或向左滑就能歸檔。'
+                : '待整理都清空了，點「全部」就能看所有收藏。'}
         </Text>
       )}
 
@@ -1265,7 +1265,7 @@ export default function FeedScreen() {
               onPress={async () => {
                 const added = await seedSamplePosts();
                 if (added > 0) {
-                  showToast({ message: `已放入 ${added} 篇示範藏文` });
+                  showToast({ message: `已載入 ${added} 篇示範貼文` });
                 }
               }}
               style={[
@@ -1306,7 +1306,7 @@ export default function FeedScreen() {
                 { color: colors.textPrimary, fontFamily: fonts.sansMedium },
               ]}
             >
-              瀏覽全部藏文
+              查看全部收藏
             </Text>
           </Pressable>
         ) : null}
@@ -1362,7 +1362,7 @@ export default function FeedScreen() {
             </Pressable>
           </View>
 
-          {/* Right: + 收連結 Pill (fades out cleanly on scroll) */}
+          {/* Right: Minimal Circular + Button (symmetrical with left Companion Badge) */}
           <Animated.View
             style={[styles.stickyHeaderSideRight, headerRightAnimatedStyle]}
             pointerEvents={headerCollapsed ? 'none' : 'auto'}
@@ -1376,24 +1376,16 @@ export default function FeedScreen() {
               accessibilityRole="button"
               accessibilityLabel="新增 Threads 貼文連結"
               style={({ pressed }) => [
-                styles.addPillBtn,
+                styles.addCircleBtn,
                 {
                   backgroundColor: colors.accent,
                   borderRadius: radii.pill,
-                  opacity: pressed ? 0.85 : 1,
-                  transform: [{ scale: pressed ? 0.97 : 1 }],
+                  opacity: pressed ? 0.84 : 1,
+                  transform: [{ scale: pressed ? 0.94 : 1 }],
                 },
               ]}
             >
-              <Plus size={13} color={colors.textOnAccent} strokeWidth={2.6} />
-              <Text
-                style={[
-                  styles.addPillText,
-                  { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
-                ]}
-              >
-                收連結
-              </Text>
+              <Plus size={18} color={colors.textOnAccent} strokeWidth={2.5} />
             </Pressable>
           </Animated.View>
 
@@ -1624,15 +1616,11 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  addPillBtn: {
-    flexDirection: 'row',
+  addCircleBtn: {
+    width: 34,
+    height: 34,
     alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 6.5,
-    gap: 3.5,
-  },
-  addPillText: {
-    fontSize: 12,
+    justifyContent: 'center',
   },
   searchBar: {
     flexDirection: 'row',

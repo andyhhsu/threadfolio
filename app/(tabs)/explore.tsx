@@ -134,7 +134,7 @@ export default function ExploreScreen() {
                   { color: colors.textSecondary, fontFamily: fonts.sansRegular },
                 ]}
               >
-                依主題標籤與創作者翻閱書庫脈絡
+                依標籤與創作者分類瀏覽
               </Text>
             </View>
 
@@ -193,8 +193,8 @@ export default function ExploreScreen() {
           ]}
         >
           {[
-            { label: '總藏文', value: counts.all, accent: false },
-            { label: '紅籤精選', value: counts.starred, accent: true },
+            { label: '全部收藏', value: counts.all, accent: false },
+            { label: '精選', value: counts.starred, accent: true },
             { label: '主題標籤', value: tags.length, accent: false },
             { label: '創作者', value: authors.length, accent: false },
           ].map((stat, idx) => (
@@ -509,7 +509,7 @@ export default function ExploreScreen() {
                   { color: colors.textSecondary, fontFamily: fonts.sansRegular },
                 ]}
               >
-                收藏貼文後，系統將自動為常讀的創作者建立專屬抽屜。
+                收藏貼文後，會自動依創作者幫你分類整理。
               </Text>
             </View>
           ) : (

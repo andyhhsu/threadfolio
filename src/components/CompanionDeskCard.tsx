@@ -43,7 +43,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
   const currentQuote =
     unlockedQuotes.length > 0
       ? unlockedQuotes[quoteIdx % unlockedQuotes.length]
-      : '待整理信匣已清空，點此摺出第一隻紙藝小夥伴。';
+      : '待整理都清空了，點這裡摺出第一隻小夥伴吧。';
 
   const rarityMeta = activeDef ? RARITY_META[activeDef.rarity] : null;
   const intimacy = activeOwned ? getIntimacyInfo(activeOwned.count) : null;
@@ -78,7 +78,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
             { color: colors.sage, fontFamily: fonts.sansBold, fontWeight: '700' },
           ]}
         >
-          書桌已理淨 · 待整理 0 篇
+          待整理已清空
         </Text>
       </View>
 
@@ -254,7 +254,7 @@ export const CompanionDeskCard: React.FC<CompanionDeskCardProps> = ({
               { color: colors.textMuted, fontFamily: fonts.sansMedium },
             ]}
           >
-            瀏覽全部藏文
+            查看全部收藏
           </Text>
           <ChevronRight size={14} color={colors.textMuted} />
         </Pressable>

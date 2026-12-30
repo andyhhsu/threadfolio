@@ -216,7 +216,7 @@ export function PostEditSheet({
                   { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
                 ]}
               >
-                整理紙箋
+                整理貼文
               </Text>
               <Text
                 numberOfLines={1}
@@ -521,7 +521,7 @@ export function PostEditSheet({
                       { color: colors.accent, fontFamily: fonts.sansMedium },
                     ]}
                   >
-                    {isRefetching ? '讀入中…' : '重新擷取'}
+                    {isRefetching ? '擷取中…' : '重新擷取'}
                   </Text>
                 </Pressable>
                 <Pressable
@@ -600,7 +600,7 @@ export function PostEditSheet({
                   },
                 ]}
               >
-                {confirmingDelete ? '再次點擊確認移除' : '自書庫移除此篇'}
+                {confirmingDelete ? '再次點擊確認移除' : '移除這篇收藏'}
               </Text>
             </Pressable>
           </ScrollView>

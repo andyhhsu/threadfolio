@@ -194,7 +194,7 @@ export default function SettingsScreen() {
     const added = await seedSamplePosts();
     triggerSuccessHaptic();
     showToast({
-      message: added > 0 ? `已放入 ${added} 篇示範藏文` : '示範藏文已在書庫中',
+      message: added > 0 ? `已載入 ${added} 篇示範貼文` : '示範貼文已在書庫中',
     });
     if (added > 0) {
       router.navigate('/(tabs)');
@@ -291,7 +291,7 @@ export default function SettingsScreen() {
                 { color: colors.textSecondary, fontFamily: fonts.sansRegular },
               ]}
             >
-              純本機私密保存 · 共收錄 {counts.all} 篇好文、{tags.length} 組標籤
+              資料僅存本機 · 共 {counts.all} 篇收藏、{tags.length} 個標籤
             </Text>
           </View>
 
@@ -462,7 +462,7 @@ export default function SettingsScreen() {
                     { color: colors.textMuted, fontFamily: fonts.sansRegular },
                   ]}
                 >
-                  收納與寫筆記可集紙箋；關閉即為極簡純文字書庫
+                  收文與寫筆記可集紙箋；關閉後為純粹閱讀模式
                 </Text>
               </View>
               <Switch
@@ -598,7 +598,7 @@ export default function SettingsScreen() {
             <ActionRow
               icon={<FileJson size={17} color={colors.accent} />}
               title="匯出 JSON 完整備份"
-              subtitle="保存所有藏文、標籤、筆記與紙藝夥伴進度"
+              subtitle="保存所有收藏、標籤、筆記與小夥伴進度"
               trailing={<Download size={16} color={colors.textMuted} />}
               disabled={busyAction !== null}
               onPress={() => void handleExportJson()}
@@ -606,8 +606,8 @@ export default function SettingsScreen() {
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
             <ActionRow
               icon={<FileText size={17} color={colors.sage} />}
-              title="匯出 Markdown 讀書文稿"
-              subtitle="適合攜入 Obsidian、Notion 等個人知識庫"
+              title="匯出 Markdown 筆記"
+              subtitle="可匯入 Obsidian、Notion 等筆記工具"
               trailing={<Download size={16} color={colors.textMuted} />}
               disabled={busyAction !== null}
               onPress={() => void handleExportMarkdown()}
@@ -625,7 +625,7 @@ export default function SettingsScreen() {
             <ActionRow
               icon={<Eraser size={17} color={colors.textSecondary} />}
               title={busyAction === 'cache' ? '清理快取中…' : '清理圖片快取'}
-              subtitle="釋放已瀏覽貼文縮圖佔用的暫存空間，不影響任何藏文"
+              subtitle="釋放縮圖暫存空間，不會影響已收藏的貼文"
               disabled={busyAction !== null}
               onPress={() => void handleClearImageCache()}
             />
@@ -692,7 +692,7 @@ export default function SettingsScreen() {
             <ActionRow
               icon={<ShieldCheck size={17} color={colors.accent} />}
               title="隱私權政策"
-              subtitle="純本機儲存 · 免登入 · 零廣告"
+              subtitle="資料只留手機 · 免登入 · 無廣告"
               onPress={() => setPrivacyModalOpen(true)}
             />
             <View style={[styles.divider, { backgroundColor: colors.borderSubtle }]} />
@@ -714,7 +714,7 @@ export default function SettingsScreen() {
             <ActionRow
               icon={<Sparkles size={17} color={colors.star} />}
               title="載入示範書庫"
-              subtitle="放入 4 篇精選範例，立即體驗滑動收納與全文搜尋"
+              subtitle="載入 4 篇精選範例，立即體驗滑動整理與搜尋"
               onPress={() => void handleSeedSamples()}
             />
             {__DEV__ ? (
@@ -740,7 +740,7 @@ export default function SettingsScreen() {
               subtitle={
                 confirmClearData
                   ? '此操作無法復原，建議先匯出 JSON 備份'
-                  : '移除裝置上所有藏文、標籤與個人筆記'
+                  : '刪除裝置上所有收藏、標籤與筆記'
               }
               danger={confirmClearData}
               onPress={() => void handleClearAll()}
@@ -766,8 +766,8 @@ export default function SettingsScreen() {
               ]}
             >
               {isWeb
-                ? '複製 Threads 連結後，點主頁右上「＋ 收連結」即可收入書庫。'
-                : '在 Threads 點「分享 → 脆箋」，免切畫面即可收入書庫。'}
+                ? '複製 Threads 連結後，點主頁右上角「＋」即可收進書庫。'
+                : '在 Threads 點「分享 → 脆箋」，就能直接存進來。'}
             </Text>
           </View>
 
@@ -831,7 +831,7 @@ export default function SettingsScreen() {
                   { color: colors.textSecondary, fontFamily: fonts.sansRegular },
                 ]}
               >
-                {`更新日期：2026 年 12 月\n\n1. 資料完全留存於你的裝置\n「脆箋」是一款純本機優先（Local-First）的個人文章整理工具。你收藏的所有 Threads 網址、貼文摘錄、自訂標籤與個人筆記，均僅儲存於你手機本機的 SQLite 資料庫中。我們不會建立使用者帳號，亦不會將你的收藏內容上傳至任何開發者伺服器。\n\n2. 網路連線用途\n本應用僅會在以下兩種情況發起網路連線：\n• 當你主動儲存一則 Threads 連結時，由你的裝置直接讀取該公開網頁的標題與縮圖預覽資訊。\n• 檢查並下載應用程式介面更新（Expo Updates）。\n\n3. 剪貼簿存取說明\n僅在你開啟「自動偵測剪貼簿」開關且主動切換回本應用時，檢查剪貼簿是否包含 Threads 網址；未包含時不會保存或記錄任何剪貼簿內容，你可隨時於設定頁關閉此功能。\n\n4. 備份與資料掌控權\n你隨時可透過設定頁匯出完整的 JSON 或 Markdown 備份檔，或使用「清除本機全部收藏資料」完全刪除本機紀錄。若你的裝置啟用 Android 系統自動備份，資料將依你的 Google 帳號系統設定受 Google 隱私政策保護。\n\n5. 零廣告與零追蹤\n本應用不包含第三方廣告 SDK，亦不追蹤或販售任何個人資訊。`}
+                {`更新日期：2026 年 12 月\n\n1. 資料完全留存於你的裝置\n「脆箋」是一款純本機優先（Local-First）的個人文章整理工具。你收藏的所有 Threads 網址、貼文摘錄、自訂標籤與個人筆記，均僅儲存於你手機本機的 SQLite 資料庫中。我們不會建立使用者帳號，亦不會將你的收藏內容上傳至任何開發者伺服器。\n\n2. 網路連線用途\n本應用僅會在以下兩種情況發起網路連線：\n• 當你主動儲存一則 Threads 連結時，由你的裝置直接讀取該公開網頁的標題與縮圖預覽資訊。\n• 檢查並下載應用程式介面更新（Expo Updates）。\n\n3. 剪貼簿存取說明\n僅在你開啟「偵測剪貼簿連結」開關且主動切換回本應用時，檢查剪貼簿是否包含 Threads 網址；未包含時不會保存或記錄任何剪貼簿內容，你可隨時於設定頁關閉此功能。\n\n4. 備份與資料掌控權\n你隨時可透過設定頁匯出完整的 JSON 或 Markdown 備份檔，或使用「清空本機書庫」完全刪除本機紀錄。若你的裝置啟用 Android 系統自動備份，資料將依你的 Google 帳號系統設定受 Google 隱私政策保護。\n\n5. 無廣告與不追蹤\n本應用不包含第三方廣告 SDK，亦不追蹤或販售任何個人資訊。`}
               </Text>
             </ScrollView>
 

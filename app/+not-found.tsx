@@ -16,7 +16,7 @@ export default function NotFoundScreen() {
             { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
           ]}
         >
-          這頁紙箋暫時不存在
+          找不到這個頁面
         </Text>
         <Link
           href="/(tabs)"

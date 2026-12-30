@@ -487,11 +487,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (manualTrigger) {
       if (metadata.succeeded && (metadata.contentText || metadata.thumbnailUrl)) {
         triggerSuccessHaptic();
-        set({ undoToast: { message: '已讀入 Threads 貼文預覽' } });
+        set({ undoToast: { message: '已更新貼文預覽' } });
       } else {
         set({
           undoToast: {
-            message: '暫未讀到預覽，可點「貼上摘錄」補記字句',
+            message: '暫時讀不到預覽，可點「貼上摘錄」手動補記',
           },
         });
       }
@@ -505,7 +505,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (updated) {
       set({
         undoToast: {
-          message: updated.isStarred ? '已別上紅籤精選' : '已取下精選書籤',
+          message: updated.isStarred ? '已加入精選' : '已取消精選',
         },
       });
     }
@@ -521,7 +521,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (withUndo) {
       set({
         undoToast: {
-          message: status === 'archived' ? '已歸入書庫' : '已放回待整理',
+          message: status === 'archived' ? '已歸檔' : '已放回待整理',
           actionLabel: '復原',
           onAction: async () => {
             await get().setPostStatus(postId, previousStatus, false);
@@ -557,7 +557,7 @@ export const useAppStore = create<AppState>((set, get) => ({
     set((state) => ({
       editingPost: state.editingPost?.id === postId ? null : state.editingPost,
       quickSavePost: state.quickSavePost?.id === postId ? null : state.quickSavePost,
-      undoToast: { message: '已自書庫移除' },
+      undoToast: { message: '已移除收藏' },
     }));
     await get().refreshAll();
   },
@@ -572,11 +572,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (before?.status === 'inbox') {
       await repo.setPostStatus(postId, 'archived');
       if (get().quickSavePost?.id === postId) {
-        set({ quickSaveNotice: '已貼標並歸入書庫' });
+        set({ quickSaveNotice: '已加標籤並歸檔' });
       } else {
         set({
           undoToast: {
-            message: `已貼上 #${tag.name} 並歸入書庫`,
+            message: `已加上 #${tag.name} 並歸檔`,
             actionLabel: '放回待整理',
             onAction: async () => {
               await get().setPostStatus(postId, 'inbox', false);
@@ -604,11 +604,11 @@ export const useAppStore = create<AppState>((set, get) => ({
     if (!wasAttached && before?.status === 'inbox') {
       await repo.setPostStatus(postId, 'archived');
       if (get().quickSavePost?.id === postId) {
-        set({ quickSaveNotice: '已貼標並歸入書庫' });
+        set({ quickSaveNotice: '已加標籤並歸檔' });
       } else {
         set({
           undoToast: {
-            message: '已貼上標籤並歸入書庫',
+            message: '已加上標籤並歸檔',
             actionLabel: '放回待整理',
             onAction: async () => {
               await get().setPostStatus(postId, 'inbox', false);
@@ -667,8 +667,8 @@ export const useAppStore = create<AppState>((set, get) => ({
     set({
       undoToast: {
         message: resolvedTagName
-          ? `已為 ${affectedIds.length} 篇貼上 #${resolvedTagName} 並歸入書庫`
-          : `已批次歸檔 ${affectedIds.length} 篇至書庫`,
+          ? `已將 ${affectedIds.length} 篇加上 #${resolvedTagName} 並歸檔`
+          : `已批次歸檔 ${affectedIds.length} 篇`,
         actionLabel: '復原',
         onAction: async () => {
           const r = getRepository();

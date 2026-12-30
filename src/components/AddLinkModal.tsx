@@ -139,7 +139,7 @@ export function AddLinkModal({
           >
             {isWeb
               ? '貼上 threads.net 或 threads.com 連結，將自動讀入公開貼文預覽。'
-              : '貼上 threads.net 或 threads.com 連結，安靜歸入你的私人書庫。'}
+              : '貼上 threads.net 或 threads.com 連結，直接收進你的書庫。'}
           </Text>
 
           <TextInput
@@ -280,7 +280,7 @@ export function AddLinkModal({
                   { color: colors.textSecondary, fontFamily: fonts.sansRegular },
                 ]}
               >
-                將下方按鈕拖曳至書籤列，瀏覽 Threads 時點擊即可一鍵收文。
+                把下方按鈕拖到書籤列，看 Threads 時點一下就能收文。
               </Text>
               <View style={styles.bookmarkletActions}>
                 {createElement(

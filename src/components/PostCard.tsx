@@ -111,7 +111,7 @@ function PendingPreviewSkeleton() {
           { color: colors.textMuted, fontFamily: fonts.sansRegular },
         ]}
       >
-        正在讀入貼文字句…
+        載入貼文預覽中…
       </Text>
     </View>
   );
@@ -503,7 +503,7 @@ export const PostCard = React.memo(function PostCard({
                     { color: colors.accent, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  {expanded ? '收合字句' : '展開全文'}
+                  {expanded ? '收合' : '展開全文'}
                 </Text>
               </Pressable>
             ) : null}
@@ -528,7 +528,7 @@ export const PostCard = React.memo(function PostCard({
                 { color: colors.textSecondary, fontFamily: fonts.sansRegular },
               ]}
             >
-              暫未讀到貼文摘要 · 輕點可回原文，或手動補記字句
+              暫時讀不到貼文內容 · 點卡片開原文，或手動補記
             </Text>
             <View style={styles.fallbackActions}>
               <Pressable
@@ -567,7 +567,7 @@ export const PostCard = React.memo(function PostCard({
                     { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  補記字句
+                  手動補記
                 </Text>
               </Pressable>
             </View>

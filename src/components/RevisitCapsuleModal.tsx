@@ -111,8 +111,8 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
                     ]}
                   >
                     {companion
-                      ? `${companion.nickname} 從書庫深處銜來一頁舊箋`
-                      : '書庫拾遺 · 重溫舊藏'}
+                      ? `${companion.nickname} 從書庫翻出一篇舊收藏`
+                      : '翻舊藏 · 重溫好文'}
                   </Text>
                   {pointsAwarded > 0 ? (
                     <View
@@ -180,7 +180,7 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
                 ]}
               >
                 {sanitizePostText(post.contentText) ||
-                  '暫未讀到貼文字句，可回到原文或補寫筆記。'}
+                  '暫時讀不到貼文內容，可點下方開原文或補寫筆記。'}
               </Text>
 
               {post.note.trim() ? (
@@ -238,7 +238,7 @@ export const RevisitCapsuleModal: React.FC<RevisitCapsuleModalProps> = ({
                     { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                   ]}
                 >
-                  換一頁
+                  換一篇
                 </Text>
               </Pressable>
 

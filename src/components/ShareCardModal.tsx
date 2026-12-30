@@ -335,7 +335,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
       }
 
       const b64 = await new Promise<string>((resolve, reject) => {
-        const timer = setTimeout(() => reject(new Error('圖卡算圖逾時')), 8000);
+        const timer = setTimeout(() => reject(new Error('圖卡產生逾時')), 8000);
         svgInstance.toDataURL!(
           (data) => {
             clearTimeout(timer);
@@ -547,7 +547,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
             fontWeight="700"
             textAnchor="middle"
           >
-            脆箋 — 免登入・零廣告・純本機 Threads 私人書籤
+            脆箋 — 免登入・無廣告・純本機 Threads 私人書籤
           </SvgText>
         </>
       );
@@ -722,7 +722,7 @@ export const ShareCardModal: React.FC<ShareCardModalProps> = ({
           · Threads 專屬私人書籤
         </SvgText>
         <SvgText x="132" y="1238" fill={palette.muted} fontSize="21" fontWeight="500">
-          免登入帳號 · 完全零廣告 · 純本機儲存
+          免登入 · 無廣告 · 資料只留手機
         </SvgText>
 
         {portraitUri ? (
