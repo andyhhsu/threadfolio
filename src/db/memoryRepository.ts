@@ -28,8 +28,8 @@ import { generateId } from '@/src/utils/id';
 const STORAGE_KEY = 'threadfolio_local_store_v1';
 
 const DEFAULT_PREFERENCES: AppPreferences = {
-  themePreference: 'system',
-  clipboardAutoDetect: true,
+  themePreference: 'light',
+  clipboardAutoDetect: false,
   openLinkBehavior: 'threads_app',
   companionsEnabled: true,
 };
@@ -162,7 +162,13 @@ export class MemoryThreadRepository implements ThreadRepository {
 
   async queryPosts(filters: PostQueryFilters = {}): Promise<SavedPost[]> {
     await this.init();
-    const q = filters.searchQuery?.trim().toLowerCase() ?? '';
+    const rawQuery = filters.searchQuery?.trim().toLowerCase() ?? '';
+    const tokens = rawQuery
+      ? rawQuery
+          .split(/\s+/)
+          .map((t) => t.replace(/^[#@]+/, '').trim())
+          .filter((t) => t.length > 0)
+      : [];
     return this.state.posts
       .map((p) => this.hydrate(p))
       .filter((post) => {
@@ -181,7 +187,7 @@ export class MemoryThreadRepository implements ThreadRepository {
         if (filters.notesOnly && post.note.trim().length === 0) {
           return false;
         }
-        if (q.length > 0) {
+        if (tokens.length > 0) {
           const haystack = [
             post.contentText,
             post.note,
@@ -191,7 +197,7 @@ export class MemoryThreadRepository implements ThreadRepository {
           ]
             .join('\n')
             .toLowerCase();
-          return haystack.includes(q);
+          return tokens.every((tok) => haystack.includes(tok));
         }
         return true;
       })

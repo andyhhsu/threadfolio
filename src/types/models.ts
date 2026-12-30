@@ -126,4 +126,5 @@ export interface AppPreferences {
   hasDismissedGestureHint?: boolean;
   companionsEnabled?: boolean;
   hasPromptedStoreReview?: boolean;
+  lastBackupAt?: number;
 }

@@ -93,7 +93,8 @@ export function QuickSaveBar({
     (h) => !attachedTagNamesLower.has(h.toLowerCase()) && !existingTagNamesLower.has(h.toLowerCase())
   );
 
-  const quickTags = allTags.slice(0, 6);
+  const quickTags = allTags.slice(0, 8);
+  const hasMoreTags = allTags.length > quickTags.length;
 
   return (
     <Animated.View
@@ -252,6 +253,34 @@ export function QuickSaveBar({
               />
             );
           })}
+
+          {quickTags.length > 0 ? (
+            <Pressable
+              onPress={() => {
+                onDismiss();
+                onOpenNoteEditor(post);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="開啟完整標籤與筆記選單"
+              style={({ pressed }) => [
+                styles.emptyChip,
+                {
+                  borderColor: colors.borderStrong,
+                  borderRadius: radii.pill,
+                  opacity: pressed ? 0.72 : 1,
+                },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.emptyChipText,
+                  { color: colors.textSecondary, fontFamily: fonts.sansRegular },
+                ]}
+              >
+                {hasMoreTags ? `+ 更多標籤（${allTags.length}）` : '+ 新標籤'}
+              </Text>
+            </Pressable>
+          ) : null}
 
           {freshSuggestions.length === 0 && quickTags.length === 0 ? (
             <Pressable

@@ -60,6 +60,16 @@ import {
 } from '@/src/utils/haptics';
 
 const APP_VERSION = Constants.expoConfig?.version ?? '1.0.0';
+const BACKUP_REMINDER_POST_THRESHOLD = 20;
+const BACKUP_REMINDER_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+
+function formatBackupDateZh(ts?: number): string {
+  if (!ts) return '尚未備份';
+  const d = new Date(ts);
+  return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(
+    d.getDate()
+  ).padStart(2, '0')}`;
+}
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -131,6 +141,7 @@ export default function SettingsScreen() {
     setBusyAction('json');
     try {
       const filename = await exportJsonBackup(getRepository());
+      await updatePreferences({ lastBackupAt: Date.now() });
       triggerSuccessHaptic();
       showToast({ message: `已匯出備份：${filename}` });
     } catch (err) {
@@ -283,6 +294,64 @@ export default function SettingsScreen() {
               純本機私密保存 · 共收錄 {counts.all} 篇好文、{tags.length} 組標籤
             </Text>
           </View>
+
+          {/* Gentle Backup Reminder when library >= 20 posts and unbacked-up for 30+ days */}
+          {counts.all >= BACKUP_REMINDER_POST_THRESHOLD &&
+          (!preferences.lastBackupAt ||
+            Date.now() - preferences.lastBackupAt >= BACKUP_REMINDER_AGE_MS) ? (
+            <View
+              style={[
+                styles.backupAlertCard,
+                {
+                  backgroundColor: colors.accentSoft,
+                  borderColor: colors.accent,
+                  borderRadius: radii.lg,
+                },
+              ]}
+            >
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text
+                  style={[
+                    styles.rowTitle,
+                    { color: colors.accent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                  ]}
+                >
+                  {preferences.lastBackupAt
+                    ? '距離上次備份已超過 30 天'
+                    : `已收錄 ${counts.all} 篇好文，建議先備份一次`}
+                </Text>
+                <Text
+                  style={[
+                    styles.rowDesc,
+                    { color: colors.textSecondary, fontFamily: fonts.sansRegular },
+                  ]}
+                >
+                  資料僅存於本機，匯出 JSON 存到雲端硬碟換機更安心
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => void handleExportJson()}
+                disabled={busyAction === 'json'}
+                style={({ pressed }) => [
+                  styles.backupAlertBtn,
+                  {
+                    backgroundColor: colors.accent,
+                    borderRadius: radii.pill,
+                    opacity: pressed ? 0.8 : 1,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.backupAlertBtnText,
+                    { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
+                  ]}
+                >
+                  {busyAction === 'json' ? '匯出中…' : '立即備份'}
+                </Text>
+              </Pressable>
+            </View>
+          ) : null}
 
           {/* Appearance */}
           <SectionLabel title="紙色與外觀" />
@@ -511,7 +580,9 @@ export default function SettingsScreen() {
           </View>
 
           {/* Local Backup & Export */}
-          <SectionLabel title="資料備份與攜出" />
+          <SectionLabel
+            title={`資料備份與攜出 · 上次備份：${formatBackupDateZh(preferences.lastBackupAt)}`}
+          />
           <View
             style={[
               styles.card,
@@ -923,6 +994,22 @@ const styles = StyleSheet.create({
   summaryLine: {
     fontSize: 13,
     marginTop: 5,
+  },
+  backupAlertCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    marginBottom: 4,
+  },
+  backupAlertBtn: {
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+  },
+  backupAlertBtnText: {
+    fontSize: 12.5,
   },
   sectionTitle: {
     fontSize: 12.5,

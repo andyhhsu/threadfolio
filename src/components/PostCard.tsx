@@ -55,6 +55,7 @@ interface PostCardProps {
 
 const SWIPE_THRESHOLD = 78;
 const MAX_SWIPE = 112;
+const autoRetriedThumbPostIds = new Set<string>();
 
 function PendingPreviewSkeleton() {
   const { colors, fonts, radii } = useEditorialTheme();
@@ -174,6 +175,11 @@ export const PostCard = React.memo(function PostCard({
 }: PostCardProps) {
   const { colors, fonts, radii, cardShadow } = useEditorialTheme();
   const [expanded, setExpanded] = useState(false);
+  const [thumbFailed, setThumbFailed] = useState(false);
+
+  useEffect(() => {
+    setThumbFailed(false);
+  }, [post.thumbnailUrl]);
 
   const translateX = useSharedValue(0);
   const starScale = useSharedValue(1);
@@ -567,45 +573,83 @@ export const PostCard = React.memo(function PostCard({
           </View>
         )}
 
-        {/* Cover thumbnail (tap to view full uncropped image in Lightbox) */}
+        {/* Cover thumbnail (tap to view full uncropped image in Lightbox; gracefully handles expired Meta CDN URLs) */}
         {post.thumbnailUrl ? (
-          <Pressable
-            onPress={(e) => {
-              e.stopPropagation();
-              if (selectionMode && onToggleSelect) {
-                onToggleSelect(post);
-                return;
-              }
-              if (onPressThumbnail) {
-                onPressThumbnail(post);
-                return;
-              }
-              onPressCard(post);
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="放大檢視完整原圖"
-            style={({ pressed }) => [
-              styles.thumbWrap,
-              {
-                borderColor: colors.borderSubtle,
-                borderRadius: radii.md,
-                backgroundColor: colors.bgSurface,
-                opacity: pressed ? 0.92 : 1,
-              },
-            ]}
-          >
-            <Image
-              source={{ uri: post.thumbnailUrl }}
-              style={styles.thumbImage}
-              contentFit="cover"
-              transition={220}
-            />
-            {!selectionMode ? (
-              <View style={styles.thumbZoomHint} pointerEvents="none">
-                <Maximize2 size={11.5} color="#FAF7F2" strokeWidth={2.2} />
-              </View>
-            ) : null}
-          </Pressable>
+          thumbFailed ? (
+            <Pressable
+              onPress={(e) => {
+                e.stopPropagation();
+                setThumbFailed(false);
+                onRetryParse(post.id);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="重新載入已過期的貼文縮圖"
+              style={({ pressed }) => [
+                styles.thumbExpiredBar,
+                {
+                  backgroundColor: colors.bgSurface,
+                  borderColor: colors.borderSubtle,
+                  borderRadius: radii.md,
+                  opacity: pressed ? 0.72 : 1,
+                },
+              ]}
+            >
+              <RefreshCw size={12} color={colors.textMuted} />
+              <Text
+                style={[
+                  styles.thumbExpiredText,
+                  { color: colors.textMuted, fontFamily: fonts.sansRegular },
+                ]}
+              >
+                縮圖連結已過期 · 點此重新載入
+              </Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={(e) => {
+                e.stopPropagation();
+                if (selectionMode && onToggleSelect) {
+                  onToggleSelect(post);
+                  return;
+                }
+                if (onPressThumbnail) {
+                  onPressThumbnail(post);
+                  return;
+                }
+                onPressCard(post);
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="放大檢視完整原圖"
+              style={({ pressed }) => [
+                styles.thumbWrap,
+                {
+                  borderColor: colors.borderSubtle,
+                  borderRadius: radii.md,
+                  backgroundColor: colors.bgSurface,
+                  opacity: pressed ? 0.92 : 1,
+                },
+              ]}
+            >
+              <Image
+                source={{ uri: post.thumbnailUrl }}
+                style={styles.thumbImage}
+                contentFit="cover"
+                transition={220}
+                onError={() => {
+                  setThumbFailed(true);
+                  if (!autoRetriedThumbPostIds.has(post.id)) {
+                    autoRetriedThumbPostIds.add(post.id);
+                    onRetryParse(post.id);
+                  }
+                }}
+              />
+              {!selectionMode ? (
+                <View style={styles.thumbZoomHint} pointerEvents="none">
+                  <Maximize2 size={11.5} color="#FAF7F2" strokeWidth={2.2} />
+                </View>
+              ) : null}
+            </Pressable>
+          )
         ) : null}
 
         {/* Editorial pull-quote personal note */}
@@ -939,6 +983,17 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(20, 18, 16, 0.56)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  thumbExpiredBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    borderWidth: 1,
+    paddingHorizontal: 11,
+    paddingVertical: 8,
+  },
+  thumbExpiredText: {
+    fontSize: 12,
   },
   noteBlock: {
     borderLeftWidth: 3,

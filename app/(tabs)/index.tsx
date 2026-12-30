@@ -1,7 +1,6 @@
 import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import {
-  Archive,
   ArrowDownUp,
   BookMarked,
   CheckSquare,
@@ -42,6 +41,7 @@ import { CompanionBadge } from '@/src/components/CompanionBadge';
 import { CompanionDeskCard } from '@/src/components/CompanionDeskCard';
 import { CompanionStudioModal } from '@/src/components/CompanionStudioModal';
 import { ImageLightboxModal } from '@/src/components/ImageLightboxModal';
+import { InboxBatchBar } from '@/src/components/InboxBatchBar';
 import { PostCard } from '@/src/components/PostCard';
 import { PostEditSheet } from '@/src/components/PostEditSheet';
 import { QuickSaveBar } from '@/src/components/QuickSaveBar';
@@ -77,11 +77,10 @@ const SORT_OPTIONS: Array<{ key: SortOrder; label: string }> = [
 ];
 
 export default function FeedScreen() {
-  const { colors, fonts, radii, cardShadow, floatingShadow } = useEditorialTheme();
+  const { colors, fonts, radii, cardShadow } = useEditorialTheme();
   const [showFilterTray, setShowFilterTray] = useState(false);
   const [batchMode, setBatchMode] = useState(false);
   const [selectedPostIds, setSelectedPostIds] = useState<string[]>([]);
-  const [batchNewTag, setBatchNewTag] = useState('');
   const [lightboxPost, setLightboxPost] = useState<SavedPost | null>(null);
   const [revisitData, setRevisitData] = useState<{
     post: SavedPost;
@@ -111,6 +110,7 @@ export default function FeedScreen() {
   const selectedTagId = useAppStore((s) => s.selectedTagId);
   const selectedAuthorHandle = useAppStore((s) => s.selectedAuthorHandle);
   const searchQuery = useAppStore((s) => s.searchQuery);
+  const [localSearchText, setLocalSearchText] = useState(searchQuery);
   const sortBy = useAppStore((s) => s.sortBy);
   const notesOnly = useAppStore((s) => s.notesOnly);
   const openLinkBehavior = useAppStore((s) => s.preferences.openLinkBehavior);
@@ -312,6 +312,20 @@ export default function FeedScreen() {
     };
   }, []);
 
+  // Keep local search input synced when external actions (e.g., clearFilters) reset searchQuery
+  useEffect(() => {
+    setLocalSearchText((prev) => (prev === searchQuery ? prev : searchQuery));
+  }, [searchQuery]);
+
+  // 180ms debounced search query for lag-free CJK/Bopomofo IME composition
+  useEffect(() => {
+    if (localSearchText === searchQuery) return;
+    const timer = setTimeout(() => {
+      void setSearchQuery(localSearchText);
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [localSearchText, searchQuery, setSearchQuery]);
+
   const handlePressCard = useCallback(
     (post: SavedPost) => {
       triggerLightHaptic();
@@ -382,8 +396,8 @@ export default function FeedScreen() {
         } else if (batchMode) {
           setBatchMode(false);
           setSelectedPostIds([]);
-          setBatchNewTag('');
-        } else if (searchQuery) {
+        } else if (localSearchText || searchQuery) {
+          setLocalSearchText('');
           void setSearchQuery('');
           (document.activeElement as HTMLElement | null)?.blur?.();
         }
@@ -439,7 +453,6 @@ export default function FeedScreen() {
       if (batchMode) {
         setBatchMode(false);
         setSelectedPostIds([]);
-        setBatchNewTag('');
       }
       return;
     }
@@ -471,7 +484,6 @@ export default function FeedScreen() {
       if (selectedPostIds.length === 0) return;
       await batchArchivePosts(selectedPostIds, opts);
       setSelectedPostIds([]);
-      setBatchNewTag('');
       setBatchMode(false);
     },
     [batchArchivePosts, selectedPostIds]
@@ -608,8 +620,8 @@ export default function FeedScreen() {
         <Search size={16} color={colors.textMuted} />
         <TextInput
           ref={searchInputRef}
-          value={searchQuery}
-          onChangeText={(text) => void setSearchQuery(text)}
+          value={localSearchText}
+          onChangeText={setLocalSearchText}
           placeholder={
             Platform.OS === 'web'
               ? '搜尋貼文、筆記、@作者或 #標籤（按 /）'
@@ -623,9 +635,12 @@ export default function FeedScreen() {
             { color: colors.textPrimary, fontFamily: fonts.sansRegular },
           ]}
         />
-        {searchQuery.length > 0 ? (
+        {localSearchText.length > 0 ? (
           <Pressable
-            onPress={() => void setSearchQuery('')}
+            onPress={() => {
+              setLocalSearchText('');
+              void setSearchQuery('');
+            }}
             hitSlop={12}
             accessibilityRole="button"
             accessibilityLabel="清除搜尋關鍵字"
@@ -906,7 +921,6 @@ export default function FeedScreen() {
                     triggerLightHaptic();
                     setBatchMode(false);
                     setSelectedPostIds([]);
-                    setBatchNewTag('');
                   }}
                   hitSlop={8}
                   style={styles.batchLinkBtn}
@@ -1134,7 +1148,7 @@ export default function FeedScreen() {
                   },
                   {
                     step: '貳',
-                    title: '五秒貼標，自動歸入書庫',
+                    title: '點一下標籤，自動歸入書庫',
                     desc: '右滑別上陶土紅精選書籤，長按卡片寫下個人筆記',
                   },
                   {
@@ -1415,125 +1429,12 @@ export default function FeedScreen() {
         />
 
         {/* Floating Batch Organize Action Bar (Inbox multi-select) */}
-        {batchMode && selectedPostIds.length > 0 ? (
-          <View style={styles.batchBarOuter}>
-            <View
-              style={[
-                styles.batchBarCard,
-                floatingShadow,
-                {
-                  backgroundColor: colors.bgElevated,
-                  borderColor: colors.borderStrong,
-                  borderRadius: radii.lg,
-                },
-              ]}
-            >
-              <View style={styles.batchBarTop}>
-                <View style={{ flex: 1 }}>
-                  <Text
-                    style={[
-                      styles.batchBarTitle,
-                      { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
-                    ]}
-                  >
-                    批次歸檔 {selectedPostIds.length} 篇
-                  </Text>
-                  <Text
-                    style={[
-                      styles.batchBarSub,
-                      { color: colors.textMuted, fontFamily: fonts.sansRegular },
-                    ]}
-                  >
-                    點下方標籤可一次貼標並歸入書庫
-                  </Text>
-                </View>
-
-                <Pressable
-                  onPress={() => void handleRunBatchArchive()}
-                  style={({ pressed }) => [
-                    styles.batchArchiveBtn,
-                    {
-                      backgroundColor: colors.accent,
-                      borderRadius: radii.pill,
-                      opacity: pressed ? 0.85 : 1,
-                    },
-                  ]}
-                >
-                  <Archive size={13} color={colors.textOnAccent} />
-                  <Text
-                    style={[
-                      styles.batchArchiveText,
-                      { color: colors.textOnAccent, fontFamily: fonts.sansBold, fontWeight: '700' },
-                    ]}
-                  >
-                    直接歸檔
-                  </Text>
-                </Pressable>
-              </View>
-
-              {tags.length > 0 ? (
-                <ScrollView
-                  horizontal
-                  showsHorizontalScrollIndicator={false}
-                  contentContainerStyle={styles.batchTagsRow}
-                >
-                  {tags.slice(0, 12).map((tag) => (
-                    <TagPill
-                      key={tag.id}
-                      label={tag.name}
-                      colorKey={tag.colorKey}
-                      compact
-                      onPress={() => void handleRunBatchArchive({ tagId: tag.id })}
-                    />
-                  ))}
-                </ScrollView>
-              ) : null}
-
-              <View
-                style={[
-                  styles.batchNewTagRow,
-                  {
-                    backgroundColor: colors.bgCard,
-                    borderColor: colors.borderSubtle,
-                    borderRadius: radii.md,
-                  },
-                ]}
-              >
-                <TextInput
-                  value={batchNewTag}
-                  onChangeText={setBatchNewTag}
-                  placeholder="或輸入新標籤，直接批次貼標歸檔…"
-                  placeholderTextColor={colors.textMuted}
-                  returnKeyType="done"
-                  onSubmitEditing={() => {
-                    if (batchNewTag.trim()) {
-                      void handleRunBatchArchive({ newTagName: batchNewTag });
-                    }
-                  }}
-                  style={[
-                    styles.batchNewTagInput,
-                    { color: colors.textPrimary, fontFamily: fonts.sansRegular },
-                  ]}
-                />
-                <Pressable
-                  onPress={() => void handleRunBatchArchive({ newTagName: batchNewTag })}
-                  disabled={!batchNewTag.trim()}
-                  style={[
-                    styles.batchNewTagSubmit,
-                    {
-                      backgroundColor: batchNewTag.trim() ? colors.accent : colors.bgSurface,
-                      borderRadius: radii.pill,
-                    },
-                  ]}
-                >
-                  <Plus
-                    size={14}
-                    color={batchNewTag.trim() ? colors.textOnAccent : colors.textMuted}
-                  />
-                </Pressable>
-              </View>
-            </View>
-          </View>
+        {batchMode ? (
+          <InboxBatchBar
+            selectedCount={selectedPostIds.length}
+            tags={tags}
+            onBatchArchive={handleRunBatchArchive}
+          />
         ) : null}
 
         {/* 5-Second Floating Quick-Save Bar */}

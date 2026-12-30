@@ -160,8 +160,8 @@ interface AppState {
 }
 
 const DEFAULT_PREFS: AppPreferences = {
-  themePreference: 'system',
-  clipboardAutoDetect: true,
+  themePreference: 'light',
+  clipboardAutoDetect: false,
   openLinkBehavior: 'threads_app',
   companionsEnabled: true,
 };
@@ -276,7 +276,23 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   setSearchQuery: async (query) => {
     set({ searchQuery: query });
-    await get().refreshAll();
+    const seq = ++latestRefreshSeq;
+    const repo = getRepository();
+    const { activeTab, selectedTagId, selectedAuthorHandle, sortBy, notesOnly } = get();
+    try {
+      const posts = await repo.queryPosts({
+        tab: activeTab,
+        tagId: selectedTagId,
+        authorHandle: selectedAuthorHandle,
+        searchQuery: query,
+        sortBy,
+        notesOnly,
+      });
+      if (seq !== latestRefreshSeq) return;
+      set({ posts });
+    } catch {
+      // Ignore transient query errors while typing
+    }
   },
 
   setSortBy: async (sortBy) => {

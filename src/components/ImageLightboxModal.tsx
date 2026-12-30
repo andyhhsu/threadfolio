@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
-import { ExternalLink, X } from 'lucide-react-native';
-import React, { useEffect, useMemo } from 'react';
+import { ExternalLink, RefreshCw, X } from 'lucide-react-native';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   Gesture,
@@ -33,6 +33,8 @@ interface ImageLightboxModalProps {
 
 const DISMISS_DISTANCE = 108;
 const DISMISS_VELOCITY = 760;
+const DOUBLE_TAP_ZOOM = 2.4;
+const MAX_ZOOM = 4;
 
 export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
   post,
@@ -41,40 +43,126 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
 }) => {
   const { colors, fonts, radii } = useEditorialTheme();
   const insets = useSafeAreaInsets();
+  const [imageError, setImageError] = useState(false);
+
   const dragY = useSharedValue(0);
+  const scale = useSharedValue(1);
+  const savedScale = useSharedValue(1);
+  const panX = useSharedValue(0);
+  const panY = useSharedValue(0);
+  const savedPanX = useSharedValue(0);
+  const savedPanY = useSharedValue(0);
 
   useEffect(() => {
+    setImageError(false);
     dragY.value = 0;
-  }, [post?.id, dragY]);
+    scale.value = 1;
+    savedScale.value = 1;
+    panX.value = 0;
+    panY.value = 0;
+    savedPanX.value = 0;
+    savedPanY.value = 0;
+  }, [post?.id, post?.thumbnailUrl, dragY, scale, savedScale, panX, panY, savedPanX, savedPanY]);
 
   const handleDismissFromGesture = () => {
     triggerLightHaptic();
     onClose();
   };
 
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .enabled(Platform.OS !== 'web')
-        .activeOffsetY([-10, 10])
-        .onUpdate((e) => {
+  const composedGesture = useMemo(() => {
+    const isNative = Platform.OS !== 'web';
+
+    const doubleTap = Gesture.Tap()
+      .enabled(isNative)
+      .numberOfTaps(2)
+      .maxDuration(260)
+      .onEnd(() => {
+        if (scale.value > 1.15) {
+          scale.value = withSpring(1, { damping: 18, stiffness: 240 });
+          savedScale.value = 1;
+          panX.value = withSpring(0, { damping: 18, stiffness: 240 });
+          panY.value = withSpring(0, { damping: 18, stiffness: 240 });
+          savedPanX.value = 0;
+          savedPanY.value = 0;
+        } else {
+          scale.value = withSpring(DOUBLE_TAP_ZOOM, { damping: 18, stiffness: 240 });
+          savedScale.value = DOUBLE_TAP_ZOOM;
+        }
+      });
+
+    const singleTap = Gesture.Tap()
+      .enabled(isNative)
+      .numberOfTaps(1)
+      .onEnd(() => {
+        if (scale.value <= 1.05) {
+          scheduleOnRN(handleDismissFromGesture);
+        }
+      });
+
+    const pinch = Gesture.Pinch()
+      .enabled(isNative)
+      .onUpdate((e) => {
+        const next = Math.max(0.85, Math.min(MAX_ZOOM, savedScale.value * e.scale));
+        scale.value = next;
+      })
+      .onEnd(() => {
+        if (scale.value < 1.05) {
+          scale.value = withSpring(1, { damping: 18, stiffness: 240 });
+          savedScale.value = 1;
+          panX.value = withSpring(0, { damping: 18, stiffness: 240 });
+          panY.value = withSpring(0, { damping: 18, stiffness: 240 });
+          savedPanX.value = 0;
+          savedPanY.value = 0;
+        } else {
+          const clamped = Math.min(MAX_ZOOM, scale.value);
+          scale.value = clamped;
+          savedScale.value = clamped;
+        }
+      });
+
+    const pan = Gesture.Pan()
+      .enabled(isNative)
+      .minDistance(8)
+      .onUpdate((e) => {
+        if (scale.value > 1.05) {
+          const maxOffset = (scale.value - 1) * 180;
+          panX.value = Math.max(
+            -maxOffset,
+            Math.min(maxOffset, savedPanX.value + e.translationX)
+          );
+          panY.value = Math.max(
+            -maxOffset * 1.4,
+            Math.min(maxOffset * 1.4, savedPanY.value + e.translationY)
+          );
+        } else {
           dragY.value = e.translationY;
-        })
-        .onEnd((e) => {
-          if (
-            Math.abs(e.translationY) >= DISMISS_DISTANCE ||
-            Math.abs(e.velocityY) >= DISMISS_VELOCITY
-          ) {
-            const target = e.translationY >= 0 ? 320 : -320;
-            dragY.value = withTiming(target, { duration: 150 });
-            scheduleOnRN(handleDismissFromGesture);
-          } else {
-            dragY.value = withSpring(0, { damping: 18, stiffness: 240 });
-          }
-        }),
+        }
+      })
+      .onEnd((e) => {
+        if (scale.value > 1.05) {
+          savedPanX.value = panX.value;
+          savedPanY.value = panY.value;
+          return;
+        }
+        if (
+          Math.abs(e.translationY) >= DISMISS_DISTANCE ||
+          Math.abs(e.velocityY) >= DISMISS_VELOCITY
+        ) {
+          const target = e.translationY >= 0 ? 320 : -320;
+          dragY.value = withTiming(target, { duration: 150 });
+          scheduleOnRN(handleDismissFromGesture);
+        } else {
+          dragY.value = withSpring(0, { damping: 18, stiffness: 240 });
+        }
+      });
+
+    return Gesture.Simultaneous(
+      pinch,
+      pan,
+      Gesture.Exclusive(doubleTap, singleTap)
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [onClose]
-  );
+  }, [onClose]);
 
   const backdropAnimatedStyle = useAnimatedStyle(() => ({
     opacity: interpolate(
@@ -85,28 +173,34 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
     ),
   }));
 
-  const chromeAnimatedStyle = useAnimatedStyle(() => ({
-    opacity: interpolate(
+  const chromeAnimatedStyle = useAnimatedStyle(() => {
+    const dragFade = interpolate(
       Math.abs(dragY.value),
       [0, 90],
       [1, 0],
       Extrapolation.CLAMP
-    ),
-  }));
+    );
+    const zoomFade = interpolate(scale.value, [1.05, 1.35], [1, 0], Extrapolation.CLAMP);
+    return {
+      opacity: Math.min(dragFade, zoomFade),
+    };
+  });
 
-  const imageAnimatedStyle = useAnimatedStyle(() => ({
-    transform: [
-      { translateY: dragY.value },
-      {
-        scale: interpolate(
-          Math.abs(dragY.value),
-          [0, 240],
-          [1, 0.84],
-          Extrapolation.CLAMP
-        ),
-      },
-    ],
-  }));
+  const imageAnimatedStyle = useAnimatedStyle(() => {
+    const dismissScale = interpolate(
+      Math.abs(dragY.value),
+      [0, 240],
+      [1, 0.84],
+      Extrapolation.CLAMP
+    );
+    return {
+      transform: [
+        { translateX: panX.value },
+        { translateY: panY.value + dragY.value },
+        { scale: scale.value * dismissScale },
+      ],
+    };
+  });
 
   if (!post || !post.thumbnailUrl) return null;
 
@@ -158,7 +252,9 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
                 style={[styles.authorHandle, { fontFamily: fonts.sansRegular }]}
               >
                 @{post.authorHandle}
-                {Platform.OS !== 'web' ? ' · 上下滑動可關閉' : ''}
+                {Platform.OS !== 'web'
+                  ? ' · 雙指或雙擊放大 · 上下滑關閉'
+                  : ' · 點擊外部或按 Esc 關閉'}
               </Text>
             </View>
 
@@ -179,21 +275,44 @@ export const ImageLightboxModal: React.FC<ImageLightboxModalProps> = ({
             </Pressable>
           </Animated.View>
 
-          {/* Full Uncropped Image Stage with Pull-Down-to-Dismiss */}
-          <GestureDetector gesture={panGesture}>
-            <Pressable style={styles.imageStage} onPress={onClose}>
-              <Animated.View
-                entering={ZoomIn.duration(180)}
-                style={[styles.imageFrame, imageAnimatedStyle]}
-              >
-                <Image
-                  source={{ uri: post.thumbnailUrl }}
-                  style={styles.fullImage}
-                  contentFit="contain"
-                  transition={150}
-                />
-              </Animated.View>
-            </Pressable>
+          {/* Full Uncropped Image Stage with Pinch-to-Zoom + Double-Tap + Swipe-to-Dismiss */}
+          <GestureDetector gesture={composedGesture}>
+            <View style={styles.imageStage}>
+              {imageError ? (
+                <View style={styles.errorBox}>
+                  <RefreshCw size={22} color="#FAF7F2" />
+                  <Text style={[styles.errorTitle, { fontFamily: fonts.sansBold }]}>
+                    圖片連結已過期
+                  </Text>
+                  <Text style={[styles.errorSub, { fontFamily: fonts.sansRegular }]}>
+                    可回到卡片點「重新載入」，或直接開啟 Threads 原文檢視
+                  </Text>
+                </View>
+              ) : Platform.OS === 'web' ? (
+                <Pressable style={styles.imageFrame} onPress={onClose}>
+                  <Image
+                    source={{ uri: post.thumbnailUrl }}
+                    style={styles.fullImage}
+                    contentFit="contain"
+                    transition={150}
+                    onError={() => setImageError(true)}
+                  />
+                </Pressable>
+              ) : (
+                <Animated.View
+                  entering={ZoomIn.duration(180)}
+                  style={[styles.imageFrame, imageAnimatedStyle]}
+                >
+                  <Image
+                    source={{ uri: post.thumbnailUrl }}
+                    style={styles.fullImage}
+                    contentFit="contain"
+                    transition={150}
+                    onError={() => setImageError(true)}
+                  />
+                </Animated.View>
+              )}
+            </View>
           </GestureDetector>
 
           {/* Bottom Caption + Open Original */}
@@ -304,6 +423,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 12,
     paddingVertical: 8,
+    overflow: 'hidden',
   },
   imageFrame: {
     width: '100%',
@@ -315,6 +435,21 @@ const styles = StyleSheet.create({
   fullImage: {
     width: '100%',
     height: '100%',
+  },
+  errorBox: {
+    alignItems: 'center',
+    gap: 8,
+    paddingHorizontal: 28,
+  },
+  errorTitle: {
+    color: '#FAF7F2',
+    fontSize: 15.5,
+  },
+  errorSub: {
+    color: 'rgba(250, 247, 242, 0.72)',
+    fontSize: 13,
+    textAlign: 'center',
+    lineHeight: 19,
   },
   bottomBar: {
     paddingHorizontal: 20,

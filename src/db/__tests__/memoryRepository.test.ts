@@ -35,6 +35,16 @@ describe('MemoryThreadRepository CJK search, dedupe, and organization', () => {
     expect(await repo.queryPosts({ searchQuery: '拉麵' })).toHaveLength(1);
     expect(await repo.queryPosts({ searchQuery: '美食' })).toHaveLength(1);
 
+    // Multi-keyword space-separated AND search across body, notes, and tags
+    expect(await repo.queryPosts({ searchQuery: '中山 週二' })).toHaveLength(1);
+    expect(await repo.queryPosts({ searchQuery: '#美食 濃厚' })).toHaveLength(1);
+    expect(await repo.queryPosts({ searchQuery: '中山 底部抽屜' })).toHaveLength(0);
+
+    // Default preferences: warm ivory light theme + privacy-safe clipboard off
+    const defaultPrefs = await repo.getPreferences();
+    expect(defaultPrefs.themePreference).toBe('light');
+    expect(defaultPrefs.clipboardAutoDetect).toBe(false);
+
     // 3+ character Chinese search in personal note
     const noteMatch = await repo.queryPosts({ searchQuery: '底部抽屜' });
     expect(noteMatch).toHaveLength(1);

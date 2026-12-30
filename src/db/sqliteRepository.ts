@@ -59,8 +59,8 @@ interface PostTagJoinRow extends TagRow {
 }
 
 const DEFAULT_PREFERENCES: AppPreferences = {
-  themePreference: 'system',
-  clipboardAutoDetect: true,
+  themePreference: 'light',
+  clipboardAutoDetect: false,
   openLinkBehavior: 'threads_app',
   companionsEnabled: true,
 };
@@ -248,10 +248,17 @@ export class SqliteThreadRepository implements ThreadRepository {
       clauses.push("LENGTH(TRIM(p.note)) > 0");
     }
 
-    const q = filters.searchQuery?.trim() ?? '';
-    if (q.length > 0) {
-      const likePattern = `%${q}%`;
-      if (this.hasFts && q.length >= 3) {
+    const rawQuery = filters.searchQuery?.trim() ?? '';
+    const tokens = rawQuery
+      ? rawQuery
+          .split(/\s+/)
+          .map((t) => t.replace(/^[#@]+/, '').trim())
+          .filter((t) => t.length > 0)
+      : [];
+
+    for (const token of tokens) {
+      const likePattern = `%${token}%`;
+      if (this.hasFts && token.length >= 3) {
         clauses.push(`(
           p.id IN (SELECT post_id FROM posts_fts WHERE posts_fts MATCH ?)
           OR EXISTS (
@@ -260,7 +267,7 @@ export class SqliteThreadRepository implements ThreadRepository {
             WHERE pt.post_id = p.id AND t.name LIKE ?
           )
         )`);
-        params.push(escapeFtsTrigramQuery(q), likePattern);
+        params.push(escapeFtsTrigramQuery(token), likePattern);
       } else {
         clauses.push(`(
           p.content_text LIKE ?
