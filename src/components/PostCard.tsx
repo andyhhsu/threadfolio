@@ -16,7 +16,6 @@ import Animated, {
   cancelAnimation,
   Easing,
   Extrapolation,
-  FadeInDown,
   interpolate,
   useAnimatedStyle,
   useSharedValue,
@@ -186,6 +185,11 @@ export const PostCard = React.memo(function PostCard({
   const starScale = useSharedValue(1);
   const ribbonDrop = useSharedValue(post.isStarred ? 0 : -22);
   const prevStarredRef = React.useRef(post.isStarred);
+
+  useEffect(() => {
+    setExpanded(false);
+    translateX.value = 0;
+  }, [post.id, translateX]);
 
   useEffect(() => {
     if (post.isStarred !== prevStarredRef.current) {
@@ -741,10 +745,7 @@ export const PostCard = React.memo(function PostCard({
   );
 
   return (
-    <Animated.View
-      entering={FadeInDown.duration(200).easing(Easing.out(Easing.cubic))}
-      style={styles.outerWrap}
-    >
+    <View style={styles.outerWrap}>
       {/* Swipe action underlays (native swipe feedback) */}
       {Platform.OS !== 'web' ? (
         <View style={[styles.underlayRow, { borderRadius: radii.lg }]}>
@@ -791,7 +792,7 @@ export const PostCard = React.memo(function PostCard({
       ) : null}
 
       <GestureDetector gesture={panGesture}>{cardBody}</GestureDetector>
-    </Animated.View>
+    </View>
   );
 });
 

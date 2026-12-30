@@ -1,4 +1,3 @@
-import { FlashList, type FlashListRef } from '@shopify/flash-list';
 import { Image } from 'expo-image';
 import {
   ArrowDownUp,
@@ -13,6 +12,7 @@ import {
 } from 'lucide-react-native';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  FlatList,
   type LayoutChangeEvent,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -89,7 +89,7 @@ export default function FeedScreen() {
   const [shareCardTarget, setShareCardTarget] = useState<ShareCardTarget | null>(null);
   const [secretUnlocked, setSecretUnlocked] = useState<CompanionDefinition | null>(null);
   const searchInputRef = useRef<React.ComponentRef<typeof TextInput> | null>(null);
-  const flashListRef = useRef<FlashListRef<SavedPost> | null>(null);
+  const feedListRef = useRef<FlatList<SavedPost> | null>(null);
   const handledWebQueryRef = useRef(false);
   const logoTapCountRef = useRef(0);
   const logoTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -176,7 +176,7 @@ export default function FeedScreen() {
       if (logoTapTimerRef.current) clearTimeout(logoTapTimerRef.current);
       logoTapCountRef.current = 0;
       triggerLightHaptic();
-      flashListRef.current?.scrollToOffset({ offset: 0, animated: true });
+      feedListRef.current?.scrollToOffset({ offset: 0, animated: true });
       return;
     }
 
@@ -1400,8 +1400,8 @@ export default function FeedScreen() {
           />
         </Animated.View>
 
-        <FlashList
-          ref={flashListRef}
+        <FlatList
+          ref={feedListRef}
           data={posts}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
@@ -1411,6 +1411,10 @@ export default function FeedScreen() {
           showsVerticalScrollIndicator={false}
           onScroll={handleFeedScroll}
           scrollEventThrottle={16}
+          initialNumToRender={8}
+          maxToRenderPerBatch={8}
+          windowSize={7}
+          removeClippedSubviews={false}
           refreshControl={
             <RefreshControl
               refreshing={isLoading && posts.length > 0}
