@@ -45,14 +45,14 @@ export function EditorialThemeProvider({ preference, children }: Props) {
       Platform.OS === 'web'
         ? ({
             boxShadow: isDark
-              ? '0 6px 20px rgba(11, 10, 9, 0.38)'
-              : '0 6px 22px rgba(42, 33, 24, 0.065)',
+              ? '0 6px 20px rgba(11, 10, 9, 0.36)'
+              : '0 4px 18px rgba(42, 33, 24, 0.048)',
           } as unknown as ViewStyle)
         : {
             shadowColor: colors.shadowColor,
             shadowOffset: { width: 0, height: 3 },
-            shadowOpacity: isDark ? 0.28 : 0.07,
-            shadowRadius: 12,
+            shadowOpacity: isDark ? 0.26 : 0.055,
+            shadowRadius: 14,
             elevation: isDark ? 3 : 2,
           };
 

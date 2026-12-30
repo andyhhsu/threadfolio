@@ -16,6 +16,7 @@ import Animated, {
   cancelAnimation,
   Easing,
   Extrapolation,
+  FadeInDown,
   interpolate,
   useAnimatedStyle,
   useSharedValue,
@@ -723,16 +724,16 @@ export const PostCard = React.memo(function PostCard({
             ) : null}
           </View>
 
-          <View style={styles.openHint}>
-            <Text
-              style={[
-                styles.openHintText,
-                { color: colors.textMuted, fontFamily: fonts.sansRegular },
-              ]}
-            >
-              Threads 原文
-            </Text>
-            <ArrowUpRight size={13} color={colors.textMuted} />
+          <View
+            style={[
+              styles.openHint,
+              {
+                backgroundColor: colors.bgSurface,
+                borderRadius: radii.pill,
+              },
+            ]}
+          >
+            <ArrowUpRight size={13.5} color={colors.textMuted} strokeWidth={2} />
           </View>
         </View>
       </Pressable>
@@ -740,7 +741,10 @@ export const PostCard = React.memo(function PostCard({
   );
 
   return (
-    <View style={styles.outerWrap}>
+    <Animated.View
+      entering={FadeInDown.duration(200).easing(Easing.out(Easing.cubic))}
+      style={styles.outerWrap}
+    >
       {/* Swipe action underlays (native swipe feedback) */}
       {Platform.OS !== 'web' ? (
         <View style={[styles.underlayRow, { borderRadius: radii.lg }]}>
@@ -787,14 +791,14 @@ export const PostCard = React.memo(function PostCard({
       ) : null}
 
       <GestureDetector gesture={panGesture}>{cardBody}</GestureDetector>
-    </View>
+    </Animated.View>
   );
 });
 
 const styles = StyleSheet.create({
   outerWrap: {
     marginHorizontal: 16,
-    marginBottom: 14,
+    marginBottom: 15,
     position: 'relative',
   },
   underlayRow: {
@@ -827,10 +831,10 @@ const styles = StyleSheet.create({
   },
   card: {
     paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 15,
+    paddingTop: 17,
+    paddingBottom: 16,
     borderWidth: 1,
-    borderBottomWidth: 2,
+    borderBottomWidth: 1.5,
     gap: 12,
     position: 'relative',
     overflow: 'hidden',
@@ -908,8 +912,8 @@ const styles = StyleSheet.create({
   },
   bodyText: {
     fontSize: 15,
-    lineHeight: 23.5,
-    letterSpacing: 0.15,
+    lineHeight: 24,
+    letterSpacing: 0.2,
   },
   expandBtn: {
     alignSelf: 'flex-start',
@@ -1018,12 +1022,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   openHint: {
-    flexDirection: 'row',
+    width: 26,
+    height: 26,
     alignItems: 'center',
-    gap: 2,
-    opacity: 0.72,
-  },
-  openHintText: {
-    fontSize: 11.5,
+    justifyContent: 'center',
+    opacity: 0.78,
   },
 });

@@ -1,6 +1,7 @@
 import * as Updates from 'expo-updates';
 import { useEffect, useRef } from 'react';
 import { AppState, Platform } from 'react-native';
+import { isRecentlyHandlingShare } from '@/src/hooks/shareActivityGuard';
 import { useAppStore } from '@/src/store/useAppStore';
 
 const MIN_CHECK_INTERVAL_MS = 3 * 60 * 1000; // Re-check at most once every 3 minutes on foreground resume
@@ -37,7 +38,10 @@ export function useAutoOtaUpdate(): void {
 
         const state = useAppStore.getState();
         const isUserBusy = Boolean(
-          state.editingPost || state.isAddModalOpen || state.quickSavePost
+          state.editingPost ||
+            state.isAddModalOpen ||
+            state.quickSavePost ||
+            isRecentlyHandlingShare()
         );
 
         if (isUserBusy) {
@@ -58,10 +62,10 @@ export function useAutoOtaUpdate(): void {
       }
     };
 
-    // Check shortly after launch so first paint is never delayed
+    // Wait 3.5s after cold launch so incoming Share Intents & first paint finish undisturbed
     const bootTimer = setTimeout(() => {
       void runAutoCheck(true);
-    }, 900);
+    }, 3500);
 
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {

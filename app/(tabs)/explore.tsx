@@ -18,22 +18,22 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import Animated, { Easing, FadeInDown } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppStore } from '@/src/store/useAppStore';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
-import { getTagSwatch, TAG_PALETTE } from '@/src/theme/tokens';
-import type { TagColorKey, TagWithCount } from '@/src/types/models';
+import type { TagWithCount } from '@/src/types/models';
 import {
   cleanAuthorDisplayName,
   getAuthorMonogram,
 } from '@/src/utils/authorDisplay';
-import { triggerSelectionHaptic } from '@/src/utils/haptics';
+import { triggerLightHaptic, triggerSelectionHaptic } from '@/src/utils/haptics';
 
 type IndexSection = 'tags' | 'authors';
 
 export default function ExploreScreen() {
   const router = useRouter();
-  const { isDark, colors, fonts, radii, cardShadow } = useEditorialTheme();
+  const { colors, fonts, radii, cardShadow } = useEditorialTheme();
 
   const tags = useAppStore((s) => s.tags);
   const authors = useAppStore((s) => s.authors);
@@ -48,11 +48,10 @@ export default function ExploreScreen() {
   const showToast = useAppStore((s) => s.showToast);
 
   const [section, setSection] = useState<IndexSection>('tags');
+  const [showCreateTag, setShowCreateTag] = useState(false);
   const [newTagName, setNewTagName] = useState('');
-  const [newTagColor, setNewTagColor] = useState<TagColorKey>('terracotta');
   const [editingTag, setEditingTag] = useState<TagWithCount | null>(null);
   const [editTagName, setEditTagName] = useState('');
-  const [editTagColor, setEditTagColor] = useState<TagColorKey>('terracotta');
 
   const handleOpenTag = async (tagId: string) => {
     triggerSelectionHaptic();
@@ -73,20 +72,20 @@ export default function ExploreScreen() {
   const handleCreateTag = async () => {
     const cleaned = newTagName.trim().replace(/^#+/, '');
     if (!cleaned) return;
-    await createTag(cleaned, newTagColor);
+    await createTag(cleaned);
     setNewTagName('');
+    setShowCreateTag(false);
     showToast({ message: `已建立標籤 #${cleaned}` });
   };
 
   const openTagEditor = (tag: TagWithCount) => {
     setEditingTag(tag);
     setEditTagName(tag.name);
-    setEditTagColor(tag.colorKey);
   };
 
   const saveTagEdit = async () => {
     if (!editingTag || !editTagName.trim()) return;
-    await renameTag(editingTag.id, editTagName.trim(), editTagColor);
+    await renameTag(editingTag.id, editTagName.trim(), editingTag.colorKey);
     setEditingTag(null);
     showToast({ message: '已更新標籤' });
   };
@@ -117,24 +116,67 @@ export default function ExploreScreen() {
       style={[styles.safe, { backgroundColor: colors.bgCanvas }]}
     >
       <View style={styles.innerContainer}>
-        {/* Clean Editorial Masthead */}
+        {/* Clean Editorial Masthead + Compact Top-Right +新增 Tag Action */}
         <View style={styles.header}>
-          <Text
-            style={[
-              styles.title,
-              { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
-            ]}
-          >
-            藏書索引
-          </Text>
-          <Text
-            style={[
-              styles.headerSub,
-              { color: colors.textSecondary, fontFamily: fonts.sansRegular },
-            ]}
-          >
-            依主題標籤與創作者翻閱書庫脈絡
-          </Text>
+          <View style={styles.headerTitleRow}>
+            <View style={{ flex: 1 }}>
+              <Text
+                style={[
+                  styles.title,
+                  { color: colors.textPrimary, fontFamily: fonts.serifBold, fontWeight: '700' },
+                ]}
+              >
+                藏書索引
+              </Text>
+              <Text
+                style={[
+                  styles.headerSub,
+                  { color: colors.textSecondary, fontFamily: fonts.sansRegular },
+                ]}
+              >
+                依主題標籤與創作者翻閱書庫脈絡
+              </Text>
+            </View>
+
+            {section === 'tags' ? (
+              <Pressable
+                onPress={() => {
+                  triggerLightHaptic();
+                  setShowCreateTag((prev) => !prev);
+                }}
+                hitSlop={8}
+                accessibilityRole="button"
+                accessibilityLabel={showCreateTag ? '收合新增標籤輸入列' : '新增主題標籤'}
+                style={({ pressed }) => [
+                  styles.headerAddBtn,
+                  {
+                    backgroundColor: showCreateTag ? colors.bgSurface : colors.accent,
+                    borderRadius: radii.pill,
+                    opacity: pressed ? 0.82 : 1,
+                    transform: [{ scale: pressed ? 0.96 : 1 }],
+                  },
+                ]}
+              >
+                {showCreateTag ? (
+                  <X size={13.5} color={colors.textSecondary} strokeWidth={2.4} />
+                ) : (
+                  <Plus size={13.5} color={colors.textOnAccent} strokeWidth={2.6} />
+                )}
+                <Text
+                  style={[
+                    styles.headerAddText,
+                    {
+                      color: showCreateTag ? colors.textSecondary : colors.textOnAccent,
+                      fontFamily: fonts.sansBold,
+                      fontWeight: '700',
+                    },
+                  ]}
+                >
+                  {showCreateTag ? '收合' : '新增標籤'}
+                </Text>
+              </Pressable>
+            ) : null}
+          </View>
         </View>
 
         {/* Ex-Libris 4-Column Library Ledger Strip */}
@@ -272,83 +314,62 @@ export default function ExploreScreen() {
         >
           {section === 'tags' ? (
             <>
-              {/* Quick Create Tag Card */}
-              <View
-                style={[
-                  styles.createCard,
-                  cardShadow,
-                  {
-                    backgroundColor: colors.bgCard,
-                    borderColor: colors.borderSubtle,
-                    borderRadius: radii.lg,
-                  },
-                ]}
-              >
-                <View style={styles.createInputRow}>
-                  <TextInput
-                    value={newTagName}
-                    onChangeText={setNewTagName}
-                    placeholder="建立新主題標籤（如：台北咖啡、設計）"
-                    placeholderTextColor={colors.textMuted}
-                    accessibilityLabel="新增標籤名稱"
-                    returnKeyType="done"
-                    onSubmitEditing={() => void handleCreateTag()}
-                    style={[
-                      styles.createInput,
-                      { color: colors.textPrimary, fontFamily: fonts.sansRegular },
-                    ]}
-                  />
-                  <Pressable
-                    onPress={() => void handleCreateTag()}
-                    disabled={!newTagName.trim()}
-                    hitSlop={8}
-                    accessibilityRole="button"
-                    accessibilityState={{ disabled: !newTagName.trim() }}
-                    accessibilityLabel="建立標籤"
-                    style={[
-                      styles.createBtn,
-                      {
-                        backgroundColor: newTagName.trim()
-                          ? colors.accent
-                          : colors.bgSurface,
-                        borderRadius: radii.pill,
-                      },
-                    ]}
-                  >
-                    <Plus
-                      size={16}
-                      color={newTagName.trim() ? colors.textOnAccent : colors.textMuted}
+              {/* Collapsible Minimal Create Tag Input (opens on tap of top-right +新增標籤) */}
+              {showCreateTag ? (
+                <Animated.View
+                  entering={FadeInDown.duration(180).easing(Easing.out(Easing.cubic))}
+                  style={[
+                    styles.createCard,
+                    cardShadow,
+                    {
+                      backgroundColor: colors.bgCard,
+                      borderColor: colors.accent,
+                      borderRadius: radii.lg,
+                    },
+                  ]}
+                >
+                  <View style={styles.createInputRow}>
+                    <TextInput
+                      value={newTagName}
+                      onChangeText={setNewTagName}
+                      placeholder="輸入新主題標籤（如：台北咖啡、設計靈感）"
+                      placeholderTextColor={colors.textMuted}
+                      accessibilityLabel="新增標籤名稱"
+                      autoFocus
+                      returnKeyType="done"
+                      onSubmitEditing={() => void handleCreateTag()}
+                      style={[
+                        styles.createInput,
+                        { color: colors.textPrimary, fontFamily: fonts.sansRegular },
+                      ]}
                     />
-                  </Pressable>
-                </View>
+                    <Pressable
+                      onPress={() => void handleCreateTag()}
+                      disabled={!newTagName.trim()}
+                      hitSlop={8}
+                      accessibilityRole="button"
+                      accessibilityState={{ disabled: !newTagName.trim() }}
+                      accessibilityLabel="建立標籤"
+                      style={[
+                        styles.createBtn,
+                        {
+                          backgroundColor: newTagName.trim()
+                            ? colors.accent
+                            : colors.bgSurface,
+                          borderRadius: radii.pill,
+                        },
+                      ]}
+                    >
+                      <Plus
+                        size={16}
+                        color={newTagName.trim() ? colors.textOnAccent : colors.textMuted}
+                      />
+                    </Pressable>
+                  </View>
+                </Animated.View>
+              ) : null}
 
-                <View style={styles.paletteRow}>
-                  {TAG_PALETTE.map((swatch) => {
-                    const selected = swatch.key === newTagColor;
-                    return (
-                      <Pressable
-                        key={swatch.key}
-                        onPress={() => setNewTagColor(swatch.key)}
-                        hitSlop={8}
-                        accessibilityRole="radio"
-                        accessibilityState={{ selected }}
-                        accessibilityLabel={`標籤顏色：${swatch.label}`}
-                        style={[
-                          styles.dotRing,
-                          selected && {
-                            borderColor: colors.textPrimary,
-                            borderWidth: 1.5,
-                          },
-                        ]}
-                      >
-                        <View style={[styles.dot, { backgroundColor: swatch.dot }]} />
-                      </Pressable>
-                    );
-                  })}
-                </View>
-              </View>
-
-              {/* Tag List */}
+              {/* Tag List (Unified Warm-Washi Editorial Aesthetic) */}
               {tags.length === 0 ? (
                 <View style={styles.emptyBox}>
                   <Text
@@ -365,16 +386,19 @@ export default function ExploreScreen() {
                       { color: colors.textSecondary, fontFamily: fonts.sansRegular },
                     ]}
                   >
-                    收入貼文時將自動擷取 #標籤建議，亦可於上方先行建立。
+                    收入貼文時會自動擷取 #標籤建議，也可點右上角「＋新增標籤」預先建立。
                   </Text>
                 </View>
               ) : (
                 <View style={styles.listStack}>
                   {tags.map((tag) => {
-                    const swatch = getTagSwatch(tag.colorKey, isDark);
                     const ratioPct =
                       tag.postCount > 0
                         ? Math.max(10, Math.round((tag.postCount / maxTagCount) * 100))
+                        : 0;
+                    const barOpacity =
+                      tag.postCount > 0
+                        ? Math.min(0.95, 0.35 + (tag.postCount / maxTagCount) * 0.6)
                         : 0;
                     return (
                       <Pressable
@@ -389,16 +413,22 @@ export default function ExploreScreen() {
                             borderBottomColor: colors.borderStrong,
                             borderRadius: radii.md,
                             opacity: pressed ? 0.88 : 1,
+                            transform: [{ scale: pressed ? 0.988 : 1 }],
                           },
                         ]}
                       >
                         <View
                           style={[
                             styles.swatchBadge,
-                            { backgroundColor: swatch.bg, borderRadius: radii.sm },
+                            {
+                              backgroundColor: colors.bgSurface,
+                              borderColor: colors.borderSubtle,
+                              borderWidth: 1,
+                              borderRadius: radii.sm,
+                            },
                           ]}
                         >
-                          <View style={[styles.swatchDot, { backgroundColor: swatch.dot }]} />
+                          <Hash size={15} color={colors.accent} strokeWidth={2.2} />
                         </View>
 
                         <View style={styles.rowCenterCol}>
@@ -410,7 +440,7 @@ export default function ExploreScreen() {
                                 { color: colors.textPrimary, fontFamily: fonts.sansBold, fontWeight: '700' },
                               ]}
                             >
-                              #{tag.name}
+                              {tag.name}
                             </Text>
                             <Text
                               style={[
@@ -433,7 +463,8 @@ export default function ExploreScreen() {
                                   styles.shareBarFill,
                                   {
                                     width: `${ratioPct}%`,
-                                    backgroundColor: swatch.dot,
+                                    backgroundColor: colors.accent,
+                                    opacity: barOpacity,
                                     borderRadius: radii.pill,
                                   },
                                 ]}
@@ -635,32 +666,7 @@ export default function ExploreScreen() {
               ]}
             />
 
-            <View style={styles.paletteRow}>
-              {TAG_PALETTE.map((swatch) => {
-                const selected = swatch.key === editTagColor;
-                return (
-                  <Pressable
-                    key={swatch.key}
-                    onPress={() => setEditTagColor(swatch.key)}
-                    hitSlop={8}
-                    accessibilityRole="radio"
-                    accessibilityState={{ selected }}
-                    accessibilityLabel={`標籤顏色：${swatch.label}`}
-                    style={[
-                      styles.dotRing,
-                      selected && {
-                        borderColor: colors.textPrimary,
-                        borderWidth: 1.5,
-                      },
-                    ]}
-                  >
-                    <View style={[styles.dot, { backgroundColor: swatch.dot }]} />
-                  </Pressable>
-                );
-              })}
-            </View>
-
-            {/* Optional Merge into Another Tag */}
+            {/* Optional Merge into Another Tag (Unified Warm-Paper Chips) */}
             {editingTag && tags.length > 1 ? (
               <View style={styles.mergeSection}>
                 <Text
@@ -669,7 +675,7 @@ export default function ExploreScreen() {
                     { color: colors.textMuted, fontFamily: fonts.sansRegular },
                   ]}
                 >
-                  重複了？一鍵合併至其他標籤：
+                  重複了？合併至其他標籤：
                 </Text>
                 <ScrollView
                   horizontal
@@ -678,33 +684,31 @@ export default function ExploreScreen() {
                 >
                   {tags
                     .filter((t) => t.id !== editingTag.id)
-                    .map((target) => {
-                      const sw = getTagSwatch(target.colorKey, isDark);
-                      return (
-                        <Pressable
-                          key={target.id}
-                          onPress={() => void handleMergeTagInto(target)}
-                          style={({ pressed }) => [
-                            styles.mergeChip,
-                            {
-                              backgroundColor: sw.bg,
-                              borderRadius: radii.pill,
-                              opacity: pressed ? 0.72 : 1,
-                            },
+                    .map((target) => (
+                      <Pressable
+                        key={target.id}
+                        onPress={() => void handleMergeTagInto(target)}
+                        style={({ pressed }) => [
+                          styles.mergeChip,
+                          {
+                            backgroundColor: colors.bgSurface,
+                            borderColor: colors.borderSubtle,
+                            borderWidth: 1,
+                            borderRadius: radii.pill,
+                            opacity: pressed ? 0.72 : 1,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.mergeChipText,
+                            { color: colors.textPrimary, fontFamily: fonts.sansMedium },
                           ]}
                         >
-                          <View style={[styles.mergeDot, { backgroundColor: sw.dot }]} />
-                          <Text
-                            style={[
-                              styles.mergeChipText,
-                              { color: sw.text, fontFamily: fonts.sansMedium },
-                            ]}
-                          >
-                            併入 #{target.name}
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
+                          併入 #{target.name}
+                        </Text>
+                      </Pressable>
+                    ))}
                 </ScrollView>
               </View>
             ) : null}
@@ -766,6 +770,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 12,
+  },
+  headerTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  headerAddBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+  },
+  headerAddText: {
+    fontSize: 12.5,
   },
   headerSub: {
     fontSize: 13,

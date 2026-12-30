@@ -110,16 +110,12 @@ export default function RootLayout() {
     }
   }, [ready]);
 
-  if (!ready) {
-    return null;
-  }
-
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
         <EditorialThemeProvider preference={themePreference}>
           <NativeShareBridge>
-            <AppShell />
+            {ready ? <AppShell /> : null}
           </NativeShareBridge>
         </EditorialThemeProvider>
       </SafeAreaProvider>

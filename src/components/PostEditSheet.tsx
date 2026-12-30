@@ -28,7 +28,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TagPill } from '@/src/components/TagPill';
 import { openThreadsPost } from '@/src/services/openThreads';
 import { useEditorialTheme } from '@/src/theme/ThemeProvider';
-import { TAG_PALETTE } from '@/src/theme/tokens';
 import type { SavedPost, TagColorKey, TagWithCount } from '@/src/types/models';
 import { cleanAuthorDisplayName } from '@/src/utils/authorDisplay';
 import { triggerLightHaptic } from '@/src/utils/haptics';
@@ -75,7 +74,6 @@ export function PostEditSheet({
   const [contentDraft, setContentDraft] = useState('');
   const [editingExcerpt, setEditingExcerpt] = useState(false);
   const [newTagInput, setNewTagInput] = useState('');
-  const [selectedColor, setSelectedColor] = useState<TagColorKey>('terracotta');
   const [isRefetching, setIsRefetching] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
@@ -109,7 +107,7 @@ export function PostEditSheet({
   const handleAddTag = async () => {
     const cleaned = newTagInput.trim().replace(/^#+/, '');
     if (!cleaned) return;
-    await onCreateAndAttachTag(post.id, cleaned, selectedColor);
+    await onCreateAndAttachTag(post.id, cleaned);
     setNewTagInput('');
   };
 
@@ -355,7 +353,7 @@ export function PostEditSheet({
                     key={tag.id}
                     label={tag.name}
                     colorKey={tag.colorKey}
-                    tone="colorful"
+                    tone="editorial"
                     selected={attachedIds.has(tag.id)}
                     onPress={() => void onToggleTag(post.id, tag.id)}
                   />
@@ -386,7 +384,7 @@ export function PostEditSheet({
                 <TextInput
                   value={newTagInput}
                   onChangeText={setNewTagInput}
-                  placeholder="新增標籤（如：咖啡、設計）"
+                  placeholder="新增標籤（如：台北咖啡、設計靈感）"
                   placeholderTextColor={colors.textMuted}
                   returnKeyType="done"
                   onSubmitEditing={() => void handleAddTag()}
@@ -413,32 +411,6 @@ export function PostEditSheet({
                     color={newTagInput.trim() ? colors.textOnAccent : colors.textMuted}
                   />
                 </Pressable>
-              </View>
-
-              {/* Subtle 8-color editorial ink palette */}
-              <View style={styles.paletteRow}>
-                {TAG_PALETTE.map((swatch) => {
-                  const active = selectedColor === swatch.key;
-                  return (
-                    <Pressable
-                      key={swatch.key}
-                      onPress={() => setSelectedColor(swatch.key)}
-                      hitSlop={8}
-                      accessibilityRole="radio"
-                      accessibilityState={{ selected: active }}
-                      accessibilityLabel={`標籤顏色：${swatch.label}`}
-                      style={[
-                        styles.colorDotWrap,
-                        active && {
-                          borderColor: colors.textPrimary,
-                          borderWidth: 1.5,
-                        },
-                      ]}
-                    >
-                      <View style={[styles.colorDot, { backgroundColor: swatch.dot }]} />
-                    </Pressable>
-                  );
-                })}
               </View>
             </View>
 
@@ -477,75 +449,104 @@ export function PostEditSheet({
               />
             </View>
 
-            {/* Excerpt Maintenance (re-fetch or manual edit) */}
+            {/* Excerpt Maintenance (clean warm-paper pill strip) */}
             <View style={styles.section}>
-              <View style={styles.excerptHeaderRow}>
-                <Text
-                  style={[
-                    styles.sectionLabel,
-                    { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+              <Text
+                style={[
+                  styles.sectionLabel,
+                  { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+                ]}
+              >
+                原文與摘錄
+              </Text>
+              <View style={styles.excerptPillRow}>
+                <Pressable
+                  onPress={() => void handleCopy()}
+                  style={({ pressed }) => [
+                    styles.excerptPillBtn,
+                    {
+                      backgroundColor: colors.bgSurface,
+                      borderRadius: radii.pill,
+                      opacity: pressed ? 0.72 : 1,
+                    },
                   ]}
                 >
-                  貼文字句
-                </Text>
-                <View style={styles.excerptActions}>
-                  <Pressable
-                    onPress={() => void handleCopy()}
-                    style={styles.textLinkBtn}
+                  <Copy size={12.5} color={colors.textSecondary} />
+                  <Text
+                    style={[
+                      styles.textLink,
+                      { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+                    ]}
                   >
-                    <Copy size={12.5} color={colors.textSecondary} />
-                    <Text
-                      style={[
-                        styles.textLink,
-                        { color: colors.textSecondary, fontFamily: fonts.sansMedium },
-                      ]}
-                    >
-                      複製連結
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => void handlePasteExcerptFromClipboard()}
-                    style={styles.textLinkBtn}
+                    複製連結
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => void handlePasteExcerptFromClipboard()}
+                  style={({ pressed }) => [
+                    styles.excerptPillBtn,
+                    {
+                      backgroundColor: colors.bgSurface,
+                      borderRadius: radii.pill,
+                      opacity: pressed ? 0.72 : 1,
+                    },
+                  ]}
+                >
+                  <FileText size={12.5} color={colors.textSecondary} />
+                  <Text
+                    style={[
+                      styles.textLink,
+                      { color: colors.textSecondary, fontFamily: fonts.sansMedium },
+                    ]}
                   >
-                    <FileText size={12.5} color={colors.accent} />
-                    <Text
-                      style={[
-                        styles.textLink,
-                        { color: colors.accent, fontFamily: fonts.sansMedium },
-                      ]}
-                    >
-                      貼上摘錄
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => void handleRefetch()}
-                    disabled={isRefetching}
-                    style={styles.textLinkBtn}
+                    貼上摘錄
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => void handleRefetch()}
+                  disabled={isRefetching}
+                  style={({ pressed }) => [
+                    styles.excerptPillBtn,
+                    {
+                      backgroundColor: colors.accentSoft,
+                      borderRadius: radii.pill,
+                      opacity: pressed ? 0.72 : 1,
+                    },
+                  ]}
+                >
+                  <RefreshCw size={12.5} color={colors.accent} />
+                  <Text
+                    style={[
+                      styles.textLink,
+                      { color: colors.accent, fontFamily: fonts.sansMedium },
+                    ]}
                   >
-                    <RefreshCw size={13} color={colors.accent} />
-                    <Text
-                      style={[
-                        styles.textLink,
-                        { color: colors.accent, fontFamily: fonts.sansMedium },
-                      ]}
-                    >
-                      {isRefetching ? '讀入中…' : '重新擷取'}
-                    </Text>
-                  </Pressable>
-                  <Pressable
-                    onPress={() => setEditingExcerpt((prev) => !prev)}
-                    style={styles.textLinkBtn}
+                    {isRefetching ? '讀入中…' : '重新擷取'}
+                  </Text>
+                </Pressable>
+                <Pressable
+                  onPress={() => setEditingExcerpt((prev) => !prev)}
+                  style={({ pressed }) => [
+                    styles.excerptPillBtn,
+                    {
+                      backgroundColor: editingExcerpt ? colors.accentSoft : colors.bgSurface,
+                      borderRadius: radii.pill,
+                      opacity: pressed ? 0.72 : 1,
+                    },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.textLink,
+                      {
+                        color: editingExcerpt ? colors.accent : colors.textSecondary,
+                        fontFamily: fonts.sansMedium,
+                      },
+                    ]}
                   >
-                    <Text
-                      style={[
-                        styles.textLink,
-                        { color: colors.textSecondary, fontFamily: fonts.sansMedium },
-                      ]}
-                    >
-                      {editingExcerpt ? '收合' : '手動編修'}
-                    </Text>
-                  </Pressable>
-                </View>
+                    {editingExcerpt ? '收合編修' : '手動編修'}
+                  </Text>
+                </Pressable>
               </View>
 
               {editingExcerpt ? (
@@ -627,10 +628,11 @@ function QuickActionButton({
       style={({ pressed }) => [
         styles.quickActionBtn,
         {
-          backgroundColor: active ? colors.bgSurface : colors.bgCard,
-          borderColor: active ? colors.borderStrong : colors.borderSubtle,
+          backgroundColor: active ? colors.accentSoft : colors.bgCard,
+          borderColor: active ? colors.accent : colors.borderSubtle,
           borderRadius: radii.md,
-          opacity: pressed ? 0.75 : 1,
+          opacity: pressed ? 0.78 : 1,
+          transform: [{ scale: pressed ? 0.96 : 1 }],
         },
       ]}
     >
@@ -779,20 +781,17 @@ const styles = StyleSheet.create({
     fontSize: 14.5,
     lineHeight: 22,
   },
-  excerptHeaderRow: {
+  excerptPillRow: {
     flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: 8,
   },
-  excerptActions: {
+  excerptPillBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
-  },
-  textLinkBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
   textLink: {
     fontSize: 12.5,
